@@ -1,16 +1,25 @@
+import { bakimEkipUyesi } from './modules/Bakim/bakimYetki.js'
+import './csr-responsive.css'
+import { MenuKart, MENU_KARTLARI } from './components/MenuKart.jsx'
 import { telefonBildiriminiKapat } from './components/TelefonBildirimleri.jsx'
-import ArizaBildirimleri from './components/ArizaBildirimleri.jsx'
+import ArizaBildirimleri, { useArizaBildirimleri, BildirimZili } from './components/ArizaBildirimleri.jsx'
 import { bosSevkiyatFormuOlustur } from './modules/Depo/sevkiyatUtils.js'
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { supabase } from './supabaseClient'
 import useYetkiler from './modules/Yetki/useYetkiler.js'
+import { useHammaddeYetki } from './modules/Hammadde/hammaddeService.js'
+import { useForkliftYetki } from './modules/Forklift/forkliftService.js'
+const ForkliftPage = lazy(() => import('./modules/Forklift/ForkliftPage.jsx'))
+const HammaddePage = lazy(() => import('./modules/Hammadde/HammaddePage.jsx'))
 import { uretimIsEmirleriniGetir, uretimIsEmriAra } from './modules/Uretim/uretimService.js'
 const BakimPage = lazy(() => import('./modules/Bakim/BakimPage.jsx'))
 const AritmaPage = lazy(() => import('./modules/Aritma/AritmaPage.jsx'))
 const AyristirmaPage = lazy(() => import('./modules/Ayristirma/AyristirmaPage.jsx'))
 const UretimPage = lazy(() => import('./modules/Uretim/UretimPage.jsx'))
+const MerkeziArsivKayitlari = lazy(() => import('./components/MerkeziArsivKayitlari.jsx'))
 const DepoPage = lazy(() => import('./modules/Depo/DepoPage.jsx'))
 const IstekPage = lazy(() => import('./modules/Istek/IstekPage.jsx'))
+const VardiyaPage = lazy(() => import('./modules/Vardiya/VardiyaPage.jsx'))
 const YetkiPage = lazy(() => import('./modules/Yetki/YetkiPage.jsx'))
 import { bigbagKaydiEkle, bigbagKaydiGuncelle, bigbagKaydiSil, bigbagKayitlariniGetir, bigbagDetayiniGuncelle, sevkiyatListeleriniGetir as sevkiyatListeleriniGetirServis, sevkiyatListesiEkle as sevkiyatListesiEkleServis, sevkiyatFormuKaydet as sevkiyatFormuKaydetServis, gunlukIsEmirleriniGetir as gunlukIsEmirleriniGetirServis, gunlukIsEmriEkle as gunlukIsEmriEkleServis, gunlukIsEmriSil as gunlukIsEmriSilServis, gunlukIsEmirleriniTemizle as gunlukIsEmirleriniTemizleServis } from './modules/Depo/depoService.js'
 import { gorselSikistir } from './modules/Depo/gorselUtils.js'
@@ -82,11 +91,35 @@ export default function App() {
   const bugunTarih = yerelTarihStr(new Date())
 
   const [anaBolum, setAnaBolum] = useState(null)
+  const [arsivMenu, setArsivMenu] = useState(false)
+  const [arsivHedef, setArsivHedef] = useState(null)
 
   const [oturum, setOturum] = useState(null)
+  const [bildirimSayfasi, setBildirimSayfasi] = useState(null)
+  const bildirimler = useArizaBildirimleri(oturum?.user?.id)
+  function bildirimMerkeziAc() {
+    if (!oturum?.user?.id) return
+    setBildirimSayfasi(oturum.user.id)
+    bildirimler.yenile()
+    window.scrollTo(0,0)
+  }
+  function bildirimMerkeziKapat() {
+    setBildirimSayfasi(null)
+    window.scrollTo(0,0)
+  }
   const { izinler: yetkiler, rol, hazir: yetkilerHazir, bolumler, hata: yetkiHatasi, ozet: yetkiOzeti } = useYetkiler(oturum?.user?.id)
   const operasyonAcik = Boolean(oturum && yetkilerHazir && bolumler.some(b => !['istek', 'yetki'].includes(b)))
-  const bolumAcik = (b) => Boolean(yetkilerHazir && bolumler.includes(b))
+  const hammaddeYetki = useHammaddeYetki(oturum?.user?.id)
+  const forkliftYetki = useForkliftYetki(oturum?.user?.id)
+  const [vardiyaMenu, setVardiyaMenu] = useState(null)
+  useEffect(() => {
+    const uid = oturum?.user?.id
+    let aktif = true
+    if (uid) supabase.rpc('csr_15_vardiya_plan_menu').then(({data,error})=>{if(aktif)setVardiyaMenu({uid,acik:!error && data===true})}).catch(()=>{if(aktif)setVardiyaMenu({uid,acik:false})})
+    return ()=>{aktif=false}
+  },[oturum?.user?.id])
+  const vardiyaAcik = Boolean(oturum?.user?.id && vardiyaMenu?.uid===oturum.user.id && vardiyaMenu.acik)
+  const bolumAcik = (b) => Boolean(yetkilerHazir && (b === 'vardiya' ? vardiyaAcik : b === 'hammadde' ? hammaddeYetki?.menu : b === 'forklift' ? forkliftYetki?.menu : bolumler.includes(b)))
   const kartGorunur = (b) => !oturum || bolumAcik(b)
   const [oturumKontrolEdildi, setOturumKontrolEdildi] = useState(false)
   const [girisModalAcik, setGirisModalAcik] = useState(false)
@@ -144,6 +177,10 @@ export default function App() {
   const [filtreKulMax, setFiltreKulMax] = useState('')
 
   const [satisModaliKayit, setSatisModaliKayit] = useState(null)
+  const [geriAlmaKayit, setGeriAlmaKayit] = useState(null)
+  const [geriAlmaGerekce, setGeriAlmaGerekce] = useState('')
+  const [geriAlmaBekliyor, setGeriAlmaBekliyor] = useState(false)
+  const geriAlmaKilit = useRef(false)
   const [modalMusteri, setModalMusteri] = useState('')
   const [modalSatisTarihi, setModalSatisTarihi] = useState(bugunTarih)
 
@@ -163,6 +200,7 @@ export default function App() {
   const [manuelIsEmriMesaj, setManuelIsEmriMesaj] = useState('')
   const [gunlukIsEmirleri, setGunlukIsEmirleri] = useState([])
   const [gunlukIsEmriYukleniyor, setGunlukIsEmriYukleniyor] = useState(false)
+  const gunlukIsEmriIstekNo = useRef(0)
   const [kaynak, setKaynak] = useState('HOMOJENİZASYON SİLOSU')
   const [numuneGorsel, setNumuneGorsel] = useState('')
   const [referansSeri, setReferansSeri] = useState('')
@@ -171,7 +209,12 @@ export default function App() {
   const o = yetkiOzeti || {}
   const tam = k => o[k] === 'Tüm yetkiler'
   const evet = k => tam(k) || o[k] === 'Evet'
+  const gunlukIsEmriUid = oturum?.user?.id
   const depoIzin = {
+    gunlukOku: ["f64098e8-ab1a-4500-9b50-e867b80567ea", "3d563e47-49f5-4738-871f-e27dcf6f3716", "4386e538-4117-4e88-bed9-cf9e39f63ed7", "03233228-e589-4c92-a369-ec340ae7ff4d", "ec343d03-cdb8-4bbd-b669-9bcc83ddbc02", "46b96ea8-e258-46eb-afcf-3e9a69bf3a49", "43ab5cb0-fb33-46ca-b707-549d7d338c31", "141838d1-505d-4a42-ba13-2636696e25e1", "4f46059c-ad0d-4436-a427-ca6909820d64", "744f2732-48ce-48ff-9580-c280507fcc10", "6b295e4d-585c-441f-acfb-d9f6b4484375", "6b3e8cf4-f871-400d-b394-55dbbc792cc9", "1d17a3a7-f4b6-4ae1-8aed-8741c2cb2675", "56def887-4840-400a-9815-cefc09e6687d"].includes(gunlukIsEmriUid),
+    gunlukEkle: ["f64098e8-ab1a-4500-9b50-e867b80567ea", "3d563e47-49f5-4738-871f-e27dcf6f3716", "4386e538-4117-4e88-bed9-cf9e39f63ed7", "03233228-e589-4c92-a369-ec340ae7ff4d", "ec343d03-cdb8-4bbd-b669-9bcc83ddbc02", "46b96ea8-e258-46eb-afcf-3e9a69bf3a49", "43ab5cb0-fb33-46ca-b707-549d7d338c31", "141838d1-505d-4a42-ba13-2636696e25e1", "4f46059c-ad0d-4436-a427-ca6909820d64"].includes(gunlukIsEmriUid),
+    gunlukSil: ["f64098e8-ab1a-4500-9b50-e867b80567ea", "3d563e47-49f5-4738-871f-e27dcf6f3716", "4386e538-4117-4e88-bed9-cf9e39f63ed7", "03233228-e589-4c92-a369-ec340ae7ff4d"].includes(gunlukIsEmriUid),
+    gunlukTemizle: ["f64098e8-ab1a-4500-9b50-e867b80567ea", "3d563e47-49f5-4738-871f-e27dcf6f3716", "4386e538-4117-4e88-bed9-cf9e39f63ed7", "03233228-e589-4c92-a369-ec340ae7ff4d", "ec343d03-cdb8-4bbd-b669-9bcc83ddbc02"].includes(gunlukIsEmriUid),
     liste: tam('Depo liste / özet') || o['Depo liste / özet'] === 'Tümü',
     ekle: evet('BigBag ekleme'),
     genel: evet('BigBag düzenleme') || o['BigBag düzenleme'] === 'Tüm sayılan alanlar',
@@ -191,8 +234,52 @@ export default function App() {
   }
   depoIzin.qr = depoIzin.liste || depoIzin.ekle || depoIzin.qrSayim || o['Depo liste / özet'] === 'Liste kapalı; tekil QR/CSR'
   depoIzin.detay = depoIzin.genel || depoIzin.sinirli || depoIzin.foto || depoIzin.lab || depoIzin.sayim || depoIzin.sat || depoIzin.agro
+  const arsivSecenekleri = []
+  const uretimFormGor = ['Tüm yetkiler','Yeni kayıt; düzenleme yok','Yeni + tüm kayıtları düzenle','Görüntüleme'].includes(o['Üretim formları'])
+  const uretimGecmisGor = ['Tüm yetkiler','Tüm vardiyalar','Tüm kayıtlar'].includes(o['Üretim geçmişi'])
+  if (bolumAcik('uretim') && uretimFormGor && uretimGecmisGor) {
+    arsivSecenekleri.push(['uretim','uretim_kayit','Üretim kayıtları'],['uretim','makina_kullanim','Makine kullanım kayıtları'],['uretim','hat_kontrol','Hat kontrol kayıtları'])
+  }
+  if (bolumAcik('ayristirma') && ['Tüm yetkiler','Tüm kayıtları gör/düzelt','Görüntüleme'].includes(o['Ayrıştırma'])) arsivSecenekleri.push(['ayristirma','ayristirma','Ayrıştırma kayıtları'])
+  if (bolumAcik('uretim') && ['Tüm yetkiler','Oluştur + düzenle','Görüntüleme'].includes(o['İş emri'])) arsivSecenekleri.push(['uretim','is_emri','İş emri kayıtları'])
+  if (bolumAcik('depo') && depoIzin.sevkOku) arsivSecenekleri.push(['depo','sevkiyat','Sevkiyat listeleri'],['depo','sevkiyat_form','Sevkiyat formları'])
+  if (bolumAcik('bakim') && bakimEkipUyesi(oturum?.user)) arsivSecenekleri.push(['bakim','arsiv','Kapanan arızalar'],['bakim','gunluk_arsiv','Günlük bakım kayıtları'])
+  if (bolumAcik('bakim')) arsivSecenekleri.push(['bakim','kendi_arsiv','Kapanan arıza bildirimlerim'])
+  if (bolumAcik('istek') && yetkiler.includes('istek_oku')) arsivSecenekleri.push(['istek','istek_arsiv','Sonuçlanan başvurular'])
+  function arsiveGit(bolum, hedef) {
+    if (!oturum || !arsivSecenekleri.some(([b,h])=>b===bolum && h===hedef)) return
+    if (anaBolum && !arsivHedef && ['uretim','bakim','istek','ayristirma'].includes(anaBolum) && !window.confirm('Kaydedilmemiş form girişleri kapanabilir. Arşive geçilsin mi?')) return
+    setArsivMenu(false)
+    setArsivHedef(hedef)
+    setFiltreMenuAcik(false)
+    setAnaBolum(bolum)
+    window.scrollTo(0,0)
+  }
+  function arsivMenuyeDon() {
+    setArsivHedef(null)
+    setAnaBolum(null)
+    setArsivMenu(true)
+    window.scrollTo(0,0)
+  }
+  function arsivdenSevkiyatDoldur(liste) {
+    if (!bolumAcik('depo') || !depoIzin.sevkForm || !depoIzin.sevkOku) return
+    setKayitliSevkiyatListeleri(prev => prev.some(l=>l.id===liste.id) ? prev : [liste,...prev])
+    kayitliListedenSevkiyatFormunuDoldur(liste.id, liste)
+    setArsivHedef(null)
+    setArsivMenu(false)
+    setSekme('sevkiyat')
+    setAnaBolum('depo')
+    window.scrollTo(0,0)
+  }
   const labYetkisiVar = depoIzin.lab
   const sevkiyatYetkisiVar = depoIzin.sevkForm
+  const depoGeriAlmaIzni = kayit => {
+    const durum = kayit?.durum
+    return ['SATILDI', 'AGROMELDEN BESLEME'].includes(durum) && (
+      ['f64098e8-ab1a-4500-9b50-e867b80567ea','3d563e47-49f5-4738-871f-e27dcf6f3716','4386e538-4117-4e88-bed9-cf9e39f63ed7','03233228-e589-4c92-a369-ec340ae7ff4d','46b96ea8-e258-46eb-afcf-3e9a69bf3a49'].includes(gunlukIsEmriUid) ||
+      (durum === 'SATILDI' && gunlukIsEmriUid === 'ec343d03-cdb8-4bbd-b669-9bcc83ddbc02')
+    )
+  }
   const depoDurumIzni = v => v === 'SATILDI' ? depoIzin.sat : v === 'AGROMELDEN BESLEME' ? depoIzin.agro : depoIzin.genel
 
 
@@ -305,18 +392,28 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   }, [operasyonAcik])
 
   async function gunlukIsEmirleriniGetir() {
+    const istekNo = ++gunlukIsEmriIstekNo.current
+    if (!operasyonAcik || !depoIzin.gunlukOku) {
+      setGunlukIsEmirleri([])
+      setGunlukIsEmriYukleniyor(false)
+      return
+    }
     setGunlukIsEmriYukleniyor(true)
     const { data, error } = await gunlukIsEmirleriniGetirServis(bugunTarih)
+    if (istekNo !== gunlukIsEmriIstekNo.current) return
     if (!error && Array.isArray(data)) setGunlukIsEmirleri(data)
-    else if (error) console.warn('Günlük iş emirleri yüklenemedi:', error.message)
+    else if (error) { setGunlukIsEmirleri([]); console.warn('Günlük iş emirleri yüklenemedi:', error.message) }
     setGunlukIsEmriYukleniyor(false)
   }
 
   useEffect(() => {
-    if (operasyonAcik) gunlukIsEmirleriniGetir()
-  }, [bugunTarih, operasyonAcik])
+    setGunlukIsEmirleri([])
+    gunlukIsEmirleriniGetir()
+    return () => { gunlukIsEmriIstekNo.current++ }
+  }, [bugunTarih, operasyonAcik, gunlukIsEmriUid, depoIzin.gunlukOku])
 
   async function gunlukIsEmriEkle() {
+    if (!operasyonAcik || !depoIzin.gunlukEkle) { setManuelIsEmriMesaj('İş emri ekleme yetkiniz yok.'); return }
     const girilen = String(isEmri || '').trim().toUpperCase().replace(/[–—]/g, '-').replace(/\s+/g, '')
     const normalize = v => String(v || '').trim().toUpperCase().replace(/[–—]/g, '-').replace(/\s+/g, '')
     if (!girilen) { setManuelIsEmriMesaj('İş emri numarası yazın.'); return }
@@ -336,12 +433,15 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   }
 
   async function gunlukIsEmriSil(id) {
-    const { error } = await gunlukIsEmriSilServis(id, bugunTarih)
+    if (!operasyonAcik || !depoIzin.gunlukSil) { alert('Satır çıkarma yetkiniz yok.'); return }
+    const { data, error } = await gunlukIsEmriSilServis(id, bugunTarih)
     if (error) { alert('İş emri silinemedi: ' + error.message); return }
+    if (!data?.length) { alert('İş emri bulunamadı veya silme yetkiniz yok.'); await gunlukIsEmirleriniGetir(); return }
     await gunlukIsEmirleriniGetir()
   }
 
   async function gunlukIsEmirleriniTemizle() {
+    if (!operasyonAcik || !depoIzin.gunlukTemizle) { alert('Liste temizleme yetkiniz yok.'); return }
     if (!window.confirm(`${bugunTarih} tarihli ortak iş emri listesi temizlensin mi? Bu işlem bugünün listesinde bulunan iş emirlerini kaldırır.`)) return
     const { error } = await gunlukIsEmirleriniTemizleServis(bugunTarih)
     if (error) { alert('Günlük liste temizlenemedi: ' + error.message); return }
@@ -360,11 +460,11 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       .filter(Boolean))
     return [...new Set(lotlar)].join(' / ')
   }
-  function kayitliListedenSevkiyatFormunuDoldur(listeId) {
+  function kayitliListedenSevkiyatFormunuDoldur(listeId, arsivListe) {
     setSeciliHazirListeId(listeId)
     if (!listeId) return
 
-    const secilenListe = kayitliSevkiyatListeleri.find(l => l.id === listeId)
+    const secilenListe = arsivListe || kayitliSevkiyatListeleri.find(l => l.id === listeId)
     if (!secilenListe) return
 
     const hedefSeriler = secilenListe.seriNolar?.length
@@ -533,7 +633,10 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       if (session) {
         setGirisModalAcik(false)
       } else {
+        setBildirimSayfasi(null)
         setAnaBolum(null)
+        setArsivMenu(false)
+        setArsivHedef(null)
         setKayitlar([])
       }
     })
@@ -567,6 +670,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       return
     }
     if (!bolumAcik(hedefBolum)) return
+    setArsivHedef(null)
+    setArsivMenu(false)
     if (hedefBolum === 'depo') {
       setSekme('dashboard')
     }
@@ -611,6 +716,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     setSayimDurumu('Sayılmadı')
     setSevkiyatFormu(bosSevkiyatFormuOlustur(bugunTarih))
     setAnaBolum(null)
+    setArsivMenu(false)
+    setArsivHedef(null)
     setGirisModalAcik(false)
   }
 
@@ -937,7 +1044,40 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     }
   }
 
+  function geriAlmaAc(kayit) {
+    const orijinal = kayitlar.find(k => k.id === kayit.id)
+    if (!orijinal || !depoGeriAlmaIzni(orijinal)) return alert('Stok geri alma yetkiniz yok.')
+    setGeriAlmaGerekce('')
+    setGeriAlmaKayit(orijinal)
+  }
+
+  async function geriAlmaKaydet(e) {
+    e.preventDefault()
+    if (geriAlmaKilit.current || !geriAlmaKayit || !depoGeriAlmaIzni(geriAlmaKayit)) return
+    const gerekce = geriAlmaGerekce.trim()
+    if (!gerekce || gerekce.length > 1000) return alert('1–1000 karakter arasında gerekçe giriniz.')
+    geriAlmaKilit.current = true
+    setGeriAlmaBekliyor(true)
+    try {
+      const { error } = await supabase.rpc('csr_14b6d_stok_geri_al', {
+        p_id: geriAlmaKayit.id, p_onceki_durum: geriAlmaKayit.durum, p_gerekce: gerekce
+      })
+      if (error) throw error
+      setGeriAlmaKayit(null)
+      setGeriAlmaGerekce('')
+      setDetayKayit(null)
+      await verileriGetir()
+    } catch (error) {
+      alert('Geri alma hatası: ' + error.message)
+    } finally {
+      geriAlmaKilit.current = false
+      setGeriAlmaBekliyor(false)
+    }
+  }
+
   async function durumDegisikligiYonet(kayit, yeniDurum) {
+    if (yeniDurum === kayit.durum) return
+    if (yeniDurum === 'DEPO SEVK') return geriAlmaAc(kayit)
     if (!depoDurumIzni(yeniDurum)) return
     if (!oturum) {
       setGirisModalAcik(true)
@@ -1012,6 +1152,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     }
 
     const orijinalKayit = kayitlar.find(item => item.id === detayKayit.id) || detayKayit
+    if (detayKayit.durum === 'DEPO SEVK' && orijinalKayit.durum !== 'DEPO SEVK') {
+      return geriAlmaAc(orijinalKayit)
+    }
     const guncelUrunKodu = rLdpeKodNormalizeEt(detayKayit.urun_kodu) || 'r-LDPE 1000'
     const yeniSatisTarihi = detayKayit.durum === 'SATILDI' ? (detayKayit.satis_tarihi || bugunTarih) : null
 
@@ -1426,86 +1569,47 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
   const istekEkraniAcik = anaBolum === 'istek'
   const yonetimEkraniAcik = anaBolum === 'yetki' && yetkiler.includes('rol_yonet')
-  if (!oturum || !anaBolum || !bolumAcik(anaBolum)) {
+  const seciliArsiv = arsivHedef && arsivSecenekleri.find(([b,h])=>b===anaBolum && h===arsivHedef)
+  if (oturum?.user?.id && bildirimSayfasi === oturum.user.id) {
+    return <ArizaBildirimleri key={oturum.user.id} uid={oturum.user.id} bildirimler={bildirimler} geri={bildirimMerkeziKapat} bakimAc={bolumAcik('bakim') ? () => { bildirimMerkeziKapat(); bolumSec('bakim') } : null}/>
+  }
+  if (oturum && !anaBolum && arsivMenu && arsivSecenekleri.length>0) {
+    return <main className="csr-home csr-central-archive">
+      <header className="csr-home-hero"><div className="csr-brand"><img src="/csr-menu/arsiv.webp" alt=""/><div><h1>Dijital Arşiv</h1><span>Geçmiş kayıtlar tek merkezde</span></div></div><button type="button" className="csr-archive-back" onClick={()=>setArsivMenu(false)}>← Ana sayfa</button></header>
+      <div id="csr-archive-panel" className="csr-archive-panel"><h2>Kayıt türü seçin</h2><p>Yalnızca erişim yetkiniz bulunan arşivler gösterilir.</p><div className="csr-archive-category-grid">{arsivSecenekleri.map(([b,h,label],i)=><button key={b+h} type="button" onClick={()=>arsiveGit(b,h)} className={'csr-menu-card '+(i%2?'csr-tone-cream':'csr-tone-mint')}><span className="csr-card-art"><img src={'/csr-archive/'+h+'.webp'} alt=""/></span><span className="csr-card-bottom"><span><strong>{label}</strong><small>Arşivi görüntüle</small></span><span className="csr-card-arrow" aria-hidden="true">›</span></span></button>)}</div></div>
+    </main>
+  }
+  if (oturum && seciliArsiv) {
+    return <main className="csr-module-shell csr-central-archive csr-archive-shell">
+      <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/arsiv.webp" alt=""/><div><h1>Dijital Arşiv</h1><span>{seciliArsiv[2]}</span></div></div><button type="button" className="csr-archive-back" onClick={arsivMenuyeDon}>← Arşiv kategorileri</button><button type="button" className="csr-archive-back" onClick={()=>{setArsivHedef(null);setArsivMenu(false);setAnaBolum(null);window.scrollTo(0,0)}}>Ana sayfa</button></header>
+      <Suspense fallback={<p role="status">Arşiv açılıyor…</p>}>
+        {anaBolum==='ayristirma' ? <AyristirmaPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} arsiveGit={arsiveGit}/> : anaBolum==='uretim' ? <UretimPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} onDepoVerileriYenile={verileriGetir}/> : anaBolum==='istek' ? <IstekPage key={oturum.user.id+arsivHedef} arsivModu kullanici={aktifKullaniciAdi} oturum={oturum} yetkiler={yetkiler} geri={arsivMenuyeDon}/> : <MerkeziArsivKayitlari user={oturum.user} key={oturum.user.id+arsivHedef} hedef={arsivHedef} sevkForm={depoIzin.sevkForm} admin={aktifEmail==='mustafa@csrplastic.com'} formaAktar={arsivdenSevkiyatDoldur} onSevkiyatTamamlandi={async()=>{const stok=await verileriGetir(); const listeler=await kayitliSevkiyatListeleriniGetir(); return stok&&listeler}}/>}
+      </Suspense>
+    </main>
+  }
+  if (!oturum || !anaBolum || !bolumAcik(anaBolum) || (arsivHedef && !seciliArsiv)) {
     return (
-      <div
-        style={{
-          maxWidth: '640px',
-          margin: '0 auto',
-          padding: '20px 14px',
-          fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
-          background: 'linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%)',
-          minHeight: '100vh',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          gap: '16px',
-          color: '#14532d'
-        }}
-      >
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #14532d 0%, #15803d 60%, #16a34a 100%)',
-            color: '#f0fdf4',
-            padding: '22px 20px',
-            borderRadius: '18px',
-            boxShadow: '0 12px 26px -8px rgba(22, 163, 74, 0.35)',
-            textAlign: 'center'
-          }}
-        >
-          <div style={{ fontSize: '11px', fontWeight: 800, color: '#bbf7d0', letterSpacing: '0.8px' }}>
-            CSR PLASTIC OPERASYON PANELİ
-          </div>
-          <h2 style={{ margin: '6px 0 4px 0', fontSize: '24px', fontWeight: 800 }}>
-            {oturum ? 'Bölüm Seçin' : 'Operatör Girişi Gerekli'}
-          </h2>
-          <div style={{ fontSize: '13px', color: '#dcfce7' }}>
-            {oturum
-              ? `Aktif Kullanıcı: ${aktifKullaniciAdi}`
-              : 'Depo ve Üretim ekranlarını görmek için önce giriş yapın'}
-          </div>
+      <div className="csr-home">
+        <header className="csr-home-hero">
+          <div className="csr-brand csr-home-brand"><img src="/csr-menu/csr-original-logo.png" alt="CSR Plastic – Clean Society by Recycling"/><div><span>Fabrika Yönetim Sistemi</span></div></div>
+          <div className="csr-welcome"><div><strong>{oturum ? 'Hoş geldiniz' : 'Operatör Girişi Gerekli'}</strong><span>{oturum ? aktifKullaniciAdi : 'Devam etmek için giriş yapın'}</span></div>{oturum && yetkilerHazir && <span className="csr-session">● Oturum açık</span>}</div>
+        </header>
+        <div className="csr-home-toolbar csr-notify-toolbar"><h2>Ana Sayfa</h2>{oturum?.user?.id && <BildirimZili say={bildirimler.say} onClick={bildirimMerkeziAc}/>}</div>
+        {oturum && !yetkilerHazir && <div role="status">{yetkiHatasi || 'Yetki profili yükleniyor…'}</div>}
+        <div className="csr-menu-grid">
+          {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} onClick={()=>bolumSec(k.id)}/>)}
+          {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'Bildirimler ve ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}
+          {oturum && arsivSecenekleri.length>0 && <MenuKart kart={{id:'arsiv',baslik:'Dijital Arşiv',aciklama:'Geçmiş kayıtlar',renk:'mint'}} onClick={()=>{setArsivHedef(null);setAnaBolum(null);setArsivMenu(true);window.scrollTo(0,0)}} expanded={arsivMenu}/>}
+          {vardiyaAcik && <MenuKart kart={{id:'vardiya',baslik:'Vardiya Planı',aciklama:'Haftalık çalışma programı',renk:'mint',gorsel:'/csr-menu/arsiv.webp'}} onClick={()=>bolumSec('vardiya')}/>}
+          {yetkiler.includes('rol_yonet') && <MenuKart kart={{id:'yetki',baslik:'Yetki Yönetimi',aciklama:'Personel yetkileri',renk:'peach'}} onClick={()=>bolumSec('yetki')}/>}
         </div>
 
-        {oturum?.user?.id && <ArizaBildirimleri key={oturum.user.id} uid={oturum.user.id} bakimAc={bolumAcik('bakim') ? () => bolumSec('bakim') : null} />}
-        {oturum && !yetkilerHazir && <div role="status">{yetkiHatasi || 'Yetki profili yükleniyor…'}</div>}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '14px' }}>
-          {kartGorunur('depo') && (
-            <button type="button" onClick={() => bolumSec('depo')} style={{padding: '26px 18px', borderRadius: '18px', border: '2px solid #16a34a', background: 'linear-gradient(135deg, #ffffff 0%, #dcfce7 100%)', color: '#14532d', textAlign: 'left', cursor: 'pointer', boxShadow: '0 8px 20px -6px #16a34a55', display: 'flex', flexDirection: 'column', gap: '8px'}}>
-              <span style={{fontSize: '28px'}}>{oturum ? '📦' : '🔒'}</span><span style={{fontSize: '20px', fontWeight: 800}}>Depo</span><span style={{fontSize: '12px', lineHeight: 1.4}}>BigBag stok, QR sorgu, sayım ve sevkiyat ekranları</span>
-            </button>
-          )}
-          {kartGorunur('uretim') && (
-            <button type="button" onClick={() => bolumSec('uretim')} style={{padding: '26px 18px', borderRadius: '18px', border: '2px solid #0284c7', background: 'linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%)', color: '#0c4a6e', textAlign: 'left', cursor: 'pointer', boxShadow: '0 8px 20px -6px #0284c755', display: 'flex', flexDirection: 'column', gap: '8px'}}>
-              <span style={{fontSize: '28px'}}>{oturum ? '🏭' : '🔒'}</span><span style={{fontSize: '20px', fontWeight: 800}}>Üretim</span><span style={{fontSize: '12px', lineHeight: 1.4}}>Üretim kayıt, makina kullanım ve dönem raporları</span>
-            </button>
-          )}
-          {kartGorunur('bakim') && (
-            <button type="button" onClick={() => bolumSec('bakim')} style={{padding: '26px 18px', borderRadius: '18px', border: '2px solid #d97706', background: 'linear-gradient(135deg, #ffffff 0%, #fef3c7 100%)', color: '#78350f', textAlign: 'left', cursor: 'pointer', boxShadow: '0 8px 20px -6px #d9770655', display: 'flex', flexDirection: 'column', gap: '8px'}}>
-              <span style={{fontSize: '28px'}}>{oturum ? '🛠️' : '🔒'}</span><span style={{fontSize: '20px', fontWeight: 800}}>Mekanik / Elektrik Bakım</span><span style={{fontSize: '12px', lineHeight: 1.4}}>Arıza, bakım talebi ve bakım kayıtları</span>
-            </button>
-          )}
-          {kartGorunur('istek') && <button type="button" onClick={() => bolumSec('istek')} style={{padding: '26px 18px', borderRadius: '18px', border: '2px solid #7c3aed', background: 'linear-gradient(135deg, #ffffff 0%, #f3e8ff 100%)', color: '#581c87', textAlign: 'left', cursor: 'pointer', boxShadow: '0 8px 20px -6px #7c3aed55', display: 'flex', flexDirection: 'column', gap: '8px'}}>
-            <span style={{fontSize: '28px'}}>{oturum ? '💬' : '🔒'}</span><span style={{fontSize: '20px', fontWeight: 800}}>İstek • Öneri • Şikayet</span><span style={{fontSize: '12px', lineHeight: 1.4}}>İstek, öneri ve şikâyet gönderin</span>
-          </button>}
-          {kartGorunur('aritma') && (
-            <button type="button" onClick={() => bolumSec('aritma')} style={{padding: '26px 18px', borderRadius: '18px', border: '2px solid #0d9488', background: 'linear-gradient(135deg, #ffffff 0%, #ccfbf1 100%)', color: '#134e4a', textAlign: 'left', cursor: 'pointer', boxShadow: '0 8px 20px -6px #0d948855', display: 'flex', flexDirection: 'column', gap: '8px'}}>
-              <span style={{fontSize: '28px'}}>{oturum ? '💧' : '🔒'}</span><span style={{fontSize: '20px', fontWeight: 800}}>Arıtma</span><span style={{fontSize: '12px', lineHeight: 1.4}}>Arıtma tesisi takip ve günlük kayıtlar</span>
-            </button>
-          )}
-          {kartGorunur('ayristirma') && (
-            <button type="button" onClick={() => bolumSec('ayristirma')} style={{padding: '26px 18px', borderRadius: '18px', border: '2px solid #7c3aed', background: 'linear-gradient(135deg, #ffffff 0%, #ede9fe 100%)', color: '#4c1d95', textAlign: 'left', cursor: 'pointer', boxShadow: '0 8px 20px -6px #7c3aed55', display: 'flex', flexDirection: 'column', gap: '8px'}}>
-              <span style={{fontSize: '28px'}}>{oturum ? '♻️' : '🔒'}</span><span style={{fontSize: '20px', fontWeight: 800}}>Ayrıştırma</span><span style={{fontSize: '12px', lineHeight: 1.4}}>Ayrıştırma operasyonları ve günlük takip</span>
-            </button>
-          )}
-        </div>
-        {yetkiler.includes('rol_yonet') && (
-          <button type="button" onClick={() => bolumSec('yetki')}>Kullanıcı ve rol yönetimi</button>
-        )}
         <div style={{ display: 'flex', justifyContent: 'center' }}>
           {oturum ? (
             <button
               type="button"
               onClick={cikisYap}
+              className="csr-logout"
               style={{
                 padding: '9px 16px',
                 borderRadius: '10px',
@@ -1517,7 +1621,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
                 cursor: 'pointer'
               }}
             >
-              Oturumu Kapat ({aktifKullaniciAdi})
+              Güvenli Çıkış
             </button>
           ) : (
             <button
@@ -1543,6 +1647,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           )}
         </div>
 
+        <footer className="csr-home-footer">CSR PLASTIC · Fabrika Yönetim Sistemi</footer>
         {girisModalAcik && (
           <div
             style={{
@@ -1666,12 +1771,13 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     )
   }
 
-  const depoPageContext = { depoIzin, depoDurumIzni, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI, SEVKİYAT_EMAIL, URUN_KODLARI, aciklama, agromelStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle }
+  const depoPageContext = { arsiveGit, depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI, SEVKİYAT_EMAIL, URUN_KODLARI, aciklama, agromelStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle }
 
   return (
     <div
+      className="csr-module-shell"
       style={{
-        maxWidth: '820px',
+        maxWidth: '1200px',
         margin: '0 auto',
         padding: '14px',
         fontFamily: "'Inter', 'Segoe UI', system-ui, sans-serif",
@@ -1694,6 +1800,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       `}</style>
 
       <header
+        className="csr-module-header"
         style={{
           position: 'relative',
           overflow: 'visible',
@@ -1746,6 +1853,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
               type="button"
               onClick={() => {
                 setFiltreMenuAcik(false)
+                setArsivHedef(null)
                 setAnaBolum(null)
               }}
               style={{
@@ -1763,7 +1871,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
             </button>
           </div>
           <small style={{ color: '#dcfce7', fontSize: '12px', display: 'block', marginTop: '3px', fontWeight: 500 }}>
-            {{ uretim: 'Üretim', depo: 'Depo', istek: 'İstek / Şikâyet', yetki: 'Kullanıcı ve rol yönetimi', bakim: 'Bakım', aritma: 'Arıtma', ayristirma: 'Ayrıştırma' }[anaBolum]}
+            {{ uretim: 'Üretim', depo: 'Depo', istek: 'İstek / Şikâyet', yetki: 'Kullanıcı ve rol yönetimi', bakim: 'Bakım', aritma: 'Arıtma', ayristirma: 'Ayrıştırma', hammadde: 'Hammadde Stok', forklift: 'Forklift', vardiya: 'Vardiya Planı' }[anaBolum]}
             {oturum ? ` • ${aktifKullaniciAdi}` : ''}
           </small>
         </div>
@@ -2166,17 +2274,23 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
       <Suspense fallback={<div style={{ padding: 24 }}>Bölüm yükleniyor...</div>}>
         {anaBolum === 'uretim' ? (
-          <UretimPage key={oturum?.user?.id} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} onDepoVerileriYenile={verileriGetir} />
+          <UretimPage uid={oturum?.user?.id} arsiveGit={arsiveGit} key={oturum?.user?.id} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} onDepoVerileriYenile={verileriGetir} />
         ) : anaBolum === 'istek' ? (
-          <IstekPage kullanici={aktifKullaniciAdi} oturum={oturum} yetkiler={yetkiler} geri={() => setAnaBolum(null)} />
+          <IstekPage arsiveGit={arsiveGit} kullanici={aktifKullaniciAdi} oturum={oturum} yetkiler={yetkiler} geri={() => setAnaBolum(null)} />
+        ) : anaBolum === 'vardiya' ? (
+          <VardiyaPage key={oturum.user.id} uid={oturum.user.id} />
         ) : anaBolum === 'yetki' ? (
           <YetkiPage geri={() => setAnaBolum(null)} />
         ) : anaBolum === 'bakim' ? (
-          <BakimPage kullanici={aktifKullaniciAdi} oturum={oturum} geri={() => setAnaBolum(null)} />
+          <BakimPage arsiveGit={arsiveGit} kullanici={aktifKullaniciAdi} oturum={oturum} geri={() => setAnaBolum(null)} />
         ) : anaBolum === 'aritma' ? (
           <AritmaPage geri={() => setAnaBolum(null)} />
+        ) : anaBolum === 'forklift' ? (
+          <ForkliftPage key={oturum.user.id} yetki={forkliftYetki} />
+        ) : anaBolum === 'hammadde' ? (
+          <HammaddePage key={oturum.user.id} yetki={hammaddeYetki} />
         ) : anaBolum === 'ayristirma' ? (
-          <AyristirmaPage geri={() => setAnaBolum(null)} />
+          <AyristirmaPage uid={oturum.user.id} key={oturum.user.id} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} arsiveGit={arsiveGit} />
         ) : (
           <DepoPage key={oturum?.user?.id} context={depoPageContext} />
         )}

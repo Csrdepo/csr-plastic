@@ -6,7 +6,7 @@ import {
   cevapKaydetService,
 } from '../services/istekService'
 
-export default function useIstek({ kullanici, oturum, yetkiler }) {
+export default function useIstek({ kullanici, oturum, yetkiler, arsivModu = false }) {
   const [tur, setTur] = useState('Genel İstek')
   const [konu, setKonu] = useState('')
   const [aciklama, setAciklama] = useState('')
@@ -20,7 +20,7 @@ export default function useIstek({ kullanici, oturum, yetkiler }) {
   const [gonderiliyor, setGonderiliyor] = useState(false)
   const [islemdekiId, setIslemdekiId] = useState(null)
   const [acikBildirimler, setAcikBildirimler] = useState({})
-  const [adminSekme, setAdminSekme] = useState('gelen')
+  const [adminSekme, setAdminSekme] = useState(arsivModu ? 'arsiv' : 'gelen')
 
   const kullaniciAdi = kullanici || oturum?.user?.email || 'Kullanıcı'
   const okuyabilir = yetkiler.includes('istek_oku')
@@ -52,7 +52,7 @@ export default function useIstek({ kullanici, oturum, yetkiler }) {
 
       setYukleniyor(true)
 
-      const { data, error } = await bildirimleriGetirService()
+      const { data, error } = await bildirimleriGetirService(arsivModu)
 
       if (!aktif) return
 
@@ -73,7 +73,7 @@ export default function useIstek({ kullanici, oturum, yetkiler }) {
     return () => {
       aktif = false
     }
-  }, [oturum?.user?.id, okuyabilir, yenileme])
+  }, [oturum?.user?.id, okuyabilir, yenileme, arsivModu])
 
   async function bildirimGonder(e) {
     e.preventDefault()

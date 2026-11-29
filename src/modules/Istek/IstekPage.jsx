@@ -4,7 +4,7 @@ import BildirimFormu from './components/BildirimFormu'
 import AdminSekmeler from './components/AdminSekmeler'
 import BildirimFiltreleri from './components/BildirimFiltreleri'
 
-export default function IstekPage({ kullanici, oturum, yetkiler = [], geri }) {
+export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsivModu = false, arsiveGit }) {
   const {
     tur, setTur,
     konu, setKonu,
@@ -30,7 +30,7 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri }) {
     gelenSayisi,
     arsivSayisi,
     gorunenBildirimler,
-  } = useIstek({ kullanici, oturum, yetkiler })
+  } = useIstek({ kullanici, oturum, yetkiler, arsivModu })
   const kendiTakibi = oturum?.user?.id === 'e47305ce-5661-42f6-82af-435e0576d14f'
   const kartStili = {
     background: '#fff',
@@ -58,7 +58,7 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri }) {
       color: '#1f2937',
     }}>
       <div style={{ maxWidth: 1000, margin: '0 auto' }}>
-        <button
+        {!arsivModu && <button
           type="button"
           onClick={geri}
           style={{
@@ -71,9 +71,9 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri }) {
           }}
         >
           ← Ana ekrana dön
-        </button>
+        </button>}
 
-        <div style={{
+        {!arsivModu && <div style={{
           background: okuyabilir
             ? 'linear-gradient(135deg, #164e63, #0f766e)'
             : 'linear-gradient(135deg, #581c87, #7c3aed)',
@@ -91,9 +91,9 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri }) {
           <p style={{ margin: 0, opacity: 0.9, fontSize: 14 }}>
             Merhaba {kullaniciAdi}.
           </p>
-        </div>
+        </div>}
 
-        <BildirimFormu
+        {!arsivModu && <BildirimFormu
           kartStili={kartStili}
           alanStili={alanStili}
           tur={tur}
@@ -105,7 +105,8 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri }) {
           bildirimGonder={bildirimGonder}
           gonderiliyor={gonderiliyor}
           mesaj={mesaj}
-        />
+        />}
+        {arsivModu && mesaj && <p role="status">{mesaj}</p>}
         {okuyabilir && (
           <div style={{ ...kartStili, marginTop: 22 }}>
             <div style={{
@@ -116,7 +117,7 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri }) {
               gap: 12,
             }}>
               <h2 style={{ fontSize: 19, margin: 0 }}>
-                {kendiTakibi ? 'Başvurularım' : 'Tüm Çalışan Bildirimleri'} ({bildirimler.length})
+                {arsivModu ? 'Sonuçlanan başvurular' : kendiTakibi ? 'Aktif başvurularım' : 'Gelen çalışan bildirimleri'} ({arsivModu ? arsivSayisi : gelenSayisi})
               </h2>
 
               <BildirimFiltreleri
@@ -130,15 +131,17 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri }) {
               />
             </div>
 
-            <AdminSekmeler
+            {!arsivModu && <AdminSekmeler
               adminSekme={adminSekme}
               setAdminSekme={setAdminSekme}
               setDurumFiltre={setDurumFiltre}
               gelenSayisi={gelenSayisi}
               arsivSayisi={arsivSayisi}
-            />
+              arsiveGit={()=>arsiveGit?.('istek','istek_arsiv')}
+            />}
 
             <BildirimListesi
+              arsivModu={arsivModu}
               yukleniyor={yukleniyor}
               gorunenBildirimler={gorunenBildirimler}
               adminMi={adminMi}

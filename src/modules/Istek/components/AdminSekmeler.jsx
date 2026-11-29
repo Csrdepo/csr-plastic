@@ -4,6 +4,7 @@
   setDurumFiltre,
   gelenSayisi,
   arsivSayisi,
+  arsiveGit,
 }) {
   return (
     <div style={{
@@ -36,10 +37,7 @@
 
       <button
         type="button"
-        onClick={() => {
-          setAdminSekme('arsiv')
-          setDurumFiltre('Tümü')
-        }}
+        onClick={arsiveGit}
         style={{
           flex: 1,
           minWidth: 150,
@@ -52,7 +50,7 @@
           cursor: 'pointer',
         }}
       >
-        📁 Kapanan Bildirimler ({arsivSayisi})
+        📁 Dijital Arşiv ({arsivSayisi})
       </button>
     </div>
   )

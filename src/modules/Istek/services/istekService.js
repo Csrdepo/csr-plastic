@@ -1,6 +1,8 @@
 import { supabase } from '../../../supabaseClient'
+import { sayfaliArsivGetir } from '../../../components/arsivVerileri.js'
 
-export function bildirimleriGetirService() {
+export function bildirimleriGetirService(arsivModu = false) {
+  if (arsivModu) return sayfaliArsivGetir(() => supabase.rpc('csr_istek_listele'), q => q.eq('durum', 'Sonuçlandı'))
   return supabase.rpc('csr_istek_listele')
 }
 

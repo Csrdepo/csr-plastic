@@ -22,3 +22,19 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.vercel
+.env*
+
+# CSR local backups
+*.zip
+*.bak
+*.bak.*
+*.sql
+CSR_*.txt
+OKU.txt
+.env
+.env.*
+.vercel/
+node_modules/
+dist/
+*SUPABASE_SERVICE_ROLE_KEY*

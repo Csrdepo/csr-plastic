@@ -3,4 +3,15 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = 'https://wymaxpdjzmdohjyqsqkj.supabase.co'
 const supabaseAnonKey = 'sb_publishable_tXKQKEaJ6YgGQKeLzLihtg_qtg6C6vr'
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+// The pilot is available only in Vite development mode. Production builds stay on the existing flow.
+export const CSR_URETIM_PILOT = import.meta.env.DEV && import.meta.env.VITE_CSR_URETIM_PILOT === '1'
+const testUrl = import.meta.env.VITE_CSR_TEST_SUPABASE_URL
+const testKey = import.meta.env.VITE_CSR_TEST_SUPABASE_KEY
+if (CSR_URETIM_PILOT) {
+  let parsed
+  try { parsed = new URL(testUrl) } catch { throw new Error('Geçerli ayrı test Supabase adresi gerekli.') }
+  if (parsed.protocol !== 'https:' || !/^[a-z0-9-]+\.supabase\.co$/.test(parsed.hostname) || parsed.hostname === new URL(supabaseUrl).hostname || parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname !== '/' || parsed.port || !testKey || !testKey.startsWith('sb_publishable_')) {
+    throw new Error('Pilot için canlı projeden farklı Supabase projesi ve publishable key gerekli.')
+  }
+}
+export const supabase = createClient(CSR_URETIM_PILOT ? testUrl : supabaseUrl, CSR_URETIM_PILOT ? testKey : supabaseAnonKey)

@@ -1,11 +1,10 @@
+import useFormTaslak from '../../components/useFormTaslak'
+import FormTaslakDurum from '../../components/FormTaslakDurum'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../supabaseClient'
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid
-} from 'recharts'
+import BakimRaporu from './BakimRaporu.jsx'
 
-const BAKIM_YETKILI_EMAILLER = ['halef@csrplastic.com', 'fatih@csrplastic.com', 'mustafa@csrplastic.com']
-const BAKIM_RUTIN_YAZAN_EMAILLER = ['halef@csrplastic.com', 'fatih@csrplastic.com']
+import { bakimEkipUyesi, BAKIM_FURKAN_UID, BAKIM_ADMIN_UID, BAKIM_PERSONELLER, bakimAtamaYetkisi, bakimBugun, bakimGunlukYazabilir, bakimGunlukYonetebilir, bakimGunlukTarih, bakimYapanAdi } from './bakimYetki.js'
 const BAKIM_ARIZA_BUCKET = 'bakim-ariza-gorselleri'
 
 function sureFormatla(ms) {
@@ -80,16 +79,19 @@ const inputStil = {
 
 const sectionTitleStil = { margin: 0, fontSize: 22, fontWeight: 800, color: '#14532d' }
 
-export default function BakimPage({ kullanici, geri, oturum }) {
+export default function BakimPage({ kullanici, geri, oturum, arsiveGit }) {
   const email = (oturum?.user?.email || '').toLowerCase().trim()
-  const bakimYetkili = BAKIM_YETKILI_EMAILLER.includes(email)
+  const bakimYetkili = bakimEkipUyesi(oturum?.user)
   const admin = email === 'mustafa@csrplastic.com'
-  const rutinYazabilir = BAKIM_RUTIN_YAZAN_EMAILLER.includes(email)
+  const raporYetkili = [BAKIM_ADMIN_UID, BAKIM_FURKAN_UID].includes(oturum?.user?.id)
+  const rutinYazabilir = bakimGunlukYazabilir(oturum?.user)
+  const rutinYonetebilir = bakimGunlukYonetebilir(oturum?.user)
 
   const [arizalar, setArizalar] = useState([])
   const [kendiTakip, setKendiTakip] = useState({ uid: null, liste: [], hata: '', yukleniyor: true })
   const uid = oturum?.user?.id
   const kendi = kendiTakip.uid === uid ? kendiTakip.liste : []
+  const kendiAktif = kendi.filter(a=>a.durum!=='Kapandı')
   async function kendiBildirimlerimiGetir() {
     if (!uid) return
     setKendiTakip({ uid, liste: [], hata: '', yukleniyor: true })
@@ -101,10 +103,16 @@ export default function BakimPage({ kullanici, geri, oturum }) {
   const [yukleniyor, setYukleniyor] = useState(false)
   const [mesaj, setMesaj] = useState('')
   const [dosya, setDosya] = useState(null)
+  const [atama, setAtama] = useState(null)
+  const [notForm, setNotForm] = useState(null)
+  const atamaYetkili = bakimAtamaYetkisi(oturum?.user)
+  const [kapanis, setKapanis] = useState(null)
+  const [islemSuruyor, setIslemSuruyor] = useState(false)
   const [panel, setPanel] = useState('acik')
   const [form, setForm] = useState({ ekipman: '', konum: '', aciklama: '', oncelik: 'Normal' })
-  const [rutinForm, setRutinForm] = useState({ baslik: '', aciklama: '' })
-  const [arsivAcikTarih, setArsivAcikTarih] = useState(null)
+  const rutinTaslak=useFormTaslak({uid,form:'bakim_gunluk',enabled:rutinYazabilir,initial:()=>({baslik:'',aciklama:'',tarih:'',yapanId:''})})
+  const rutinForm=rutinTaslak.data, setRutinForm=rutinTaslak.set
+  const [rutinKaydediliyor, setRutinKaydediliyor] = useState(false)
 
   async function listeyiGetir() {
     if (!bakimYetkili) return
@@ -168,32 +176,32 @@ export default function BakimPage({ kullanici, geri, oturum }) {
 
   async function rutinEkle(e) {
     e.preventDefault()
-    if (!rutinYazabilir) {
-      setMesaj('Günlük iş ekleme yetkiniz yok.')
-      return
+    if (!rutinYazabilir || rutinKaydediliyor || rutinTaslak.blocked) return
+    const bugun = bakimBugun()
+    const tarih = rutinYonetebilir ? rutinForm.tarih || bugun : bugun
+    const yapanId = rutinYonetebilir ? rutinForm.yapanId || uid : uid
+    if (!rutinForm.baslik.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(tarih) || tarih > bugun || !BAKIM_PERSONELLER.some(p => p.id === yapanId)) {
+      setMesaj('İş başlığını, personeli ve geçerli bakım tarihini kontrol edin.'); return
     }
-    const { error } = await supabase.from('bakim_gunluk_isler').insert({
-      baslik: rutinForm.baslik.trim(),
-      aciklama: rutinForm.aciklama.trim(),
-      ekleyen_email: email,
-      ekleyen: kullanici
-    })
-    if (error) setMesaj('Günlük iş kaydedilemedi: ' + error.message)
-    else {
-      setRutinForm({ baslik: '', aciklama: '' })
+    setRutinKaydediliyor(true)
+    try {
+      if (!await rutinTaslak.flush()) { setMesaj('Taslak sunucuyla eşitlenmedi.'); return }
+      const { error } = await supabase.from('bakim_gunluk_isler').insert({
+        baslik: rutinForm.baslik.trim(), aciklama: rutinForm.aciklama.trim(),
+        ekleyen_email: email, ekleyen: kullanici, bakim_tarihi: tarih, yapan_personel_id: yapanId
+      })
+      if (error) throw error
+      try { await rutinTaslak.finish() } catch(e) { setMesaj('Kayıt tamamlandı ancak taslak temizlenemedi. Arşivi kontrol edin.'); listeyiGetir(); return }
       setMesaj('Günlük bakım işi kaydedildi.')
       listeyiGetir()
-    }
+    } catch (error) { setMesaj('Günlük iş kaydedilemedi: ' + error.message) }
+    finally { setRutinKaydediliyor(false) }
   }
 
-  async function rutinSil(id) {
-    if (!admin || !window.confirm('Bu günlük iş kaydını silmek istiyor musunuz?')) return
-    const { error } = await supabase.from('bakim_gunluk_isler').delete().eq('id', id)
-    if (error) setMesaj('Kayıt silinemedi: ' + error.message)
-    else listeyiGetir()
-  }
 
-  async function durumDegistir(ariza, yeniDurum) {
+  async function durumDegistir(ariza, yeniDurum, cozum = null, fotoYolu = null) {
+    if (!bakimYetkili) return false
+    if (yeniDurum === 'Kapandı' && !cozum?.trim()) { setMesaj('Çözüm açıklaması zorunludur.'); return false }
     const now = new Date().toISOString()
     const update = yeniDurum === 'Müdahale Ediliyor'
       ? {
@@ -209,16 +217,52 @@ export default function BakimPage({ kullanici, geri, oturum }) {
           mudahale_eden: ariza.mudahale_eden || kullanici,
           kapandi_at: now,
           kapatan_email: email,
-          kapatan: kullanici
+          kapatan: kullanici,
+          cozum_aciklamasi: cozum.trim(),
+          kapanis_gorsel_yolu: fotoYolu
         }
 
-    const { error } = await supabase.from('bakim_ariza_kayitlari').update(update).eq('id', ariza.id)
-    if (error) setMesaj('Durum güncellenemedi: ' + error.message)
+    const { data, error } = await supabase.from('bakim_ariza_kayitlari').update(update).eq('id', ariza.id).eq('durum', ariza.durum).select('id').maybeSingle()
+    if (error || !data) { setMesaj('Durum güncellenemedi: ' + (error?.message || 'Kayıt değişmiş veya yetkiniz yok.')); return false }
     else {
       setMesaj('Arıza durumu güncellendi.')
       listeyiGetir()
       kendiBildirimlerimiGetir()
+      return true
     }
+  }
+
+  async function ekBilgiKaydet(e, ariza, tur) {
+    e.preventDefault()
+    if (islemSuruyor || !bakimYetkili || (tur === 'atama' && !atamaYetkili)) return
+    setIslemSuruyor(true)
+    try {
+      const alan = tur === 'atama' ? 'atanan_personel_id' : 'mudahale_notu'
+      const deger = tur === 'atama' ? atama?.personel || null : notForm?.metin.trim()
+      if (tur === 'not' && !deger) throw new Error('Müdahale notu boş olamaz.')
+      let q = supabase.from('bakim_ariza_kayitlari').update({[alan]:deger}).eq('id',ariza.id).eq('durum',ariza.durum)
+      q = ariza[alan] == null ? q.is(alan,null) : q.eq(alan,ariza[alan])
+      const {data,error} = await q.select('id').maybeSingle()
+      if(error || !data) throw new Error(error?.message || 'Kayıt değişmiş veya yetkiniz yok.')
+      setAtama(null); setNotForm(null); setMesaj('Kayıt güncellendi.'); await listeyiGetir()
+    } catch(error) { setMesaj('İşlem başarısız: '+error.message) } finally { setIslemSuruyor(false) }
+  }
+
+  async function kapanisiKaydet(e, ariza) {
+    e.preventDefault()
+    if (islemSuruyor || !kapanis?.cozum.trim()) return
+    setIslemSuruyor(true)
+    try {
+      let yol = null
+      if (kapanis.foto) {
+        const f = kapanis.foto
+        if (!['image/jpeg','image/png','image/webp'].includes(f.type) || f.size > 10*1024*1024) throw new Error('JPEG, PNG veya WebP (en fazla 10 MB) seçin.')
+        yol = `kapanis-${ariza.id}-${crypto.randomUUID()}-${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+        const {error} = await supabase.storage.from(BAKIM_ARIZA_BUCKET).upload(yol, f, {upsert:false})
+        if (error) throw error
+      }
+      if (await durumDegistir(ariza, 'Kapandı', kapanis.cozum, yol)) setKapanis(null)
+    } catch (error) { setMesaj('Kapanış kaydedilemedi: ' + error.message) } finally { setIslemSuruyor(false) }
   }
 
   async function gorselGoster(path) {
@@ -232,64 +276,15 @@ export default function BakimPage({ kullanici, geri, oturum }) {
   const kapananlar = useMemo(() => arizalar.filter(a => a.durum === 'Kapandı'), [arizalar])
   const mudahaleEdilenler = useMemo(() => arizalar.filter(a => a.durum === 'Müdahale Ediliyor'), [arizalar])
 
-  const haftaBaslangic = new Date()
-  haftaBaslangic.setHours(0, 0, 0, 0)
-  haftaBaslangic.setDate(haftaBaslangic.getDate() - ((haftaBaslangic.getDay() + 6) % 7))
-  const haftaSonu = new Date(haftaBaslangic)
-  haftaSonu.setDate(haftaSonu.getDate() + 7)
-
-  const buHaftaIsler = rutinler.filter(r => new Date(r.created_at) >= haftaBaslangic && new Date(r.created_at) < haftaSonu)
-  const buHaftaKapanan = kapananlar.filter(a => a.kapandi_at && new Date(a.kapandi_at) >= haftaBaslangic && new Date(a.kapandi_at) < haftaSonu)
-  const buHaftaMudahale = buHaftaKapanan
-    .filter(a => a.mudahale_baslangic)
-    .map(a => new Date(a.mudahale_baslangic) - new Date(a.created_at))
-  const ortHaftaMudahale = buHaftaMudahale.length
-    ? buHaftaMudahale.reduce((x, y) => x + y, 0) / buHaftaMudahale.length
-    : 0
-
-  const ayBaslangic = new Date()
-  ayBaslangic.setDate(1)
-  ayBaslangic.setHours(0, 0, 0, 0)
-  const buAyArizalar = arizalar.filter(a => new Date(a.created_at) >= ayBaslangic)
-  const makineSayilari = Object.entries(
-    buAyArizalar.reduce((acc, a) => {
-      const key = a.ekipman || 'Belirtilmeyen ekipman'
-      acc[key] = (acc[key] || 0) + 1
-      return acc
-    }, {})
-  ).map(([name, ariza]) => ({ name, ariza })).sort((a, b) => b.ariza - a.ariza).slice(0, 8)
-
-  const buAyKapanan = kapananlar.filter(a => a.kapandi_at && new Date(a.kapandi_at) >= ayBaslangic)
-  const personelPerformans = Object.entries(
-    buAyKapanan.reduce((acc, a) => {
-      const key = a.mudahale_eden || a.kapatan || 'Personel belirtilmedi'
-      acc[key] = (acc[key] || 0) + 1
-      return acc
-    }, {})
-  ).map(([name, tamamlanan]) => ({ name, tamamlanan })).sort((a, b) => b.tamamlanan - a.tamamlanan)
-
-  const buAySureler = buAyKapanan
-    .filter(a => a.mudahale_baslangic)
-    .map(a => new Date(a.mudahale_baslangic) - new Date(a.created_at))
-  const ortAyMudahale = buAySureler.length ? buAySureler.reduce((x, y) => x + y, 0) / buAySureler.length : 0
-
-  const arsivGruplari = useMemo(() => {
-    return kapananlar.reduce((acc, ariza) => {
-      const key = tarihEtiketi(ariza.kapandi_at || ariza.created_at)
-      if (!acc[key]) acc[key] = []
-      acc[key].push(ariza)
-      return acc
-    }, {})
-  }, [kapananlar])
-
   const acikKartlar = [
     { id: 'acik', emoji: '🧰', title: 'Açık Arızalar', value: aciklar.length, sub: 'Anlık takip' },
     { id: 'gunluk', emoji: '🗓️', title: 'Günlük Bakım', value: rutinler.length, sub: 'Görev klasörü' },
-    { id: 'haftalik', emoji: '📅', title: 'Haftalık Rapor', value: buHaftaIsler.length + buHaftaKapanan.length, sub: 'Özet görünüm' },
-    { id: 'aylik', emoji: '📊', title: 'Aylık Analiz', value: buAyArizalar.length, sub: 'Makine ve performans' },
-    { id: 'arsiv', emoji: '🗂️', title: 'Kapanan Arşiv', value: kapananlar.length, sub: 'Tamamlanan kayıtlar' }
+    { id: 'haftalik', emoji: '📅', title: 'Haftalık Rapor', value: '›', sub: 'Özet görünüm' },
+    { id: 'aylik', emoji: '📊', title: 'Aylık Analiz', value: '›', sub: 'Makine ve performans' },
+    { id: 'arsiv', emoji: '🗂️', title: 'Dijital Arşiv', value: kapananlar.length, sub: 'Kapanan arızalar' }
   ]
 
+  const gorunenKartlar = acikKartlar.filter(k => raporYetkili || !['haftalik','aylik'].includes(k.id))
   const oncelikler = ['Düşük', 'Normal', 'Yüksek', 'Acil']
 
   return (
@@ -489,7 +484,7 @@ export default function BakimPage({ kullanici, geri, oturum }) {
           <h3 style={sectionTitleStil}>Arıza Bildirimlerim</h3>
           <button type="button" onClick={kendiBildirimlerimiGetir} style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid #bbf7d0', background: '#f0fdf4', color: '#166534' }}>Yenile</button>
         </div>
-        {kendiTakip.uid !== uid || kendiTakip.yukleniyor ? <p>Bildirimler yükleniyor...</p> : kendiTakip.hata ? <p role="alert" style={{color:'#b91c1c'}}>Bildirimler yüklenemedi. Yenile ile tekrar deneyin.</p> : !kendi.length ? <p>Henüz kendi adınıza arıza bildirimi yok.</p> : kendi.map(a => {
+        {kendiTakip.uid !== uid || kendiTakip.yukleniyor ? <p>Bildirimler yükleniyor...</p> : kendiTakip.hata ? <p role="alert" style={{color:'#b91c1c'}}>Bildirimler yüklenemedi. Yenile ile tekrar deneyin.</p> : !kendiAktif.length ? <p>Açık arıza bildiriminiz yok.</p> : kendiAktif.map(a => {
           const renk = durumRenk(a.durum)
           return <article key={a.id} style={{border:'1px solid #d7f0df',borderRadius:12,padding:12,marginTop:12,background:'#fff',overflowWrap:'anywhere'}}>
             <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'space-between',alignItems:'center'}}><strong>{a.ekipman}</strong><span style={{background:renk.bg,color:renk.text,borderRadius:8,padding:'5px 8px',fontWeight:700}}>{a.durum}</span></div>
@@ -498,17 +493,18 @@ export default function BakimPage({ kullanici, geri, oturum }) {
             {a.kapandi_at && <small>Kapanış: {tarihSaat(a.kapandi_at)}</small>}
           </article>
         })}
+      <div className="csr-archive-shortcut"><span>Kapanan kendi bildirimleriniz Dijital Arşiv'de.</span><button type="button" onClick={()=>arsiveGit?.('bakim','kendi_arsiv')}>Geçmiş bildirimlerim ›</button></div>
       </section>
 
       {bakimYetkili && (
         <>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: '20px 0 16px' }}>
-            {acikKartlar.map(k => {
+            {gorunenKartlar.map(k => {
               const aktif = panel === k.id
               return (
                 <button
                   key={k.id}
-                  onClick={() => setPanel(k.id)}
+                  onClick={() => k.id==='arsiv' ? arsiveGit?.('bakim','arsiv') : setPanel(k.id)}
                   style={{
                     ...kartStil,
                     cursor: 'pointer',
@@ -562,8 +558,31 @@ export default function BakimPage({ kullanici, geri, oturum }) {
                         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14 }}>
                           {a.gorsel_yolu && <button onClick={() => gorselGoster(a.gorsel_yolu)} style={{ padding: '10px 14px', borderRadius: 12, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontWeight: 800 }}>📷 Fotoğrafı Aç</button>}
                           {a.durum === 'Açık' && <button onClick={() => durumDegistir(a, 'Müdahale Ediliyor')} style={{ padding: '10px 14px', borderRadius: 12, border: 0, background: '#2563eb', color: '#fff', cursor: 'pointer', fontWeight: 800 }}>🧰 Üstlen / Müdahaleyi Başlat</button>}
-                          <button onClick={() => durumDegistir(a, 'Kapandı')} style={{ padding: '10px 14px', borderRadius: 12, border: 0, background: '#15803d', color: '#fff', cursor: 'pointer', fontWeight: 800 }}>✓ Arızayı Kapat</button>
+                          <button onClick={() => setKapanis({id:a.id, cozum:'', foto:null})} disabled={islemSuruyor} style={{ padding: '10px 14px', borderRadius: 12, border: 0, background: '#15803d', color: '#fff', cursor: 'pointer', fontWeight: 800 }}>✓ Arızayı Kapat</button>
                         </div>
+                        <div style={{marginTop:12,padding:10,background:'#f0fdf4',borderRadius:10}}>
+                          <b>Görevlendirilen:</b> {BAKIM_PERSONELLER.find(p=>p.id===a.atanan_personel_id)?.ad || (a.atanan_personel_id ? 'Personel' : 'Henüz atanmadı')}
+                          {a.atama_zamani && <div>{tarihSaat(a.atama_zamani)}</div>}
+                          {a.mudahale_notu && <p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}><b>Müdahale notu:</b> {a.mudahale_notu}</p>}
+                          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}>
+                            {atamaYetkili && <button type="button" disabled={islemSuruyor} onClick={()=>{setAtama({id:a.id,personel:a.atanan_personel_id||''});setNotForm(null)}}>Personel görevlendir</button>}
+                            <button type="button" disabled={islemSuruyor} onClick={()=>{setNotForm({id:a.id,metin:a.mudahale_notu||''});setAtama(null)}}>Müdahale notu</button>
+                          </div>
+                        </div>
+                        {atama?.id===a.id && <form onSubmit={e=>ekBilgiKaydet(e,a,'atama')} style={{display:'grid',gap:8,marginTop:10}}>
+                          <label>Personel<select style={inputStil} value={atama.personel} onChange={e=>setAtama(v=>({...v,personel:e.target.value}))} disabled={islemSuruyor}><option value="">Atamayı kaldır</option>{BAKIM_PERSONELLER.map(p=><option key={p.id} value={p.id}>{p.ad}</option>)}</select></label>
+                          <button disabled={islemSuruyor} type="submit">Atamayı kaydet</button><button type="button" onClick={()=>setAtama(null)} disabled={islemSuruyor}>Vazgeç</button>
+                        </form>}
+                        {notForm?.id===a.id && <form onSubmit={e=>ekBilgiKaydet(e,a,'not')} style={{display:'grid',gap:8,marginTop:10}}>
+                          <label>Müdahale notu<textarea required maxLength={5000} rows={4} style={inputStil} value={notForm.metin} onChange={e=>setNotForm(v=>({...v,metin:e.target.value}))} disabled={islemSuruyor}/></label>
+                          <button type="submit" disabled={islemSuruyor||!notForm.metin.trim()}>Notu kaydet</button><button type="button" disabled={islemSuruyor} onClick={()=>setNotForm(null)}>Vazgeç</button>
+                        </form>}
+                        {kapanis?.id === a.id && <form onSubmit={e=>kapanisiKaydet(e,a)} style={{display:'grid',gap:10,marginTop:14,padding:12,background:'#f0fdf4',borderRadius:12}}>
+                          <label>Çözüm açıklaması *<textarea required rows={3} style={inputStil} value={kapanis.cozum} disabled={islemSuruyor} onChange={e=>setKapanis(k=>({...k,cozum:e.target.value}))}/></label>
+                          <label>Kapanış fotoğrafı (isteğe bağlı)<input type="file" accept="image/jpeg,image/png,image/webp" disabled={islemSuruyor} onChange={e=>setKapanis(k=>({...k,foto:e.target.files?.[0]||null}))}/></label>
+                          <button type="submit" disabled={islemSuruyor||!kapanis.cozum.trim()}>{islemSuruyor?'Kaydediliyor…':'Kapanışı onayla'}</button>
+                          <button type="button" disabled={islemSuruyor} onClick={()=>setKapanis(null)}>Vazgeç</button>
+                        </form>}
                       </article>
                     )
                   })}
@@ -580,6 +599,7 @@ export default function BakimPage({ kullanici, geri, oturum }) {
               </div>
               {rutinYazabilir ? (
                 <form onSubmit={rutinEkle} style={{ ...kartStil, padding: 16, background: '#fff', marginBottom: 16 }}>
+<FormTaslakDurum taslak={rutinTaslak}/><fieldset disabled={rutinTaslak.blocked || rutinKaydediliyor} style={{border:0,padding:0,margin:0,minWidth:0}}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>
                     <label style={{ display: 'grid', gap: 8, fontWeight: 700 }}>
                       İş başlığı *
@@ -587,124 +607,30 @@ export default function BakimPage({ kullanici, geri, oturum }) {
                     </label>
                     <label style={{ display: 'grid', gap: 8, fontWeight: 700 }}>
                       Yapan kişi
-                      <input value={kullanici || ''} readOnly style={{ ...inputStil, background: '#f8fafc' }} />
+                      {rutinYonetebilir ? <select value={rutinForm.yapanId || uid} onChange={e => setRutinForm(f => ({ ...f, yapanId: e.target.value }))} style={inputStil}>{BAKIM_PERSONELLER.map(p => <option key={p.id} value={p.id}>{p.ad}</option>)}</select> : <input value={kullanici || ''} readOnly style={{ ...inputStil, background: '#f8fafc' }} />}
                     </label>
                   </div>
+                  <label style={{ display: 'grid', gap: 8, fontWeight: 700, marginTop: 14 }}>
+                    Bakım tarihi
+                    <input type="date" required max={bakimBugun()} value={rutinYonetebilir ? rutinForm.tarih || bakimBugun() : bakimBugun()} readOnly={!rutinYonetebilir} onChange={e => setRutinForm(f => ({ ...f, tarih: e.target.value }))} style={inputStil} />
+                  </label>
                   <label style={{ display: 'grid', gap: 8, fontWeight: 700, marginTop: 14 }}>
                     Yapılan çalışma / açıklama
                     <textarea rows={4} value={rutinForm.aciklama} onChange={e => setRutinForm({ ...rutinForm, aciklama: e.target.value })} placeholder="Yapılan işi veya notları yazın" style={{ ...inputStil, resize: 'vertical' }} />
                   </label>
-                  <button type="submit" style={{ marginTop: 14, padding: '12px 16px', border: 0, borderRadius: 12, background: '#15803d', color: '#fff', fontWeight: 900, cursor: 'pointer' }}>+ Günlük İşi Kaydet</button>
-                </form>
+                  <button type="submit" disabled={rutinKaydediliyor} style={{ marginTop: 14, padding: '12px 16px', border: 0, borderRadius: 12, background: '#15803d', color: '#fff', fontWeight: 900, cursor: 'pointer' }}>{rutinKaydediliyor ? 'Kaydediliyor…' : '+ Günlük İşi Kaydet'}</button>
+                </fieldset></form>
               ) : (
                 <div style={{ ...kartStil, padding: 14, background: '#fff', marginBottom: 16 }}>Günlük iş ekleme yetkisi yalnız ilgili bakım hesaplarındadır.</div>
               )}
 
-              {rutinler.length === 0 ? <p>Henüz günlük bakım kaydı yok.</p> : rutinler.map(r => (
-                <article key={r.id} style={{ ...kartStil, padding: 14, background: '#fff', marginBottom: 10 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                    <b>{r.baslik}</b>
-                    <small>{tarihSaat(r.created_at)}</small>
-                  </div>
-                  <p style={{ whiteSpace: 'pre-wrap', margin: '10px 0' }}>{r.aciklama || 'Açıklama yok'}</p>
-                  <div style={{ color: '#64748b' }}>{r.ekleyen || r.ekleyen_email}</div>
-                  {admin && <button onClick={() => rutinSil(r.id)} style={{ marginTop: 10, padding: '8px 12px', borderRadius: 10, border: '1px solid #fecaca', background: '#fff1f2', color: '#b91c1c', cursor: 'pointer', fontWeight: 800 }}>🗑️ Sil</button>}
-                </article>
-              ))}
+              <div className="csr-archive-shortcut"><span>Kaydedilen günlük bakım işleri Dijital Arşiv'de.</span><button type="button" onClick={()=>arsiveGit?.('bakim','gunluk_arsiv')}>Günlük bakım arşivi ›</button></div>
             </section>
           )}
 
-          {panel === 'haftalik' && (
-            <section style={{ ...kartStil, padding: 18, marginBottom: 18 }}>
-              <h3 style={sectionTitleStil}>Haftalık Bakım Raporu</h3>
-              <p style={{ margin: '6px 0 14px', color: '#64748b' }}>Rapor aralığı: {haftaBaslangic.toLocaleDateString('tr-TR')} – {new Date(haftaSonu.getTime() - 1).toLocaleDateString('tr-TR')}</p>
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-                <div style={{ ...kartStil, padding: 14, background: '#f8fafc', minWidth: 0 }}><b>Rutin iş sayısı</b><div style={{ fontSize: 28, fontWeight: 900, color: '#166534' }}>{buHaftaIsler.length}</div></div>
-                <div style={{ ...kartStil, padding: 14, background: '#f8fafc', minWidth: 0 }}><b>Kapatılan arıza</b><div style={{ fontSize: 28, fontWeight: 900, color: '#166534' }}>{buHaftaKapanan.length}</div></div>
-                <div style={{ ...kartStil, padding: 14, background: '#f8fafc', minWidth: 0 }}><b>Ortalama müdahale</b><div style={{ fontSize: 28, fontWeight: 900, color: '#166534' }}>{buHaftaMudahale.length ? sureFormatla(ortHaftaMudahale) : 'Veri yok'}</div></div>
-              </div>
-              <h4>Bu hafta eklenen rutin çalışmalar</h4>
-              {buHaftaIsler.length ? buHaftaIsler.map(r => <div key={r.id} style={{ padding: '10px 0', borderBottom: '1px solid #e5e7eb' }}><b>{r.baslik}</b> · {r.ekleyen || r.ekleyen_email} <small>{new Date(r.created_at).toLocaleDateString('tr-TR')}</small><p style={{ margin: '6px 0 0' }}>{r.aciklama}</p></div>) : <p>Bu hafta rutin çalışma kaydı yok.</p>}
-              <h4 style={{ marginTop: 18 }}>Bu hafta kapatılan arızalar</h4>
-              {buHaftaKapanan.length ? buHaftaKapanan.map(a => <div key={a.id} style={{ padding: '10px 0', borderBottom: '1px solid #e5e7eb' }}><b>{a.ekipman}</b> · {a.mudahale_eden || '-'} · Müdahale: {a.mudahale_baslangic ? sureFormatla(new Date(a.mudahale_baslangic) - new Date(a.created_at)) : '-'}</div>) : <p>Bu hafta kapatılmış arıza yok.</p>}
-            </section>
-          )}
+          {raporYetkili && ['haftalik','aylik'].includes(panel) && <BakimRaporu key={`${uid}:${panel}`} tur={panel} user={oturum?.user} />}
 
-          {panel === 'aylik' && (
-            <section style={{ ...kartStil, padding: 18, marginBottom: 18 }}>
-              <h3 style={sectionTitleStil}>Aylık Bakım Analizi</h3>
-              <p style={{ margin: '6px 0 14px', color: '#64748b' }}>{ayBaslangic.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' })} dönemi</p>
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-                <div style={{ ...kartStil, padding: 14, background: '#f8fafc', minWidth: 0 }}><b>Bu ay bildirilen arıza</b><div style={{ fontSize: 28, fontWeight: 900, color: '#166534' }}>{buAyArizalar.length}</div></div>
-                <div style={{ ...kartStil, padding: 14, background: '#f8fafc', minWidth: 0 }}><b>Bu ay kapatılan</b><div style={{ fontSize: 28, fontWeight: 900, color: '#166534' }}>{buAyKapanan.length}</div></div>
-                <div style={{ ...kartStil, padding: 14, background: '#f8fafc', minWidth: 0 }}><b>Ortalama müdahale</b><div style={{ fontSize: 28, fontWeight: 900, color: '#166534' }}>{buAySureler.length ? sureFormatla(ortAyMudahale) : 'Veri yok'}</div></div>
-              </div>
-              <h4>En çok arıza bildirilen makineler</h4>
-              {makineSayilari.length ? (
-                <div style={{ width: '100%', height: 280 }}>
-                  <ResponsiveContainer>
-                    <BarChart data={makineSayilari}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" />
-                      <YAxis allowDecimals={false} />
-                      <Tooltip />
-                      <Bar dataKey="ariza" name="Arıza sayısı" fill="#f97316" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : <p>Bu ay arıza verisi yok.</p>}
-              <h4>Bakım personeli performansı</h4>
-              {personelPerformans.length ? (
-                <div style={{ width: '100%', height: 280 }}>
-                  <ResponsiveContainer>
-                    <BarChart data={personelPerformans}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" />
-                      <YAxis allowDecimals={false} />
-                      <Tooltip />
-                      <Bar dataKey="tamamlanan" name="Kapatılan arıza" fill="#16a34a" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : <p>Bu ay personel tarafından kapatılmış arıza yok.</p>}
-            </section>
-          )}
 
-          {panel === 'arsiv' && (
-            <section style={{ ...kartStil, padding: 18, marginBottom: 18 }}>
-              <h3 style={sectionTitleStil}>Kapanan Arıza Arşivi</h3>
-              <p style={{ margin: '6px 0 14px', color: '#64748b' }}>Kapanan kayıtlar tarih bazlı dosyalanır. Bir tarihi açarak ilgili arızaları görüntüleyin.</p>
-              {Object.keys(arsivGruplari).length === 0 ? <p>Henüz kapanmış arıza yok.</p> : Object.entries(arsivGruplari).map(([tarih, liste]) => {
-                const acik = arsivAcikTarih === tarih
-                return (
-                  <div key={tarih} style={{ border: '1px solid #d7f0df', borderRadius: 14, marginBottom: 12, overflow: 'hidden' }}>
-                    <button onClick={() => setArsivAcikTarih(acik ? null : tarih)} style={{ width: '100%', textAlign: 'left', padding: '14px 16px', border: 0, background: acik ? '#f0fdf4' : '#fff', cursor: 'pointer', fontWeight: 800, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span>📁 {tarih}</span>
-                      <span>{liste.length} kayıt {acik ? '▲' : '▼'}</span>
-                    </button>
-                    {acik && (
-                      <div style={{ padding: 14, background: '#f8fafc' }}>
-                        {liste.map(a => (
-                          <article key={a.id} style={{ ...kartStil, padding: 14, marginBottom: 10, background: '#fff' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                              <b>{a.ekipman}</b>
-                              <small>Kapanış: {tarihSaat(a.kapandi_at)}</small>
-                            </div>
-                            <div style={{ color: '#475569', marginTop: 6 }}><b>Konum:</b> {a.konum || 'Belirtilmedi'} · <b>Müdahale eden:</b> {a.mudahale_eden || '-'}</div>
-                            <p style={{ whiteSpace: 'pre-wrap', margin: '10px 0' }}>{a.aciklama}</p>
-                            <small style={{ color: '#64748b' }}>
-                              Bildirim: {tarihSaat(a.created_at)} · Müdahale: {a.mudahale_baslangic ? tarihSaat(a.mudahale_baslangic) : '-'} · Süre: {a.mudahale_baslangic ? sureFormatla(new Date(a.mudahale_baslangic) - new Date(a.created_at)) : '-'}
-                            </small>
-                            {a.gorsel_yolu && <div><button onClick={() => gorselGoster(a.gorsel_yolu)} style={{ marginTop: 10, padding: '8px 12px', borderRadius: 10, border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontWeight: 800 }}>📷 Fotoğrafı Aç</button></div>}
-                          </article>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-            </section>
-          )}
         </>
       )}
     </div>

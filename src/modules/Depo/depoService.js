@@ -180,14 +180,12 @@ export async function gunlukIsEmriSil(id, tarih) {
     .delete()
     .eq('id', id)
     .eq('tarih', tarih)
+    .select('id')
 }
 
 /** Günlük ortak iş emirlerini temizler. */
 export async function gunlukIsEmirleriniTemizle(tarih) {
-  return supabase
-    .from(GUNLUK_IS_EMRI_TABLOSU)
-    .delete()
-    .eq('tarih', tarih)
+  return supabase.rpc('csr_14b5_gunluk_liste_temizle', { p_tarih: tarih })
 }
 
 const SEVKIYAT_LISTE_TABLOSU = 'sevkiyat_listeleri'

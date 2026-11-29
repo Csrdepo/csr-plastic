@@ -1,4 +1,3 @@
-import KayitArsivi from '../../components/KayitArsivi.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
 import OzelGrafikTooltip from '../../components/OzelGrafikTooltip.jsx'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, Legend } from 'recharts'
@@ -7,7 +6,7 @@ import { QRCodeSVG } from 'qrcode.react'
 // Depo ekranının sunum katmanı. Veri/oturum denetleyicisi App.jsx içinde kalır.
 export default function DepoPage({ context }) {
   const {
-    depoIzin, depoDurumIzni,
+    depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet,
     DURUM_RENKLERI,
     HAMMADDE_KAYNAKLARI,
     HAT_SECENEKLERI,
@@ -648,8 +647,8 @@ export default function DepoPage({ context }) {
                 <div>
                   <span style={labelStil}><AlanEtiketi ikon="📦" baslik="DURUM" /></span>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '6px' }}>
-                    {depoIzin.genel && (<button type="button" onClick={() => setDetayKayit({ ...detayKayit, durum: 'DEPO SEVK' })} style={durumButonStil('DEPO SEVK', detayKayit.durum)}>
-                      DEPO SEVK
+                    {(detayKayit.durum === 'DEPO SEVK' || depoGeriAlmaIzni(detayKayit)) && (<button type="button" onClick={() => { if (detayKayit.durum !== 'DEPO SEVK') geriAlmaAc(detayKayit) }} style={durumButonStil('DEPO SEVK', detayKayit.durum)}>
+                      {detayKayit.durum === 'DEPO SEVK' ? 'DEPO SEVK' : 'Depoya geri al'}
                     </button>)}
                     {depoIzin.sat && (<button type="button" onClick={() => setDetayKayit({ ...detayKayit, durum: 'SATILDI', satis_tarihi: detayKayit.satis_tarihi || bugunTarih })} style={durumButonStil('SATILDI', detayKayit.durum)}>
                       SATILDI
@@ -678,16 +677,7 @@ export default function DepoPage({ context }) {
                       <input disabled={!(depoIzin.genel || depoIzin.sat)} type="date" value={detayKayit.satis_tarihi || bugunTarih} onChange={e => setDetayKayit({ ...detayKayit, satis_tarihi: e.target.value })} required style={inputStil} />
                     </label>
                   </div>
-                ) : (
-                  <label style={labelStil}>MÜŞTERİ
-                    <select disabled={!(depoIzin.genel || depoIzin.sat)} value={detayKayit.musteri || ''} onChange={e => setDetayKayit({ ...detayKayit, musteri: e.target.value })} style={inputStil}>
-                      <option value="">-- Müşteri Seçiniz (İsteğe Bağlı) --</option>
-                      {MUSTERI_LISTESI.map(m => (
-                        <option key={m} value={m}>{m}</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
+                ) : null}
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <label style={labelStil}>SAYIM DURUMU
@@ -780,6 +770,24 @@ export default function DepoPage({ context }) {
             </div>
           )}
 
+          {geriAlmaKayit && (
+            <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1300, padding: '16px' }}>
+              <form onSubmit={geriAlmaKaydet} style={{ background: 'white', color: '#14532d', padding: '20px', borderRadius: '14px', width: '100%', maxWidth: '420px', maxHeight: '90vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <strong>BigBag stok geri alma — {geriAlmaKayit.seri_no}</strong>
+                <div>Mevcut durum: <b>{geriAlmaKayit.durum}</b></div>
+                <div>Yeni durum: <b>DEPO SEVK</b></div>
+                <label style={labelStil}>Geri alma gerekçesi *
+                  <textarea required maxLength={1000} rows={4} value={geriAlmaGerekce} onChange={e => setGeriAlmaGerekce(e.target.value)} disabled={geriAlmaBekliyor} placeholder="Geri alma nedenini yazınız..." style={{ ...inputStil, resize: 'vertical' }} />
+                </label>
+                <small>Yalnız stok durumu geri alınır. Satış tarihi ve müşteri temizlenir; geçmişte saklanır. Sevkiyat kayıtları değişmez. Detay formundaki kaydedilmemiş değişiklikler uygulanmaz.</small>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button type="submit" disabled={geriAlmaBekliyor || !geriAlmaGerekce.trim()} style={{ flex: 1, padding: '12px', background: '#15803d', color: 'white', border: 0, borderRadius: '8px', fontWeight: 'bold' }}>{geriAlmaBekliyor ? 'Kaydediliyor...' : 'Depoya geri al'}</button>
+                  <button type="button" disabled={geriAlmaBekliyor} onClick={() => { setGeriAlmaKayit(null); setGeriAlmaGerekce('') }} style={{ flex: 1, padding: '12px', background: '#64748b', color: 'white', border: 0, borderRadius: '8px' }}>İptal</button>
+                </div>
+              </form>
+            </div>
+          )}
+
           {satisModaliKayit && depoIzin.sat && (
             <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.65)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1100, padding: '16px' }}>
               <form onSubmit={satisBilgisiKaydet} style={{ backgroundColor: 'white', padding: '20px', borderRadius: '14px', width: '100%', maxWidth: '380px', border: '2px solid #dc2626', display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -844,6 +852,13 @@ export default function DepoPage({ context }) {
             </div>
           )}
 
+          {sekme === 'dashboard' && depoIzin.gunlukOku && !depoIzin.ekle && (
+            <div style={{ border: '1px solid #86efac', borderRadius: '10px', padding: '9px', background: '#f0fdf4', marginBottom: '10px' }}>
+              <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" />
+              <div style={{ fontSize: '11px', color: '#166534', margin: '4px 0' }}>{bugunTarih} · Yalnız görüntüleme</div>
+              {gunlukIsEmriYukleniyor ? <div>Yükleniyor...</div> : gunlukIsEmirleri.length ? gunlukIsEmirleri.map(ie => <div key={ie.id} style={{ padding: '5px', color: '#14532d' }}>{ie.is_emri_no}</div>) : <div>Bugünün listesi boş.</div>}
+            </div>
+          )}
           {sekme === 'dashboard' && depoIzin.liste && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -1244,17 +1259,7 @@ export default function DepoPage({ context }) {
                       <input type="date" value={satisTarihi} onChange={e => setSatisTarihi(e.target.value)} required style={inputStil} />
                     </label>
                   </div>
-                ) : (
-                  <label style={labelStil}>
-                    <AlanEtiketi ikon="🏢" baslik="MÜŞTERİ" />
-                    <select value={musteri} onChange={e => setMusteri(e.target.value)} style={inputStil}>
-                      <option value="">-- Müşteri Seçiniz (İsteğe Bağlı) --</option>
-                      {MUSTERI_LISTESI.map(m => (
-                        <option key={m} value={m}>{m}</option>
-                      ))}
-                    </select>
-                  </label>
-                )}
+                ) : null}
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <label style={labelStil}>
@@ -1272,22 +1277,22 @@ export default function DepoPage({ context }) {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div style={{ ...labelStil, border: '1px solid #86efac', borderRadius: '10px', padding: '9px', background: '#f0fdf4' }}>
+                  {depoIzin.gunlukOku && <div style={{ ...labelStil, border: '1px solid #86efac', borderRadius: '10px', padding: '9px', background: '#f0fdf4' }}>
                     <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" />
                     <div style={{ fontSize: '11px', color: '#166534', margin: '4px 0 7px' }}>Depocu gün başında iş emirlerini bir kez ekler. Bu BigBag kaydedilirken günlük listedeki iş emirlerinin tamamı kayda bağlanır. Liste gün temizlenene kadar ortak kullanılır.</div>
                     <div style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid #bbf7d0', borderRadius: '8px', background: 'white', padding: '7px' }}>
                       {gunlukIsEmriYukleniyor ? <div style={{ fontSize: '11px', padding: '6px' }}>Günlük liste yükleniyor...</div> : gunlukIsEmirleri.length ? gunlukIsEmirleri.map(ie => (
                         <div key={ie.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '6px 3px', fontSize: '12px', color: '#14532d' }}>
                           <strong>{ie.is_emri_no}</strong>
-                          <button type="button" onClick={() => gunlukIsEmriSil(ie.id)} style={{ border: 'none', background: '#fee2e2', color: '#991b1b', borderRadius: '6px', padding: '3px 7px', cursor: 'pointer' }}>Sil</button>
+                          {depoIzin.gunlukSil && <button type="button" onClick={() => gunlukIsEmriSil(ie.id)} style={{ border: 'none', background: '#fee2e2', color: '#991b1b', borderRadius: '6px', padding: '3px 7px', cursor: 'pointer' }}>Sil</button>}
                         </div>
                       )) : <div style={{ fontSize: '11px', color: '#64748b', padding: '6px' }}>Bugün ortak liste boş. İş emirlerini aşağıdan ekleyin.</div>}
                     </div>
-                    <input type="text" value={isEmri} onChange={e => { setIsEmri(e.target.value); setManuelIsEmriMesaj('') }} placeholder="İş emri no (örn. L-184-2026)" style={{ ...inputStil, marginTop: '7px' }} />
-                    <button type="button" onClick={gunlukIsEmriEkle} style={{ marginTop: '5px', padding: '6px 10px', border: 'none', borderRadius: '7px', background: '#15803d', color: 'white', fontWeight: 'bold', cursor: 'pointer', fontSize: '11px' }}>+ Doğrula ve günlük listeye ekle</button>
-                    <button type="button" onClick={gunlukIsEmirleriniTemizle} disabled={!gunlukIsEmirleri.length} style={{ marginTop: '7px', padding: '6px 10px', border: '1px solid #b91c1c', borderRadius: '7px', background: gunlukIsEmirleri.length ? '#fee2e2' : '#f1f5f9', color: gunlukIsEmirleri.length ? '#991b1b' : '#94a3b8', fontWeight: 'bold', cursor: gunlukIsEmirleri.length ? 'pointer' : 'not-allowed', fontSize: '11px', width: '100%' }}>🧹 Günü temizle</button>
+                    {depoIzin.gunlukEkle && <input type="text" value={isEmri} onChange={e => { setIsEmri(e.target.value); setManuelIsEmriMesaj('') }} placeholder="İş emri no (örn. L-184-2026)" style={{ ...inputStil, marginTop: '7px' }} />}
+                    {depoIzin.gunlukEkle && <button type="button" onClick={gunlukIsEmriEkle} style={{ marginTop: '5px', padding: '6px 10px', border: 'none', borderRadius: '7px', background: '#15803d', color: 'white', fontWeight: 'bold', cursor: 'pointer', fontSize: '11px' }}>+ Doğrula ve günlük listeye ekle</button>}
+                    {depoIzin.gunlukTemizle && <button type="button" onClick={gunlukIsEmirleriniTemizle} disabled={!gunlukIsEmirleri.length} style={{ marginTop: '7px', padding: '6px 10px', border: '1px solid #b91c1c', borderRadius: '7px', background: gunlukIsEmirleri.length ? '#fee2e2' : '#f1f5f9', color: gunlukIsEmirleri.length ? '#991b1b' : '#94a3b8', fontWeight: 'bold', cursor: gunlukIsEmirleri.length ? 'pointer' : 'not-allowed', fontSize: '11px', width: '100%' }}>🧹 Günü temizle</button>}
                     {manuelIsEmriMesaj && <div style={{ marginTop: '6px', fontSize: '11px', fontWeight: 'bold', color: manuelIsEmriMesaj.includes('bulunamadı') || manuelIsEmriMesaj.includes('yazın') || manuelIsEmriMesaj.includes('Kaydedilemedi') ? '#b91c1c' : '#166534' }}>{manuelIsEmriMesaj}</div>}
-                  </div>
+                  </div>}
                   <label style={labelStil}>
                     <AlanEtiketi ikon="🏭" baslik="HAMMADDE KAYNAĞI" />
                     <select value={kaynak} onChange={e => setKaynak(e.target.value)} style={inputStil}>
@@ -1451,20 +1456,7 @@ export default function DepoPage({ context }) {
             </div>
           )}
 
-          {sekme === 'sevkiyat' && depoIzin.sevkOku && !sevkiyatYetkisiVar && (
-            <div style={{padding: 12, background: 'white', borderRadius: 12}}>
-              <h3>Kayıtlı Sevkiyat Listeleri</h3>
-              <button type="button" onClick={kayitliSevkiyatListeleriniGetir}>Yenile</button>
-              <KayitArsivi records={kayitliSevkiyatListeleri} getDate={l=>l.olusturmaZamani} getGroup={l=>l.musteri || "Müşteri belirtilmemiş"} groupLabel="Müşteri" searchText={l=>[l.baslik,l.musteri,l.aracPlaka,l.hazirlayan,l.depoNotu,...l.seriNolar].join(" ")} renderRecord={l=>(<details style={{padding:10,border:'1px solid #86c99e',borderRadius:9,background:'#f0fdf4',overflowWrap:'anywhere'}}>
-                <summary style={{cursor:'pointer',fontWeight:750,color:'#14532d'}}>{l.baslik}</summary>
-                <div style={{fontSize:12,color:'#475569',margin:'8px 0'}}>{new Date(l.olusturmaZamani).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · {l.hazirlayan || 'Hazırlayan belirtilmemiş'}</div>
-                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,color:'#14532d'}}><div><b>{l.seriNolar.length}</b> BigBag</div><div><b>{l.toplamKg.toLocaleString('tr-TR')}</b> kg</div></div>
-                <p>Müşteri: {l.musteri || '—'} | Plaka: {l.aracPlaka || '—'}</p>
-                {l.depoNotu && <p>{l.depoNotu}</p>}<p style={{overflowWrap:'anywhere'}}>{l.seriNolar.join(', ')}</p>
-                <button type="button" style={{background:'#15803d',color:'white',border:0,borderRadius:8,padding:'8px 12px',cursor:'pointer'}} onClick={async () => { try { await navigator.clipboard.writeText([l.baslik, l.musteri, l.aracPlaka, l.seriNolar.join(', '), `${l.toplamKg} kg`].join('\n')); alert('Liste kopyalandı.') } catch { alert('Kopyalanamadı.') } }}>Listeyi Kopyala</button>
-              </details>)} />
-            </div>
-          )}
+          {sekme === 'sevkiyat' && depoIzin.sevkOku && <div className="csr-archive-shortcut no-print"><span>Geçmiş sevkiyat kayıtları Dijital Arşiv'de.</span><div><button type="button" onClick={()=>context.arsiveGit('depo','sevkiyat')}>Sevkiyat listeleri ›</button><button type="button" onClick={()=>context.arsiveGit('depo','sevkiyat_form')}>Sevkiyat formları ›</button></div></div>}
           {sekme === 'sevkiyat' && sevkiyatYetkisiVar && (
             <form
               id="yazdirilacak-sevkiyat-formu"
@@ -1537,10 +1529,6 @@ export default function DepoPage({ context }) {
                   ⚡ KAYITLI SEVKİYAT LİSTESİNDEN OTOMATİK DOLDUR
                 </div>
 
-                <details style={{border:'1px solid #86c99e',borderRadius:9,padding:8,background:'white'}}>
-                  <summary style={{cursor:'pointer',fontWeight:750,color:'#14532d'}}>Sevkiyat arşivinden seç</summary>
-                  <KayitArsivi records={kayitliSevkiyatListeleri} getDate={l=>l.olusturmaZamani} getGroup={l=>l.musteri || "Müşteri belirtilmemiş"} groupLabel="Müşteri" searchText={l=>[l.baslik,l.musteri,l.aracPlaka,l.hazirlayan,l.depoNotu,...l.seriNolar].join(" ")} renderRecord={l=><button type="button" onClick={()=>kayitliListedenSevkiyatFormunuDoldur(l.id)} style={{width:'100%',textAlign:'left',border:'1px solid #86c99e',borderRadius:8,padding:9,color:'#14532d',background:seciliHazirListeId===l.id?'#bbf7d0':'#f0fdf4',cursor:'pointer',overflowWrap:'anywhere'}}><b>{l.baslik}</b><div>{l.musteri || '—'} · {l.aracPlaka || '—'} · {l.seriNolar.length} BigBag</div>{seciliHazirListeId===l.id?'Seçili liste':'Formu bu listeden doldur'}</button>} />
-                </details>
                 <select
                   value={seciliHazirListeId}
                   onChange={e => kayitliListedenSevkiyatFormunuDoldur(e.target.value)}
@@ -2228,7 +2216,7 @@ export default function DepoPage({ context }) {
                               color: k.durum === 'DEPO SEVK' ? '#14532d' : k.durum === 'SATILDI' ? '#991b1b' : '#92400e'
                             }}
                           >
-                            <option disabled={!(depoDurumIzni("DEPO SEVK"))} value="DEPO SEVK">DEPO SEVK</option>
+                            <option disabled={k.durum !== "DEPO SEVK" && !depoGeriAlmaIzni(k)} value="DEPO SEVK">{k.durum === "DEPO SEVK" ? "DEPO SEVK" : "Depoya geri al"}</option>
                             <option disabled={!(depoDurumIzni("SATILDI"))} value="SATILDI">SATILDI</option>
                             <option disabled={!(depoDurumIzni("AGROMELDEN BESLEME"))} value="AGROMELDEN BESLEME">AGROMELDEN BESLEME</option>
                           </select>
