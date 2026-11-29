@@ -15,3 +15,10 @@ if (CSR_URETIM_PILOT) {
   }
 }
 export const supabase = createClient(CSR_URETIM_PILOT ? testUrl : supabaseUrl, CSR_URETIM_PILOT ? testKey : supabaseAnonKey)
+
+// Separate, in-memory authentication for voluntary password changes.
+export function createPasswordChangeClient() {
+  return createClient(CSR_URETIM_PILOT ? testUrl : supabaseUrl, CSR_URETIM_PILOT ? testKey : supabaseAnonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'csr-password-change-session' }
+  })
+}

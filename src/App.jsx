@@ -5,7 +5,7 @@ import { telefonBildiriminiKapat } from './components/TelefonBildirimleri.jsx'
 import ArizaBildirimleri, { useArizaBildirimleri, BildirimZili } from './components/ArizaBildirimleri.jsx'
 import { bosSevkiyatFormuOlustur } from './modules/Depo/sevkiyatUtils.js'
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
-import { supabase } from './supabaseClient'
+import { supabase, createPasswordChangeClient } from './supabaseClient'
 import useYetkiler from './modules/Yetki/useYetkiler.js'
 import { useHammaddeYetki } from './modules/Hammadde/hammaddeService.js'
 import { useForkliftYetki } from './modules/Forklift/forkliftService.js'
@@ -127,6 +127,10 @@ export default function App() {
   const [girisSifre, setGirisSifre] = useState('')
   const [girisYukleniyor, setGirisYukleniyor] = useState(false)
   const [girisHatasi, setGirisHatasi] = useState('')
+  const [sifreDegistirModu, setSifreDegistirModu] = useState(false)
+  const [yeniSifre, setYeniSifre] = useState('')
+  const [yeniSifreTekrar, setYeniSifreTekrar] = useState('')
+  const [girisBilgisi, setGirisBilgisi] = useState('')
 
   const [kayitlar, setKayitlar] = useState([])
   const [sekme, setSekme] = useState('dashboard')
@@ -696,6 +700,60 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setGirisModalAcik(false)
     }
     setGirisYukleniyor(false)
+  }
+
+  function sifreModunuDegistir(acik) {
+    setSifreDegistirModu(acik)
+    setGirisSifre('')
+    setYeniSifre('')
+    setYeniSifreTekrar('')
+    setGirisHatasi('')
+    setGirisBilgisi('')
+  }
+
+  async function sifreDegistir(e) {
+    e.preventDefault()
+    if (girisYukleniyor || oturum) return
+    setGirisHatasi('')
+    setGirisBilgisi('')
+    if (yeniSifre.length < 8 || new TextEncoder().encode(yeniSifre).length > 72 || yeniSifre === girisSifre || yeniSifre !== yeniSifreTekrar) {
+      setGirisHatasi('Yeni şifre en az 8 karakter olmalı, 72 baytı aşmamalı, mevcut şifreden farklı olmalı ve iki giriş eşleşmelidir.')
+      return
+    }
+    setGirisYukleniyor(true)
+    let client, authenticated = false, changed = false, revoked = false
+    try {
+      client = createPasswordChangeClient()
+      const { data, error } = await client.auth.signInWithPassword({ email: girisEmail.trim(), password: girisSifre })
+      if (error || !data.session) {
+        setGirisHatasi('Mevcut e-posta veya şifre doğrulanamadı. Bilgilerinizi kontrol edip tekrar deneyin.')
+        return
+      }
+      authenticated = true
+      const { error: updateError } = await client.auth.updateUser({ password: yeniSifre, current_password: girisSifre })
+      if (updateError) {
+        setGirisHatasi('Şifre değiştirilemedi. Şifre güvenlik kurallarını veya yönetici ayarlarını kontrol edin.')
+        return
+      }
+      changed = true
+    } catch {
+      setGirisHatasi('İşlem doğrulanamadı. Bağlantınızı kontrol edin; tekrar denemeden önce yeni şifreyle giriş yapmayı deneyin.')
+    } finally {
+      if (authenticated) {
+        try {
+          const { error } = await client.auth.signOut({ scope: changed ? 'global' : 'local' })
+          revoked = !error
+        } catch { /* No credentials are logged or persisted. */ }
+      }
+      setGirisSifre('')
+      setYeniSifre('')
+      setYeniSifreTekrar('')
+      if (changed) {
+        setSifreDegistirModu(false)
+        setGirisBilgisi(revoked ? 'Şifreniz değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.' : 'Şifreniz değiştirildi. Diğer oturumların kapatılması doğrulanamadı; yöneticinize bildirin.')
+      }
+      setGirisYukleniyor(false)
+    }
   }
 
   async function cikisYap() {
@@ -1683,12 +1741,13 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
                 }}
               >
                 <div>
-                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>Operatör Girişi</h3>
+                  <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800 }}>{sifreDegistirModu ? 'Şifre Değiştir' : 'Operatör Girişi'}</h3>
                   <small style={{ color: '#bbf7d0', fontSize: '12px' }}>Csr Plastic Stok & Üretim Sistemi</small>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setGirisModalAcik(false)}
+                  onClick={() => { sifreModunuDegistir(false); setGirisModalAcik(false) }}
+                  disabled={girisYukleniyor}
                   style={{
                     padding: '6px 11px',
                     backgroundColor: 'rgba(255,255,255,0.18)',
@@ -1703,7 +1762,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
                 </button>
               </div>
 
-              <form onSubmit={girisYap} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <form onSubmit={sifreDegistirModu ? sifreDegistir : girisYap} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '70vh', overflowY: 'auto' }}>
+                {girisBilgisi && <div role="status" style={{ padding: '10px 12px', background: '#dcfce7', color: '#14532d', borderRadius: '10px', fontSize: '13px' }}>{girisBilgisi}</div>}
                 {girisHatasi && (
                   <div
                     style={{
@@ -1725,6 +1785,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
                   <input
                     type="email"
                     value={girisEmail}
+                    disabled={girisYukleniyor}
                     onChange={e => setGirisEmail(e.target.value)}
                     placeholder="operator@csrplastic.com"
                     required
@@ -1734,10 +1795,11 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
                 </label>
 
                 <label style={labelStil}>
-                  ŞİFRE *
+                  {sifreDegistirModu ? 'MEVCUT ŞİFRE *' : 'ŞİFRE *'}
                   <input
                     type="password"
                     value={girisSifre}
+                    disabled={girisYukleniyor}
                     onChange={e => setGirisSifre(e.target.value)}
                     placeholder="••••••••"
                     required
@@ -1746,6 +1808,15 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
                   />
                 </label>
 
+                {sifreDegistirModu && <>
+                  <label style={labelStil}>YENİ ŞİFRE *
+                    <input type="password" value={yeniSifre} onChange={e => setYeniSifre(e.target.value)} required minLength={8} autoComplete="new-password" disabled={girisYukleniyor} style={inputStil} />
+                  </label>
+                  <label style={labelStil}>YENİ ŞİFRE TEKRAR *
+                    <input type="password" value={yeniSifreTekrar} onChange={e => setYeniSifreTekrar(e.target.value)} required minLength={8} autoComplete="new-password" disabled={girisYukleniyor} style={inputStil} />
+                  </label>
+                  <small style={{ color: '#475569' }}>En az 8 karakter. Başka hesaplarda kullanmadığınız bir şifre seçin. İşlemden sonra yeni şifrenizle giriş yapın.</small>
+                </>}
                 <button
                   type="submit"
                   disabled={girisYukleniyor}
@@ -1761,7 +1832,10 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
                     cursor: 'pointer'
                   }}
                 >
-                  {girisYukleniyor ? 'Giriş Yapılıyor...' : 'Sisteme Giriş Yap'}
+                  {girisYukleniyor ? 'İşlem yapılıyor...' : sifreDegistirModu ? 'Yeni Şifreyi Kaydet' : 'Sisteme Giriş Yap'}
+                </button>
+                <button type="button" disabled={girisYukleniyor} onClick={() => sifreModunuDegistir(!sifreDegistirModu)} style={{ padding: '11px', background: '#fff', color: '#166534', border: '1px solid #16a34a', borderRadius: '10px', fontWeight: 'bold', cursor: 'pointer' }}>
+                  {sifreDegistirModu ? 'Giriş Ekranına Dön' : 'Şifre Değiştir'}
                 </button>
               </form>
             </div>

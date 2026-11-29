@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 
 export default function YetkiPage({ geri }) {
+  const [resetBusy, setResetBusy] = useState(false)
+  const [tempPassword, setTempPassword] = useState('')
+  const [history, setHistory] = useState(null)
   const [veri, setVeri] = useState(null)
   const [uid, setUid] = useState('')
   const [isim, setIsim] = useState('')
@@ -26,6 +29,7 @@ export default function YetkiPage({ geri }) {
 
   function kullaniciSec(secilenUid) {
     const kullanici = veri.kullanicilar.find(item => item.uid === secilenUid)
+    setTempPassword('')
     setUid(secilenUid)
     setIsim(kullanici?.isim || '')
     setRol(kullanici?.rol || '')
@@ -60,6 +64,25 @@ export default function YetkiPage({ geri }) {
     }
   }
 
+  async function resetPassword() {
+    if (!uid || resetBusy || !window.confirm('Seçili personelin şifresi sıfırlansın mı?')) return
+    setResetBusy(true); setTempPassword(''); setMesaj('')
+    try {
+      const { data, error } = await supabase.functions.invoke('csr-sifre-sifirla', { body: { action: 'reset', uid } })
+      if (error || !data?.password) throw new Error('Sıfırlama doğrulanamadı. Geçmişi kontrol edin.')
+      setTempPassword(data.password)
+      setMesaj(data.auditWarning ? 'Şifre değişti, geçmiş sonucu doğrulanamadı.' : 'Geçici şifre oluşturuldu. Güvenli şekilde personele iletin.')
+    } catch (e) { setMesaj(e.message) } finally { setResetBusy(false) }
+  }
+  async function loadHistory() {
+    if (resetBusy) return
+    setResetBusy(true); setMesaj('')
+    try {
+      const { data, error } = await supabase.functions.invoke('csr-sifre-sifirla', { body: { action: 'history' } })
+      if (error || !Array.isArray(data?.history)) throw new Error('Geçmiş yüklenemedi.')
+      setHistory(data.history)
+    } catch (e) { setMesaj(e.message) } finally { setResetBusy(false) }
+  }
   return (
     <main style={{ maxWidth: 650, margin: '24px auto', padding: 20 }}>
       <button type="button" onClick={geri}>← Ana ekrana dön</button>
@@ -69,7 +92,7 @@ export default function YetkiPage({ geri }) {
           <label>
             Kullanıcı
             <select style={{ display: 'block', width: '100%' }} required value={uid}
-              disabled={kaydediliyor} onChange={e => kullaniciSec(e.target.value)}>
+              disabled={kaydediliyor || resetBusy} onChange={e => kullaniciSec(e.target.value)}>
               <option value="">Kullanıcı seçin</option>
               {veri.kullanicilar.filter(item => item.rol !== 'sistem_sahibi').map(item => (
                 <option key={item.uid} value={item.uid}>
@@ -91,11 +114,18 @@ export default function YetkiPage({ geri }) {
               {veri.roller.map(item => <option key={item.kod} value={item.kod}>{item.ad}</option>)}
             </select>
           </label>
-          <button disabled={!uid || kaydediliyor} type="submit">
+          <button disabled={!uid || kaydediliyor || resetBusy} type="submit">
             {kaydediliyor ? 'Kaydediliyor…' : 'Rolü kaydet'}
           </button>
         </form>
       ) : !mesaj && <p>Kullanıcılar yükleniyor…</p>}
+      {veri && <section style={{ display:'grid', gap:12, marginTop:24 }}>
+        <h2>Şifre yönetimi</h2>
+        <button type="button" disabled={!uid || resetBusy || kaydediliyor} onClick={resetPassword}>Şifre sıfırla</button>
+        {tempPassword && <div><strong>Geçici şifre (yalnızca bu ekranda):</strong><p style={{overflowWrap:'anywhere', userSelect:'all'}}>{tempPassword}</p><button type="button" onClick={() => setTempPassword('')}>Şifreyi gizle</button></div>}
+        <button type="button" disabled={resetBusy} onClick={loadHistory}>Şifre sıfırlama geçmişi</button>
+        {history && <div>{history.length === 0 ? 'Henüz kayıt yok.' : history.map(x => <p key={x.id}>{new Date(x.zaman).toLocaleString('tr-TR')} · {x.personel || 'Personel'} · {x.durum}</p>)}</div>}
+      </section>}
       {mesaj && <p role="status">{mesaj}</p>}
     </main>
   )
