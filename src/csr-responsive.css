@@ -49,3 +49,15 @@ body{background:#eff7ee}
 /* 12F: official home branding only */
 .csr-home-brand{gap:16px;flex-wrap:wrap}.csr-home-brand img{width:min(308px,100%);height:auto;aspect-ratio:308/117;object-fit:contain;background:#f7f7f7;border-radius:10px;display:block;flex-shrink:0}.csr-home-brand span{font-size:14px;font-weight:700}
 @media(max-width:600px){.csr-home-brand{gap:7px;flex-direction:column;align-items:flex-start}.csr-home-brand img{width:min(240px,100%)}.csr-home-brand span{font-size:12px}}
+
+
+/* CSR mobile navigation v1 */
+.csr-module-header > div:first-child { pointer-events: none; }
+@media screen and (max-width: 760px) {
+  .csr-module-header { display: flex !important; flex-wrap: wrap !important; align-items: stretch !important; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; padding: 12px !important; gap: 10px !important; }
+  .csr-module-heading { flex: 1 1 100%; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .csr-module-title-row { display: flex !important; flex-direction: column; align-items: stretch !important; }
+  .csr-module-back { width: 100%; min-height: 44px; box-sizing: border-box; font-size: 14px !important; padding: 10px !important; touch-action: manipulation; }
+  .csr-module-actions { flex: 1 1 100% !important; flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
+  .csr-module-actions > button { min-height: 44px; max-width: 100%; touch-action: manipulation; }
+}

@@ -17,5 +17,15 @@ export default function useVardiyaTaslak({uid,form,gun,vardiya,enabled,initial})
  function change(fn){if(!enabled||!ready||expired||blocked.current)return;const now=vardiyaAnahtari();if(now.gun!==gun||now.vardiya!==vardiya){setExpired(true);setStatus('Vardiya sona erdi. Taslak saklandı.');return}const next=typeof fn==='function'?fn(state.current.value):fn;if(next===state.current.value)return;state.current.value=next;state.current.dirty=true;setValue(next);if(persist())setStatus('Cihaza kaydedildi · sunucu bekleniyor');clearTimeout(timer.current);timer.current=setTimeout(sync,700)}
  async function flush(){clearTimeout(timer.current);const now=vardiyaAnahtari();if(now.gun!==gun||now.vardiya!==vardiya){setExpired(true);return false}if(blocked.current||expired||!loaded.current)return false;for(let i=0;running.current&&i<100;i++)await new Promise(r=>setTimeout(r,50));if(running.current)return false;await sync();return !state.current.dirty&&!blocked.current}
  async function finish(){clearTimeout(timer.current);const r=await rpc('temizle');if(r.cakisma)throw new Error('Taslak başka cihazda değişmiş.');state.current={value:initial(),rev:r.surum,dirty:false};persist();setValue(state.current.value);setStatus('Form tamamlandı. Yeni taslak hazır.');}
+ // CSR module exit: only dirty drafts need a server flush.
+ useEffect(()=>{
+   if(!enabled)return;
+   const check=e=>{e.detail.push(async()=>{
+     if(!state.current.dirty&&!running.current)return true;
+     return await flush();
+   })};
+   window.addEventListener('csr:before-module-exit',check);
+   return()=>window.removeEventListener('csr:before-module-exit',check);
+ });
  return {value,change,status,ready,expired,conflict,flush,finish,sync}
 }

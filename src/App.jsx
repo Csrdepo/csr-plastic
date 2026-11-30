@@ -1606,6 +1606,55 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   const aktifKullaniciAdi = oturum ? (oturum.user?.email || '').split('@')[0] : ''
   const detayGecmisi = detayKayit ? gecmisDizisiAl(detayKayit) : []
 
+  // CSR mobile edge navigation: do not intercept scrolling or form controls.
+  useEffect(() => {
+    if (!oturumKontrolEdildi || !oturum || (!anaBolum && !arsivMenu && !bildirimSayfasi)) return
+    let start = null
+    const reset = () => { start = null }
+    const onStart = (e) => {
+      reset()
+      if (!window.matchMedia('(max-width: 760px) and (pointer: coarse)').matches || e.touches.length !== 1) return
+      const t = e.touches[0]
+      if (t.clientX < 0 || t.clientX > 24) return
+      const el = e.target instanceof Element ? e.target : null
+      if (!el || el.closest('input,textarea,select,button,a,[contenteditable], [role="dialog"],dialog,table,[role="grid"]')) return
+      if (document.querySelector('[role="dialog"],dialog[open]')) return
+      for (let p = el; p && p !== document.body; p = p.parentElement) {
+        if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 2) return
+        if (getComputedStyle(p).position === 'fixed') return
+      }
+      start = { x: t.clientX, y: t.clientY, id: t.identifier, time: Date.now() }
+    }
+    const onMove = (e) => {
+      if (!start) return
+      if (e.touches.length !== 1 || Math.abs(e.touches[0].clientY - start.y) > 55) reset()
+    }
+    const onEnd = (e) => {
+      const a = start
+      reset()
+      if (!a) return
+      const t = Array.from(e.changedTouches).find(t => t.identifier === a.id)
+      if (!t) return
+      const dx = t.clientX - a.x, dy = Math.abs(t.clientY - a.y)
+      if (dx < 95 || dx < dy * 2 || dy > 55 || Date.now() - a.time > 1000) return
+      if (bildirimSayfasi) { bildirimMerkeziKapat(); return }
+      if (arsivHedef) { arsivMenuyeDon(); return }
+      if (!anaBolum && arsivMenu) { setArsivMenu(false); window.scrollTo(0,0); return }
+      document.querySelector('.csr-module-back')?.click()
+    }
+    const options = { passive: true }
+    window.addEventListener('touchstart', onStart, options)
+    window.addEventListener('touchmove', onMove, options)
+    window.addEventListener('touchend', onEnd, options)
+    window.addEventListener('touchcancel', reset, options)
+    return () => {
+      window.removeEventListener('touchstart', onStart)
+      window.removeEventListener('touchmove', onMove)
+      window.removeEventListener('touchend', onEnd)
+      window.removeEventListener('touchcancel', reset)
+    }
+  }, [oturumKontrolEdildi, oturum, anaBolum, arsivMenu, arsivHedef, bildirimSayfasi])
+
   if (!oturumKontrolEdildi) {
     return (
       <div
@@ -1845,7 +1894,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     )
   }
 
-  const depoPageContext = { arsiveGit, depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI, SEVKİYAT_EMAIL, URUN_KODLARI, aciklama, agromelStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle }
+  const depoPageContext = { arsiveGit, depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI, SEVKİYAT_EMAIL, URUN_KODLARI, aciklama, agromelStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaji: manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle }
 
   return (
     <div
@@ -1918,17 +1967,37 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           />
         </div>
 
-        <div style={{ position: 'relative', zIndex: 2, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <div className="csr-module-heading" style={{ position: 'relative', zIndex: 2, minWidth: 0 }}>
+          <div className="csr-module-title-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
             <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 800, letterSpacing: '-0.2px', lineHeight: 1.2 }}>
               Csr Plastic
             </h2>
             <button
               type="button"
-              onClick={() => {
+              className="csr-module-back"
+              onClick={async (e) => {
+                const button = e.currentTarget
+                if (button.disabled) return
+                button.disabled = true
+                try {
+                  const checks = []
+                  window.dispatchEvent(new CustomEvent('csr:before-module-exit', { detail: checks }))
+                  const results = await Promise.all(checks.map(check => Promise.race([
+                    Promise.resolve().then(check).catch(() => false),
+                    new Promise(resolve => setTimeout(() => resolve(false), 8000))
+                  ])))
+                  if (results.some(ok => ok !== true)) {
+                    window.alert('Kaydedilmemiş veri veya devam eden işlem var. Kaydı kontrol edip tekrar deneyin.')
+                    return
+                  }
+                  const visibleDraft = checks.length > 0 && ['uretim','bakim','ayristirma'].includes(anaBolum) && Array.from(document.querySelectorAll('[role="status"]')).some(el => el.getClientRects().length > 0 && /^(OTOMATİK TASLAK|TASLAK)\b/.test(el.textContent.trim()))
+                  // Keep the warning on screens without verified draft protection.
+                  if (!visibleDraft && !['hammadde','aritma'].includes(anaBolum) && !window.confirm('Taslaklar kontrol edildi. Taslak dışındaki kaydedilmemiş işlemler kapanabilir. Ana sayfaya dönülsün mü?')) return
                 setFiltreMenuAcik(false)
                 setArsivHedef(null)
                 setAnaBolum(null)
+                window.scrollTo(0,0)
+                } finally { button.disabled = false }
               }}
               style={{
                 padding: '3px 8px',
@@ -1950,7 +2019,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           </small>
         </div>
 
-        <div style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: '7px', flexShrink: 0 }}>
+        <div className="csr-module-actions" style={{ position: 'relative', zIndex: 2, display: 'flex', alignItems: 'center', gap: '7px', flexShrink: 0 }}>
           {anaBolum === 'depo' && seciliSevkiyatIdler.length > 0 && (
             <button
               type="button"
