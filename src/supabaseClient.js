@@ -5,6 +5,8 @@ const supabaseAnonKey = 'sb_publishable_tXKQKEaJ6YgGQKeLzLihtg_qtg6C6vr'
 
 // The pilot is available only in Vite development mode. Production builds stay on the existing flow.
 export const CSR_URETIM_PILOT = import.meta.env.DEV && import.meta.env.VITE_CSR_URETIM_PILOT === '1'
+// Live approval is an independent, opt-in switch. The isolated pilot remains unchanged.
+export const CSR_URETIM_ONAY = CSR_URETIM_PILOT || import.meta.env.VITE_CSR_URETIM_ONAY === '1'
 const testUrl = import.meta.env.VITE_CSR_TEST_SUPABASE_URL
 const testKey = import.meta.env.VITE_CSR_TEST_SUPABASE_KEY
 if (CSR_URETIM_PILOT) {

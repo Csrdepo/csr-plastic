@@ -89,6 +89,17 @@ const DURUM_RENKLERI = {
 // Bakım ekibi ve yönetici e-postaları SQL dosyasında da aynı listeye eklenmelidir.
 export default function App() {
   const bugunTarih = yerelTarihStr(new Date())
+  const [bigbagSaat, setBigbagSaat] = useState(Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setBigbagSaat(Date.now()), 15000)
+    return () => clearInterval(timer)
+  }, [])
+  const bigbagUretimGunu = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Istanbul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date(bigbagSaat - 8 * 60 * 60 * 1000))
 
   const [anaBolum, setAnaBolum] = useState(null)
   const [arsivMenu, setArsivMenu] = useState(false)
@@ -188,7 +199,10 @@ export default function App() {
   const [modalMusteri, setModalMusteri] = useState('')
   const [modalSatisTarihi, setModalSatisTarihi] = useState(bugunTarih)
 
-  const [uretimTarihi, setUretimTarihi] = useState(bugunTarih)
+  const [uretimTarihi, setUretimTarihi] = useState(bigbagUretimGunu)
+  useEffect(() => {
+    setUretimTarihi(bigbagUretimGunu)
+  }, [bigbagUretimGunu])
   const [bigbagNo, setBigbagNo] = useState('')
   const [miktar, setMiktar] = useState('')
   const [urunKodu, setUrunKodu] = useState('r-LDPE 1000')
@@ -403,7 +417,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       return
     }
     setGunlukIsEmriYukleniyor(true)
-    const { data, error } = await gunlukIsEmirleriniGetirServis(bugunTarih)
+    const { data, error } = await gunlukIsEmirleriniGetirServis(bigbagUretimGunu)
     if (istekNo !== gunlukIsEmriIstekNo.current) return
     if (!error && Array.isArray(data)) setGunlukIsEmirleri(data)
     else if (error) { setGunlukIsEmirleri([]); console.warn('Günlük iş emirleri yüklenemedi:', error.message) }
@@ -414,7 +428,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     setGunlukIsEmirleri([])
     gunlukIsEmirleriniGetir()
     return () => { gunlukIsEmriIstekNo.current++ }
-  }, [bugunTarih, operasyonAcik, gunlukIsEmriUid, depoIzin.gunlukOku])
+  }, [bigbagUretimGunu, operasyonAcik, gunlukIsEmriUid, depoIzin.gunlukOku])
 
   async function gunlukIsEmriEkle() {
     if (!operasyonAcik || !depoIzin.gunlukEkle) { setManuelIsEmriMesaj('İş emri ekleme yetkiniz yok.'); return }
@@ -429,7 +443,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     if (!eslesen) { setManuelIsEmriMesaj('Bu iş emri üretim kayıtlarında bulunamadı. Doğrulanmadığı için günlük listeye eklenmedi.'); return }
     const dogruNo = String(eslesen.is_emri_no || '').trim()
     if (gunlukIsEmirleri.some(x => normalize(x.is_emri_no) === normalize(dogruNo))) { setManuelIsEmriMesaj(`${dogruNo} zaten günlük listede.`); setIsEmri(''); return }
-    const { error } = await gunlukIsEmriEkleServis(bugunTarih, dogruNo, aktifEmail)
+    const { error } = await gunlukIsEmriEkleServis(bigbagUretimGunu, dogruNo, aktifEmail)
     if (error) { setManuelIsEmriMesaj(`Kaydedilemedi: ${error.message}`); return }
     setIsEmri('')
     setManuelIsEmriMesaj(`${dogruNo} doğrulandı ve günlük listeye eklendi.`)
@@ -438,7 +452,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
   async function gunlukIsEmriSil(id) {
     if (!operasyonAcik || !depoIzin.gunlukSil) { alert('Satır çıkarma yetkiniz yok.'); return }
-    const { data, error } = await gunlukIsEmriSilServis(id, bugunTarih)
+    const { data, error } = await gunlukIsEmriSilServis(id, bigbagUretimGunu)
     if (error) { alert('İş emri silinemedi: ' + error.message); return }
     if (!data?.length) { alert('İş emri bulunamadı veya silme yetkiniz yok.'); await gunlukIsEmirleriniGetir(); return }
     await gunlukIsEmirleriniGetir()
@@ -447,7 +461,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   async function gunlukIsEmirleriniTemizle() {
     if (!operasyonAcik || !depoIzin.gunlukTemizle) { alert('Liste temizleme yetkiniz yok.'); return }
     if (!window.confirm(`${bugunTarih} tarihli ortak iş emri listesi temizlensin mi? Bu işlem bugünün listesinde bulunan iş emirlerini kaldırır.`)) return
-    const { error } = await gunlukIsEmirleriniTemizleServis(bugunTarih)
+    const { error } = await gunlukIsEmirleriniTemizleServis(bigbagUretimGunu)
     if (error) { alert('Günlük liste temizlenemedi: ' + error.message); return }
     setIsEmriSecimleri([])
     await gunlukIsEmirleriniGetir()
@@ -1004,12 +1018,12 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setGirisModalAcik(true)
       return alert('Kayıt eklemek için önce operatör girişi yapmalısınız!')
     }
-    if (!bigbagNo || !miktar) return alert('Günlük BigBag No ve Net Miktar zorunludur!')
+    if (!miktar) return alert('Net Miktar zorunludur!')
     if (kaynak === 'HOMOJENİZASYON SİLOSU' && gunlukIsEmriYukleniyor) return alert('Günlük iş emri listesi henüz yükleniyor. Biraz bekleyip tekrar kaydedin.')
     if (kaynak === 'HOMOJENİZASYON SİLOSU' && gunlukIsEmirleri.length === 0) return alert('Homojenizasyon silosu BigBag kaydı için önce günlük ortak iş emri listesini oluşturun.')
     if (durum === 'SATILDI' && !musteri) return alert('Satıldı durumunda Müşteri seçimi zorunludur!')
 
-    const secilenUretimTarihi = uretimTarihi || bugunTarih
+    const secilenUretimTarihi = uretimTarihi || bigbagUretimGunu
     const kaydedilecekUrunKodu = rLdpeKodNormalizeEt(urunKodu) || 'r-LDPE 1000'
 
     const ilkGecmis = yeniGecmisKaydiOlustur(
@@ -1026,7 +1040,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
     const yeniVeri = {
       seri_no: siradakiCsrKimlik,
-      bigbag_no: parseInt(bigbagNo),
+      bigbag_no: null,
       miktar: parseFloat(miktar),
       urun_kodu: kaydedilecekUrunKodu,
       uretim_tarihi: secilenUretimTarihi,

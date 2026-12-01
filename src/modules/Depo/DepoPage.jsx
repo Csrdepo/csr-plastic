@@ -1106,7 +1106,7 @@ export default function DepoPage({ context }) {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <label style={labelStil}>
                     <AlanEtiketi ikon="🔢" baslik="GÜNLÜK BİGBAG NO *" />
-                    <input type="number" value={bigbagNo} onChange={e => setBigbagNo(e.target.value)} placeholder="1" required style={inputStil} />
+                    <input type="text" value="Otomatik" readOnly style={{...inputStil, background:"#f0fdf4"}} />
                   </label>
 
                   <label style={labelStil}>

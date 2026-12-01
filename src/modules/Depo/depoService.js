@@ -16,35 +16,6 @@ export async function bigbagKayitlariniGetir() {
 
 /** Yeni BigBag kaydı ekler. CSR numarasını veritabanından alır. */
 export async function bigbagKaydiEkle(kayit) {
-  // 1. Önce mükerrer kayıt kontrolü yap.
-  // Mükerrer kayıt varsa CSR numarası henüz üretilmez.
-  const { data: mevcutKayit, error: kontrolHatasi } = await supabase
-    .from(BIGBAG_TABLOSU)
-    .select('id')
-    .eq('uretim_tarihi', kayit.uretim_tarihi)
-    .eq('kaynak', kayit.kaynak)
-    .eq('bigbag_no', kayit.bigbag_no)
-    .limit(1)
-    .maybeSingle()
-
-  if (kontrolHatasi) {
-    return {
-      data: null,
-      error: kontrolHatasi
-    }
-  }
-
-  if (mevcutKayit) {
-    return {
-      data: null,
-      error: {
-        code: '23505',
-        message: MUKERRER_KAYIT_MESAJI
-      }
-    }
-  }
-
-  // 2. Mükerrer kayıt olmadığı doğrulandıktan sonra CSR üret.
   const { data: csrNo, error: csrError } =
     await supabase.rpc('sonraki_csr_no')
 

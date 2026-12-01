@@ -6,7 +6,7 @@ import FormTaslakDurum from '../../components/FormTaslakDurum'
 import KayitArsivi from '../../components/KayitArsivi.jsx'
 import { tumArsivKayitlariniGetir } from '../../components/arsivVerileri.js'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { supabase, CSR_URETIM_PILOT } from '../../supabaseClient'
+import { supabase, CSR_URETIM_PILOT, CSR_URETIM_ONAY } from '../../supabaseClient'
 import { uretimVeBigBagKaydet } from './uretimService.js'
 import { rLdpeKodNormalizeEt } from '../Depo/depoUtils.js'
 
@@ -240,7 +240,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const formGiris = ['Tüm yetkiler','Yeni kayıt; düzenleme yok','Yeni + tüm kayıtları düzenle'].includes(o['Üretim formları'])
   const formGor = formGiris || o['Üretim formları'] === 'Görüntüleme'
   // Yalnız üç üretim formu: arşiv ve ayrıştırma eski akışta kalır.
-  const pilotEnabled = CSR_URETIM_PILOT && !arsivModu && !sadeceAyristirma && !!uid && formGiris
+  const pilotEnabled = CSR_URETIM_ONAY && !arsivModu && !sadeceAyristirma && !!uid && formGiris
   const gecmisGor = ['Tüm yetkiler','Tüm vardiyalar','Tüm kayıtlar'].includes(o['Üretim geçmişi'])
   const ayrGiris = ['Tüm yetkiler','Tüm kayıtları gör/düzelt'].includes(o['Ayrıştırma'])
   const ayrGor = ayrGiris || o['Ayrıştırma'] === 'Görüntüleme'
@@ -293,14 +293,12 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     dokuman_no: 'ÜRT.FR.008',
     ilk_yayin_tarihi: '14.05.2024',
     revizyon_tarihi_no: '08.06.2026/003',
-    is_emri_no: 'L-181-2026',
+    is_emri_no: '',
     tarih: bugun,
     ayristirma_lot_no: '',
     uretim_lot_no: '',
     stok_bolgesi_ayristirma: '',
     stok_bolgesi_uretim: '',
-    ayristirma_stok_kullanim_id: '',
-    uretim_stok_kullanim_id: '',
     urun_kodu: 'r-LDPE 3000',
     ayristirma_hatti: '1. Hat',
     manuel_ayristirma: true,
@@ -319,34 +317,49 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     imza: aktifKullaniciAdi || ''
   })
 
-  const [emirStoklar, setEmirStoklar] = useState([])
-  const [emirStokYuk, setEmirStokYuk] = useState(false)
-  const [emirStokHata, setEmirStokHata] = useState('')
-  const emirStokNesil = useRef(0)
-  const emirKayitKilidi = useRef(false)
-  const emirStokYenile = useCallback(async () => {
-    const n = ++emirStokNesil.current
-    setEmirStokYuk(true); setEmirStokHata('')
-    try {
-      const {data,error} = await supabase.rpc('csr_15_is_emri_stoklari')
-      if(error) throw error
-      if(!Array.isArray(data)) throw Error('Stok listesi geçersiz.')
-      if(n===emirStokNesil.current) setEmirStoklar(data.sort((a,b)=>String(a.bolge_adi).localeCompare(String(b.bolge_adi),'tr',{numeric:true})))
-    } catch(e) { if(n===emirStokNesil.current){setEmirStoklar([]);setEmirStokHata(e.message||'Stok listesi alınamadı.')} }
-    finally { if(n===emirStokNesil.current) setEmirStokYuk(false) }
-  }, [])
+  const [numaraOnizleme,setNumaraOnizleme]=useState('')
+  const [numaraYenile,setNumaraYenile]=useState(0)
   useEffect(()=>{
-    if(!emirGiris||arsivModu||aktifForm!=='is_emri') return
-    emirStokYenile()
-    return ()=>{++emirStokNesil.current}
-  },[emirGiris,arsivModu,aktifForm,uid,emirStokYenile])
-  const emirHamStok = emirStoklar.filter(b=>b.malzeme_turu==='HAM')
-  const emirAraStok = emirStoklar.filter(b=>['ARAŞEFFAF','BALKÖPÜĞÜ'].includes(b.malzeme_turu))
-  const emirStokEtiket = b => `${b.bolge_adi} · ${b.malzeme_turu==='HAM'?`${b.hammadde_cinsi||''} ${b.oran||''} · ${b.lot_no}`:b.malzeme_turu} · ${Number(b.balya_adedi).toLocaleString('tr-TR')} balya${b.malzeme_turu==='HAM'?(b.daginik_malzeme?' + dağınık':''):` · ${Number(b.kg).toLocaleString('tr-TR')} kg`}`
-  function emirStokSec(tur, id) {
-    const b=(tur==='ham'?emirHamStok:emirAraStok).find(x=>String(x.kullanim_id)===id)
-    setIef(v=>tur==='ham'?{...v,ayristirma_stok_kullanim_id:b?String(b.kullanim_id):'',stok_bolgesi_ayristirma:b?.bolge_adi||'',ayristirma_lot_no:b?.lot_no||''}:{...v,uretim_stok_kullanim_id:b?String(b.kullanim_id):'',stok_bolgesi_uretim:b?.bolge_adi||'',uretim_lot_no:b?'KAYNAK LOT BELİRSİZ':''})
-  }
+    if(arsivModu || !emirGiris || aktifForm!=='is_emri' || !ief.tarih) return
+    let iptal=false
+    setNumaraOnizleme('')
+    supabase.rpc('csr_is_emri_siradaki_numara',{p_tarih:ief.tarih}).then(({data,error})=>{
+      if(!iptal && !error) setNumaraOnizleme(data||'')
+    }).catch(()=>{})
+    return ()=>{iptal=true}
+  },[arsivModu,emirGiris,aktifForm,ief.tarih,numaraYenile])
+  const [emirStoklari, setEmirStoklari] = useState([])
+  const [emirStokYukleniyor, setEmirStokYukleniyor] = useState(false)
+  const [emirStokHata, setEmirStokHata] = useState('')
+  useEffect(() => {
+    if (arsivModu || !emirGiris || aktifForm !== 'is_emri') return
+    let iptal = false
+    setEmirStokYukleniyor(true)
+    setEmirStokHata('')
+    supabase.rpc('csr_15_is_emri_stoklari').then(({data,error}) => {
+      if (iptal) return
+      if (error || !Array.isArray(data)) {
+        setEmirStoklari([])
+        setEmirStokHata(error?.message || 'Stok listesi alınamadı.')
+      } else setEmirStoklari(data)
+      setEmirStokYukleniyor(false)
+    }).catch(error => {
+      if (!iptal) { setEmirStoklari([]); setEmirStokHata(error?.message || 'Stok listesi alınamadı.'); setEmirStokYukleniyor(false) }
+    })
+    return () => { iptal = true }
+  }, [arsivModu, emirGiris, aktifForm])
+  const emirHamStoklari = emirStoklari.filter(s => s.malzeme_turu === 'HAM')
+  const emirAraStoklari = emirStoklari.filter(s => ['ARAŞEFFAF','BALKÖPÜĞÜ','RENKLİ'].includes(s.malzeme_turu))
+  const [hamSecim,setHamSecim]=useState([])
+  const [araSecim,setAraSecim]=useState([])
+  const [ekLot,setEkLot]=useState('')
+  const lotParcala=v=>[...new Set(String(v||'').split(/[,;\n]+/).map(x=>x.trim().toUpperCase()).filter(Boolean))]
+  const hamSecili=emirHamStoklari.filter(s=>hamSecim.includes(String(s.kullanim_id)))
+  const hamLotlar=lotParcala(hamSecili.map(s=>s.lot_no).join(', '))
+  const uretimLotlar=lotParcala(ief.uretim_lot_no)
+  const lotEkle=lot=>setIef(prev=>({...prev,uretim_lot_no:lotParcala([prev.uretim_lot_no,lot].join(', ')).join(', ')}))
+  const secimDegistir=(setter,id,checked)=>setter(prev=>checked?[...new Set([...prev,id])]:prev.filter(x=>x!==id))
+  const emirKayitKilidi = useRef(false)
   const ukfTaslak = useFormTaslak({uid,form:'uretim_kayit',enabled:!pilotEnabled && !arsivModu && (!sadeceAyristirma && formGiris),initial:()=>({
     dokuman_no: 'ÜRT.FR.001',
     ilk_yayin_tarihi: '14.05.2024',
@@ -465,7 +478,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     if(tab==='ayristirma') return {...base,verilen_balya_no:emirLot(e,'ayristirma'),hat_1:hatNo(e.ayristirma_hatti)==='1',hat_2:hatNo(e.ayristirma_hatti)==='2',elle_ayristirma:!!e.manuel_ayristirma}
     const x=hatNo(e.extruder_hatti), y=hatNo(e.yikama_hatti)
     const lot={...base,hammadde_lot_no:emirLot(e,'uretim')}
-    if(tab==='uretim_kayit') return {...lot,hat_kombinasyonu:emirHatti(e,'uretim'),...(e.urun_kodu?{uretilen_urun:e.urun_kodu}:{}),...(e.dolum_tipi?{dolum_tipi:e.dolum_tipi}:{}),...(e.lazer_filtre_elek_tipi?{lazer_filtre_elek:e.lazer_filtre_elek_tipi}:{}),...(e.mesh_filtre_elek_tipi?{mesh_filtre_elek_tip:e.mesh_filtre_elek_tipi}:{})}
+    if(tab==='uretim_kayit') return {...lot,hat_kombinasyonu:emirHatti(e,'uretim'),...(e.urun_kodu?{uretilen_urun:e.urun_kodu}:{}),...(e.dolum_tipi && (!aktifVeri?.dolum_tipi || aktifVeri?.is_emri_id !== e.id)?{dolum_tipi:e.dolum_tipi}:{}),...(e.lazer_filtre_elek_tipi?{lazer_filtre_elek:e.lazer_filtre_elek_tipi}:{}),...(e.mesh_filtre_elek_tipi?{mesh_filtre_elek_tip:e.mesh_filtre_elek_tipi}:{})}
     if(tab==='makina_kullanim') return {...lot,secili_extruder:`${x}.EXTRUDER`,secili_yikama:`${y}.YIKAMA`}
     return {...lot,aktif_hatlar:{extruder1:x==='1',extruder2:x==='2',yikama1:y==='1',yikama2:y==='2'}}
   }
@@ -942,38 +955,41 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   async function isEmriKaydet(e) {
     e.preventDefault()
     if (!emirGiris || kaydediliyor || emirKayitKilidi.current) return
-    if (emirStokYuk || emirStokHata) {setMesaj('Önce stok listesini yenileyin.');return}
-    const ham=emirHamStok.find(b=>String(b.kullanim_id)===ief.ayristirma_stok_kullanim_id)
-    const ara=emirAraStok.find(b=>String(b.kullanim_id)===ief.uretim_stok_kullanim_id)
-    if((ief.ayristirma_stok_kullanim_id&&!ham)||(ief.uretim_stok_kullanim_id&&!ara)||(!ham&&!ara)){setMesaj('En az bir geçerli stok kaynağı seçin. Eski seçim geçersizse yeniden seçin.');return}
-    if (!String(ief.is_emri_no || '').trim()) {
-      setMesaj('Lütfen İş Emri Numarası girin.')
-      return
-    }
     emirKayitKilidi.current=true
     setKaydediliyor(true)
     setMesaj('')
     try {
 
+    // Kaydetme stok düşümü yapmaz. Kaynakları sunucuda tekrar doğrulat.
+    if (ekLot.trim()) {setMesaj('Ek LOT numarasını önce + LOT ekle ile listeye alın.');return}
+    if (!hamSecim.length && !araSecim.length && !uretimLotlar.length) {setMesaj('En az bir stok bölgesi veya üretim LOT numarası girin.');return}
+    const {data: stoklar, error: stokHatasi} = await supabase.rpc('csr_15_is_emri_stoklari')
+    if (stokHatasi || !Array.isArray(stoklar)) {setMesaj('Stok doğrulanamadı: '+(stokHatasi?.message || 'Geçersiz yanıt'));return}
+    const hamlar=stoklar.filter(s=>s.malzeme_turu==='HAM' && hamSecim.includes(String(s.kullanim_id)))
+    const aralar=stoklar.filter(s=>['ARAŞEFFAF','BALKÖPÜĞÜ','RENKLİ'].includes(s.malzeme_turu) && araSecim.includes(String(s.kullanim_id)))
+    if(hamlar.length!==hamSecim.length || aralar.length!==araSecim.length){setMesaj('Stok değişti. Sekmeyi yeniden açıp kaynakları kontrol edin.');return}
+    const hamLotMetni=lotParcala(hamlar.map(s=>s.lot_no).join(', ')).join(', ')
+    if(hamLotMetni!==hamLotlar.join(', ')){setMesaj('LOT değişti. Stok seçimini yenileyin.');return}
+
     const kayit = {
       ...ief,
-      is_emri_no: ief.is_emri_no.trim(),
+      is_emri_no: null,
       yerel_id: `ie-${Date.now()}`,
       olusturan_kullanici: aktifKullaniciAdi || ief.imza || 'Planlama',
       olusturulma_zamani: new Date().toISOString()
     }
 
-    const { error } = await supabase.from('is_emirleri').insert([
+    const { data: yeniEmir, error } = await supabase.from('is_emirleri').insert([
       {
         dokuman_no: kayit.dokuman_no,
         is_emri_no: kayit.is_emri_no,
         tarih: kayit.tarih || null,
-        ayristirma_lot_no: kayit.ayristirma_lot_no || null,
-        uretim_lot_no: kayit.uretim_lot_no || null,
-        stok_bolgesi_ayristirma: kayit.stok_bolgesi_ayristirma || null,
-        stok_bolgesi_uretim: kayit.stok_bolgesi_uretim || null,
-        ayristirma_stok_kullanim_id: ham?.kullanim_id ?? null,
-        uretim_stok_kullanim_id: ara?.kullanim_id ?? null,
+        ayristirma_lot_no: hamLotMetni || null,
+        uretim_lot_no: uretimLotlar.join(', ') || null,
+        stok_bolgesi_ayristirma: hamlar.map(s=>s.bolge_adi).join(', ') || null,
+        stok_bolgesi_uretim: aralar.map(s=>s.bolge_adi).join(', ') || null,
+        ayristirma_stok_kullanim_ids: hamlar.map(s=>s.kullanim_id),
+        uretim_stok_kullanim_ids: aralar.map(s=>s.kullanim_id),
         urun_kodu: kayit.urun_kodu || null,
         ayristirma_hatti: kayit.ayristirma_hatti || null,
         manuel_ayristirma: Boolean(kayit.manuel_ayristirma),
@@ -992,15 +1008,15 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         imza: kayit.imza || null,
         olusturan_kullanici: kayit.olusturan_kullanici
       }
-    ])
+    ]).select('id,is_emri_no').single()
 
     if (error) {
       setMesaj(`İş emri veritabanına kaydedilemedi: ${error.message}`)
     } else {
-      setMesaj(`✓ İş Emri (${kayit.is_emri_no}) kaydedildi ve üretim formlarına aktarıldı.`)
+      setMesaj(`✓ İş Emri (${yeniEmir.is_emri_no}) kaydedildi ve üretim formlarına aktarıldı.`)
+      setNumaraYenile(v=>v+1)
       await gunluk.yenile()
       await gecmisiYukle()
-      await emirStokYenile()
     }
     } catch(e) {setMesaj('İş emri sonucu doğrulanamadı; tekrar kaydetmeden arşivi kontrol edin. '+(e.message||''))}
     finally {emirKayitKilidi.current=false;setKaydediliyor(false)}
@@ -1626,7 +1642,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         )}
       </div>}
 
-      {pilotEnabled && <UretimOnayPanel flow={onay} />}
+      {pilotEnabled && <UretimOnayPanel flow={onay} testMode={CSR_URETIM_PILOT} />}
 
       {mesaj && (
         <div
@@ -2185,7 +2201,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         </fieldset></form>
       )}
 
-      {!arsivModu && formGiris && aktifForm === 'hat_kontrol' && (
+      {!arsivModu && formGiris && aktifForm === 'hat_kontrol' && (!pilotEnabled || onay.session?.tab === 'hat_kontrol') && (
         <form onSubmit={kontrolFormuKaydet} style={kartStil}>
           {gunlukBilgi}
           {!pilotEnabled && <FormTaslakDurum taslak={khfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('hat_kontrol') : khfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
@@ -2390,7 +2406,8 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <label style={etiketStil}>
               İŞ EMRİ NO
-              <input type="text" value={ief.is_emri_no} onChange={e => setIef({ ...ief, is_emri_no: e.target.value })} placeholder="L-181-2026" style={inputStil} />
+              <input type="text" readOnly value={numaraOnizleme} placeholder="Kaydederken otomatik atanır" style={inputStil} />
+              <small>Sonraki numara (önizleme); kesin numara kayıtta atanır.</small>
             </label>
             <label style={etiketStil}>
               TARİH
@@ -2398,24 +2415,27 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </label>
           </div>
 
-          <div style={baslikStil}>HAMMADDE & ARA MAMUL STOK KAYNAKLARI</div>
-          <div style={{display:'grid',gap:10,padding:12,border:'1px solid #a7d7b7',borderRadius:10,background:'#f0fdf4',color:'#14532d'}}>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}><strong>Onaylı, kullanılabilir saha stokları</strong><button type="button" disabled={emirStokYuk||kaydediliyor} onClick={emirStokYenile}>{emirStokYuk?'Yükleniyor…':'Stokları yenile'}</button></div>
-            {emirStokHata&&<p role="alert" style={{color:'#b91c1c',margin:0}}>{emirStokHata}</p>}
-            <label style={etiketStil}>STOK BÖLGESİ (AYRIŞTIRMA)
-              <select style={inputStil} value={ief.ayristirma_stok_kullanim_id} disabled={emirStokYuk||kaydediliyor||!!emirStokHata} onChange={e=>emirStokSec('ham',e.target.value)}>
-                <option value="">Henüz atanmadı</option>{emirHamStok.map(b=><option key={b.kullanim_id} value={b.kullanim_id}>{emirStokEtiket(b)}</option>)}
-              </select>
-            </label>
-            <label style={etiketStil}>AYRIŞTIRMA LOT NO (OTOMATİK)<input readOnly value={ief.ayristirma_lot_no} placeholder="Stok seçilince gelir" style={inputStil}/></label>
-            <label style={etiketStil}>STOK BÖLGESİ (ÜRETİM)
-              <select style={inputStil} value={ief.uretim_stok_kullanim_id} disabled={emirStokYuk||kaydediliyor||!!emirStokHata} onChange={e=>emirStokSec('ara',e.target.value)}>
-                <option value="">Henüz atanmadı</option>{emirAraStok.map(b=><option key={b.kullanim_id} value={b.kullanim_id}>{emirStokEtiket(b)}</option>)}
-              </select>
-            </label>
-            <label style={etiketStil}>ÜRETİM KAYNAK LOT DURUMU<input readOnly value={ief.uretim_lot_no} placeholder="Stok seçilince gelir" style={inputStil}/></label>
-            <small>Pres stoklarında kesin kaynak LOT bilinmiyorsa “KAYNAK LOT BELİRSİZ” gösterilir; bu bir LOT numarası değildir. Kaynak stok kullanım kimliği ve hareketler ayrıca saklanır. Stok atanmayan bölümden çekim yapılamaz.</small>
+          <div style={baslikStil}>HAMMADDE & LOT NUMARALARI</div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:10}}>
+            <div style={etiketStil}>AYRIŞTIRMA HATTINA VERİLEN LOT NO
+              <div style={{...inputStil,minHeight:40,display:'grid',gap:5}}>{hamLotlar.length?hamLotlar.map(lot=><div key={lot} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:6}}><span>{lot}</span><button type="button" disabled={kaydediliyor} onClick={()=>lotEkle(lot)}>Üretime aktar →</button></div>):<span>Stok bölgesi seçiniz</span>}</div>
+              <button type="button" disabled={!hamLotlar.length||kaydediliyor} onClick={()=>lotEkle(hamLotlar.join(', '))}>Tüm LOT'ları üretime aktar →</button>
+            </div>
+            <div style={etiketStil}>ÜRETİM HATTINA VERİLEN LOT NO
+              <div style={{...inputStil,minHeight:40,display:'grid',gap:5}}>{uretimLotlar.map(lot=><div key={lot} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:6}}><span>{lot}</span><button type="button" disabled={kaydediliyor} aria-label={lot+' kaldır'} onClick={()=>setIef(prev=>({...prev,uretim_lot_no:lotParcala(prev.uretim_lot_no).filter(x=>x!==lot).join(', ')}))}>×</button></div>)}</div>
+              <input type="text" value={ekLot} onChange={e=>setEkLot(e.target.value)} placeholder="Ek LOT numarası" style={inputStil} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();lotEkle(ekLot);setEkLot('')}}}/>
+              <button type="button" disabled={!ekLot.trim()||kaydediliyor} onClick={()=>{lotEkle(ekLot);setEkLot('')}}>+ LOT ekle</button>
+            </div>
+            <div style={etiketStil}>STOK BÖLGESİ (AYRIŞTIRMA)
+              <div style={{...inputStil,maxHeight:200,overflowY:'auto',display:'grid',gap:6}}>{emirHamStoklari.map(s=><label key={s.kullanim_id} style={{display:'flex',alignItems:'center',gap:6}}><input type="checkbox" disabled={kaydediliyor||emirStokYukleniyor||!!emirStokHata} checked={hamSecim.includes(String(s.kullanim_id))} onChange={e=>secimDegistir(setHamSecim,String(s.kullanim_id),e.target.checked)}/><span>{s.bolge_adi} · {s.hammadde_cinsi} {s.oran} · {s.balya_adedi} balya{s.daginik_malzeme?' + dağınık':''}</span></label>)}{!emirHamStoklari.length&&<span>{emirStokYukleniyor?'Yükleniyor…':'Onaylı stok yok'}</span>}</div>
+            </div>
+            <div style={etiketStil}>STOK BÖLGESİ (ÜRETİM)
+              <div style={{...inputStil,maxHeight:200,overflowY:'auto',display:'grid',gap:6}}>{emirAraStoklari.map(s=><label key={s.kullanim_id} style={{display:'flex',alignItems:'center',gap:6}}><input type="checkbox" disabled={kaydediliyor||emirStokYukleniyor||!!emirStokHata} checked={araSecim.includes(String(s.kullanim_id))} onChange={e=>{secimDegistir(setAraSecim,String(s.kullanim_id),e.target.checked);if(e.target.checked&&s.lot_no)lotEkle(s.lot_no)}}/><span>{s.bolge_adi} · {s.malzeme_turu} · {s.balya_adedi} balya · {s.kg} kg</span></label>)}{!emirAraStoklari.length&&<span>{emirStokYukleniyor?'Yükleniyor…':'Hazır ara mamul yok'}</span>}</div>
+              <small>Kesin kaynak LOT bilinmiyorsa gerçek LOT'u ayrıca ekleyin. Stok düşümü forklift taşımasında olur.</small>
+            </div>
           </div>
+
+          {emirStokHata && <div role="alert" style={{color:'#b91c1c',fontSize:'12px'}}>Stoklar alınamadı: {emirStokHata}. İş emri sekmesini yeniden açın.</div>}
           <div style={baslikStil}>ÜRETİM PROSESLERİ</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <label style={etiketStil}>
@@ -2736,7 +2756,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         </div>
       )}
 
-      {!arsivModu && formGiris && aktifForm === 'uretim_kayit' && (
+      {!arsivModu && formGiris && aktifForm === 'uretim_kayit' && (!pilotEnabled || onay.session?.tab === 'uretim_kayit') && (
         <form onSubmit={uretimFormuKaydet} style={kartStil}>
           {gunlukBilgi}
           {!pilotEnabled && <FormTaslakDurum taslak={ukfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('uretim_kayit') : ukfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
@@ -2759,7 +2779,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 type="text"
                 list="is-emri-secenekleri"
                 value={emirBaglaAktif && !gunlukHata ? gunlukEmir?.is_emri_no || '' : ukf.is_emri_no}
-                readOnly={emirBaglaAktif}
+                readOnly={pilotEnabled || emirBaglaAktif}
                 onChange={e => uretimFormunaIsEmriUygula(e.target.value)}
                 placeholder="L-181-2026"
                 style={inputStil}
@@ -2824,7 +2844,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             <textarea
               rows={3}
               value={emirBaglaAktif && !gunlukHata ? emirLot(gunlukEmir,emirBolum) : ukf.hammadde_lot_no}
-              readOnly={emirBaglaAktif}
+              readOnly={pilotEnabled || emirBaglaAktif}
               onChange={e => setUkf({ ...ukf, hammadde_lot_no: e.target.value })}
               placeholder={'YLMZ20261009-1385\nYLMZ20261015-1391'}
               style={{ ...inputStil, resize: 'vertical' }}
@@ -2834,7 +2854,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <label style={etiketStil}>
               EXTRUDER & YIKAMA HATTI
-              <select disabled={emirBaglaAktif} value={ukf.hat_kombinasyonu} onChange={e => setUkf({ ...ukf, hat_kombinasyonu: e.target.value })} style={inputStil}>
+              <select disabled={pilotEnabled || emirBaglaAktif} value={ukf.hat_kombinasyonu} onChange={e => setUkf({ ...ukf, hat_kombinasyonu: e.target.value })} style={inputStil}>
                 {HAT_KOMBINSYONLARI.map(h => (
                   <option key={h} value={h}>{h}</option>
                 ))}
@@ -2869,7 +2889,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <label style={etiketStil}>
               ÜRETİLEN ÜRÜN
-              <select disabled={emirBaglaAktif && !!gunlukEmir?.urun_kodu} value={ukf.uretilen_urun} onChange={e => setUkf({ ...ukf, uretilen_urun: e.target.value })} style={inputStil}>
+              <select disabled={pilotEnabled || (emirBaglaAktif && !!gunlukEmir?.urun_kodu)} value={ukf.uretilen_urun} onChange={e => setUkf({ ...ukf, uretilen_urun: e.target.value })} style={inputStil}>
                 {URETIM_URUN_KODLARI.map(u => (
                   <option key={u} value={u}>{u}</option>
                 ))}
@@ -2961,10 +2981,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           <div>
             <span style={etiketStil}>DOLUM TİPİ</span>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '6px' }}>
-              <button type="button" disabled={emirBaglaAktif && !!gunlukEmir?.dolum_tipi} onClick={() => setUkf({ ...ukf, dolum_tipi: 'Homojenizasyon Silosu' })} style={secimButon(ukf.dolum_tipi === 'Homojenizasyon Silosu')}>
+              <button type="button" onClick={() => setUkf({ ...ukf, dolum_tipi: 'Homojenizasyon Silosu' })} style={secimButon(ukf.dolum_tipi === 'Homojenizasyon Silosu')}>
                 Homojenizasyon Silosu
               </button>
-              <button type="button" disabled={emirBaglaAktif && !!gunlukEmir?.dolum_tipi} onClick={() => setUkf({ ...ukf, dolum_tipi: 'Big Bag' })} style={secimButon(ukf.dolum_tipi === 'Big Bag')}>
+              <button type="button" onClick={() => setUkf(prev => ({ ...prev, dolum_tipi: 'Big Bag', bigbag_listesi: prev.bigbag_listesi?.length ? prev.bigbag_listesi : [{ no:1, kg:'' }] }))} style={secimButon(ukf.dolum_tipi === 'Big Bag')}>
                 Big Bag
               </button>
             </div>
@@ -3022,7 +3042,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         </fieldset></form>
       )}
 
-      {!arsivModu && formGiris && aktifForm === 'makina_kullanim' && (
+      {!arsivModu && formGiris && aktifForm === 'makina_kullanim' && (!pilotEnabled || onay.session?.tab === 'makina_kullanim') && (
         <form onSubmit={makinaFormuKaydet} style={kartStil}>
           {gunlukBilgi}
           {!pilotEnabled && <FormTaslakDurum taslak={mkfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('makina_kullanim') : mkfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
@@ -3044,7 +3064,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 type="text"
                 list="is-emri-secenekleri-mkf"
                 value={emirBaglaAktif && !gunlukHata ? gunlukEmir?.is_emri_no || '' : mkf.is_emri_no}
-                readOnly={emirBaglaAktif}
+                readOnly={pilotEnabled || emirBaglaAktif}
                 onChange={e => makinaFormunaIsEmriUygula(e.target.value)}
                 placeholder="L-181-2026"
                 style={inputStil}
@@ -3088,7 +3108,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                   <button
                     key={ext}
                     type="button"
-                    disabled={emirBaglaAktif}
+                    disabled={pilotEnabled || emirBaglaAktif}
                     onClick={() => setMkf({ ...mkf, secili_extruder: mkf.secili_extruder === ext ? '' : ext })}
                     style={secimButon(mkf.secili_extruder === ext)}
                   >
@@ -3102,7 +3122,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                   <button
                     key={yik}
                     type="button"
-                    disabled={emirBaglaAktif}
+                    disabled={pilotEnabled || emirBaglaAktif}
                     onClick={() => setMkf({ ...mkf, secili_yikama: mkf.secili_yikama === yik ? '' : yik })}
                     style={secimButon(mkf.secili_yikama === yik)}
                   >
