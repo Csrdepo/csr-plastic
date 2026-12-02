@@ -252,13 +252,24 @@ export default function App() {
   }
   depoIzin.qr = depoIzin.liste || depoIzin.ekle || depoIzin.qrSayim || o['Depo liste / özet'] === 'Liste kapalı; tekil QR/CSR'
   depoIzin.detay = depoIzin.genel || depoIzin.sinirli || depoIzin.foto || depoIzin.lab || depoIzin.sayim || depoIzin.sat || depoIzin.agro
+  const [ayrPilotArsiv, setAyrPilotArsiv] = useState(null)
+  const ayrPilotAcik = import.meta.env.VITE_CSR_AYR_PILOT === '1'
+  const ayrPilotUid = oturum?.user?.id
+  useEffect(()=>{let active=true;setAyrPilotArsiv(null);if(!ayrPilotAcik||!ayrPilotUid)return;supabase.rpc('csr_ayr_pilot_durum').then(({data,error})=>{if(active&&!error)setAyrPilotArsiv({uid:ayrPilotUid,...data})});return()=>{active=false}},[ayrPilotAcik,ayrPilotUid])
+  const ayrArsivProfil = ayrPilotArsiv?.uid===ayrPilotUid ? ayrPilotArsiv : null
   const arsivSecenekleri = []
   const uretimFormGor = ['Tüm yetkiler','Yeni kayıt; düzenleme yok','Yeni + tüm kayıtları düzenle','Görüntüleme'].includes(o['Üretim formları'])
   const uretimGecmisGor = ['Tüm yetkiler','Tüm vardiyalar','Tüm kayıtlar'].includes(o['Üretim geçmişi'])
   if (bolumAcik('uretim') && uretimFormGor && uretimGecmisGor) {
     arsivSecenekleri.push(['uretim','uretim_kayit','Üretim kayıtları'],['uretim','makina_kullanim','Makine kullanım kayıtları'],['uretim','hat_kontrol','Hat kontrol kayıtları'])
   }
-  if (bolumAcik('ayristirma') && ['Tüm yetkiler','Tüm kayıtları gör/düzelt','Görüntüleme'].includes(o['Ayrıştırma'])) arsivSecenekleri.push(['ayristirma','ayristirma','Ayrıştırma kayıtları'])
+  if (bolumAcik('ayristirma') && ['Tüm yetkiler','Tüm kayıtları gör/düzelt','Görüntüleme'].includes(o['Ayrıştırma'])) {
+    if (!ayrPilotAcik) arsivSecenekleri.push(['ayristirma','ayristirma','Ayrıştırma kayıtları'])
+    else if (ayrArsivProfil && ayrArsivProfil.rol!=='ayristirma_operatoru') {
+      arsivSecenekleri.push(['ayristirma','ayristirma','Ayrıştırma çizelgeleri'])
+      if (ayrArsivProfil.makina_arsiv) arsivSecenekleri.push(['ayristirma','ayristirma_makina','Ayrıştırma makina kullanım formları'])
+    }
+  }
   if (bolumAcik('uretim') && ['Tüm yetkiler','Oluştur + düzenle','Görüntüleme'].includes(o['İş emri'])) arsivSecenekleri.push(['uretim','is_emri','İş emri kayıtları'])
   if (bolumAcik('depo') && depoIzin.sevkOku) arsivSecenekleri.push(['depo','sevkiyat','Sevkiyat listeleri'],['depo','sevkiyat_form','Sevkiyat formları'])
   if (bolumAcik('bakim') && bakimEkipUyesi(oturum?.user)) arsivSecenekleri.push(['bakim','arsiv','Kapanan arızalar'],['bakim','gunluk_arsiv','Günlük bakım kayıtları'])
