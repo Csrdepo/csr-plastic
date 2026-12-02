@@ -1,3 +1,4 @@
+import { BIG, SILO, BOTH, dolumTipi, bigVar, siloVar, siloDegeri, dolumToplam, dolumToggle, dolumDegistir, kgDolu } from './dolum.js'
 import UretimOnayPanel, { useUretimOnay } from './UretimOnay.jsx'
 import useFormTaslak from '../../components/useFormTaslak'
 import {vardiyaAnahtari} from '../../components/useVardiyaTaslak'
@@ -462,7 +463,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const dolu = v => v != null && String(v).trim() !== ''
   const olcumVar = f => {
     if (!f) return false
-    if (aktifForm === 'uretim_kayit') return ['uretilen_kg','besleme_hat_kg','stok_balya_kg','mesh_filtre_takoz_kg','lazer_filtre_takoz_kg','havuz_alti_kg','operator_aciklamasi'].some(k=>dolu(f[k])) || Object.values(f.ara_mamul||{}).some(dolu) || (f.bigbag_listesi||[]).some(b=>dolu(b.kg))
+    if (aktifForm === 'uretim_kayit') return ['uretilen_kg','silo_kg','besleme_hat_kg','stok_balya_kg','mesh_filtre_takoz_kg','lazer_filtre_takoz_kg','havuz_alti_kg','operator_aciklamasi'].some(k=>dolu(f[k])) || Object.values(f.ara_mamul||{}).some(dolu) || (f.bigbag_listesi||[]).some(b=>dolu(b.kg))
     if (aktifForm === 'ayristirma') return Object.entries(f).some(([k,v])=>k.endsWith('_kg')&&dolu(v)) || dolu(f.aciklama)
     if (aktifForm === 'makina_kullanim') return [...(f.yikama_satirlari||[]),...(f.granul_satirlari||[])].some(r=>Object.entries(r).some(([k,v])=>k!=='id'&&dolu(v)))
     if (aktifForm === 'hat_kontrol') return (f.satirlar||[]).some(r=>Object.entries(r).some(([k,v])=>k!=='saat'&&dolu(v)))
@@ -471,14 +472,14 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   let gunlukHata = emirBaglaAktif && aktifTaslak ? emirHatasi(gunluk, gunlukEmir, emirBolum) : ''
   if (emirBaglaAktif && aktifTaslak && !gunlukHata && gunluk.gun !== formScope.gun) gunlukHata = 'Üretim günü değişti. Taslağı koruyup bölümü yeniden açın.'
   if (emirBaglaAktif && aktifForm==='uretim_kayit' && !gunlukHata && gunlukEmir?.urun_kodu && !URETIM_URUN_KODLARI.includes(gunlukEmir.urun_kodu)) gunlukHata = 'İş emrindeki ürün kodu geçersiz. Amire bildirin.'
-  if (emirBaglaAktif && aktifForm==='uretim_kayit' && !gunlukHata && gunlukEmir?.dolum_tipi && !['Big Bag','Homojenizasyon Silosu'].includes(gunlukEmir.dolum_tipi)) gunlukHata = 'İş emrindeki dolum tipi geçersiz. Amire bildirin.'
+  if (emirBaglaAktif && aktifForm==='uretim_kayit' && !gunlukHata && gunlukEmir?.dolum_tipi && !dolumTipi(gunlukEmir.dolum_tipi)) gunlukHata = 'İş emrindeki dolum tipi geçersiz. Amire bildirin.'
   if (emirBaglaAktif && aktifTaslak && !gunlukHata && !emirKimlikUyumlu(aktifVeri, gunlukEmir, emirBolum, olcumVar(aktifVeri), lotAlan)) gunlukHata = 'Bu taslak farklı bir iş emrine ait olabilir. Ölçümler korunuyor; amir kontrolü gerekli.'
   function emirAlanlari(e, tab) {
     const base = {is_emri_id:e.id,is_emri_no:e.is_emri_no,tarih:e.tarih}
     if(tab==='ayristirma') return {...base,verilen_balya_no:emirLot(e,'ayristirma'),hat_1:hatNo(e.ayristirma_hatti)==='1',hat_2:hatNo(e.ayristirma_hatti)==='2',elle_ayristirma:!!e.manuel_ayristirma}
     const x=hatNo(e.extruder_hatti), y=hatNo(e.yikama_hatti)
     const lot={...base,hammadde_lot_no:emirLot(e,'uretim')}
-    if(tab==='uretim_kayit') return {...lot,hat_kombinasyonu:emirHatti(e,'uretim'),...(e.urun_kodu?{uretilen_urun:e.urun_kodu}:{}),...(e.dolum_tipi && (!aktifVeri?.dolum_tipi || aktifVeri?.is_emri_id !== e.id)?{dolum_tipi:e.dolum_tipi}:{}),...(e.lazer_filtre_elek_tipi?{lazer_filtre_elek:e.lazer_filtre_elek_tipi}:{}),...(e.mesh_filtre_elek_tipi?{mesh_filtre_elek_tip:e.mesh_filtre_elek_tipi}:{})}
+    if(tab==='uretim_kayit') return {...lot,hat_kombinasyonu:emirHatti(e,'uretim'),...(e.urun_kodu?{uretilen_urun:e.urun_kodu}:{}),...(e.dolum_tipi && (!aktifVeri?.dolum_tipi || aktifVeri?.is_emri_id !== e.id)?{dolum_tipi:dolumTipi(e.dolum_tipi)}:{}),...(e.lazer_filtre_elek_tipi?{lazer_filtre_elek:e.lazer_filtre_elek_tipi}:{}),...(e.mesh_filtre_elek_tipi?{mesh_filtre_elek_tip:e.mesh_filtre_elek_tipi}:{})}
     if(tab==='makina_kullanim') return {...lot,secili_extruder:`${x}.EXTRUDER`,secili_yikama:`${y}.YIKAMA`}
     return {...lot,aktif_hatlar:{extruder1:x==='1',extruder2:x==='2',yikama1:y==='1',yikama2:y==='2'}}
   }
@@ -927,7 +928,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             hammadde_lot_no: eslesen.uretim_lot_no || prev.hammadde_lot_no,
             uretilen_urun: eslesen.urun_kodu || prev.uretilen_urun,
             hat_kombinasyonu: hatKombinasyonuEslestir(eslesen.extruder_hatti, eslesen.yikama_hatti),
-            dolum_tipi: eslesen.dolum_tipi || prev.dolum_tipi
+            dolum_tipi: dolumTipi(eslesen.dolum_tipi) || prev.dolum_tipi
           }
         : {})
     }))
@@ -960,6 +961,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     setMesaj('')
     try {
 
+    if (!dolumTipi(ief.dolum_tipi)) {setMesaj('En az bir dolum tipi seçin.');return}
     // Kaydetme stok düşümü yapmaz. Kaynakları sunucuda tekrar doğrulat.
     if (ekLot.trim()) {setMesaj('Ek LOT numarasını önce + LOT ekle ile listeye alın.');return}
     if (!hamSecim.length && !araSecim.length && !uretimLotlar.length) {setMesaj('En az bir stok bölgesi veya üretim LOT numarası girin.');return}
@@ -1002,7 +1004,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         mesh_filtre_elek_tipi: kayit.mesh_filtre_elek_tipi || null,
         lazer_filtre_basinci: kayit.lazer_filtre_basinci || null,
         lazer_filtre_elek_tipi: kayit.lazer_filtre_elek_tipi || null,
-        dolum_tipi: kayit.dolum_tipi || null,
+        dolum_tipi: dolumTipi(kayit.dolum_tipi),
         silo_bosaltimi: kayit.silo_bosaltimi || null,
         not_aciklama: kayit.not_aciklama || null,
         imza: kayit.imza || null,
@@ -1042,8 +1044,8 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     }
   }
 
-  const toplamBigBagKg = ukf.bigbag_listesi.reduce((top, b) => top + sayiCevir(b.kg), 0)
-  const netUretimKg = sayiCevir(ukf.uretilen_kg) || toplamBigBagKg
+  const toplamBigBagKg = bigVar(ukf.dolum_tipi) ? (ukf.bigbag_listesi || []).reduce((top, b) => top + sayiCevir(b.kg), 0) : 0
+  const netUretimKg = sayiCevir(dolumToplam(ukf))
   const araMamulToplamKg =
     sayiCevir(ukf.ara_mamul?.gaz) +
     sayiCevir(ukf.ara_mamul?.renk) +
@@ -1127,9 +1129,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       return
     }
     const beslemeTipi = [ukf.besleme_hat_secili && 'Ayrıştırma Hattı', ukf.besleme_stok_secili && 'Ayrıştırılmış Stok Balya'].filter(Boolean).join(' + ')
-    const bagSatirlari = ukf.dolum_tipi === 'Big Bag' ? ukf.bigbag_listesi.map(b => ({ no: b.no, kg: b.kg, is_emri_listesi: [isEmri] })) : []
+    const bagSatirlari = bigVar(ukf.dolum_tipi) ? ukf.bigbag_listesi.map(b => ({ no: b.no, kg: b.kg, is_emri_listesi: [isEmri] })) : []
 
     if (pilotEnabled) return onay.submit('uretim_kayit')
+    if (dolumTipi(ukf.dolum_tipi) === BOTH) { setMesaj('Çift dolum yalnızca amir onay sistemiyle kaydedilebilir.'); return }
     if (taslakKayitKilidi.current) return
     taslakKayitKilidi.current=true
     setKaydediliyor(true)
@@ -1838,6 +1841,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', fontSize: '13px', backgroundColor: '#dcfce7', padding: '12px', borderRadius: '10px', border: '1.5px solid #16a34a', color: '#14532d' }}>
                   <div><b>Üretilen Ürün:</b> {detayModal.kayit.uretilen_urun || '-'}</div>
                   <div><b>Üretilen Miktar:</b> {sayiCevir(detayModal.kayit.uretilen_kg).toLocaleString('tr-TR')} kg</div>
+                  {detayModal.kayit.silo_kg != null && <div><b>Silo KG:</b> {Number(detayModal.kayit.silo_kg).toLocaleString('tr-TR')} kg</div>}
                   <div><b>Kesintisiz Süre:</b> {detayModal.kayit.kesintisiz_sure_saat || '-'} saat</div>
                   <div><b>Saatlik Kapasite:</b> {detayModal.kayit.saatlik_kapasite_kg_h || detayModal.kayit.saatlik_kapasite || '-'} kg/h</div>
                 </div>
@@ -2499,10 +2503,12 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <label style={etiketStil}>
+            <div style={etiketStil}>
               DOLUM TİPİ
-              <input type="text" value={ief.dolum_tipi} onChange={e => setIef({ ...ief, dolum_tipi: e.target.value })} placeholder="Big Bag" style={inputStil} />
-            </label>
+              <span style={{display:'flex',flexWrap:'wrap',gap:8}}>
+                {[BIG,SILO].map(t => <label key={t} style={{display:'flex',alignItems:'center',gap:4}}><input type="checkbox" checked={t===BIG?bigVar(ief.dolum_tipi):siloVar(ief.dolum_tipi)} onChange={() => setIef(prev=>({...prev,dolum_tipi:dolumToggle(prev.dolum_tipi,t)}))}/>{t}</label>)}
+              </span>
+            </div>
             <label style={etiketStil}>
               SİLO BOŞALTIMI
               <input type="text" value={ief.silo_bosaltimi} onChange={e => setIef({ ...ief, silo_bosaltimi: e.target.value })} style={inputStil} />
@@ -2902,9 +2908,9 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 type="number"
                 min="0"
                 step="any"
-                value={ukf.uretilen_kg}
-                onChange={e => setUkf({ ...ukf, uretilen_kg: e.target.value })}
-                placeholder={toplamBigBagKg > 0 ? `BigBag Toplam: ${toplamBigBagKg} kg` : 'Kg'}
+                value={dolumToplam(ukf)}
+                readOnly
+                placeholder="Otomatik toplam"
                 style={inputStil}
               />
             </label>
@@ -2981,16 +2987,22 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           <div>
             <span style={etiketStil}>DOLUM TİPİ</span>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '6px' }}>
-              <button type="button" onClick={() => setUkf({ ...ukf, dolum_tipi: 'Homojenizasyon Silosu' })} style={secimButon(ukf.dolum_tipi === 'Homojenizasyon Silosu')}>
-                Homojenizasyon Silosu
-              </button>
-              <button type="button" onClick={() => setUkf(prev => ({ ...prev, dolum_tipi: 'Big Bag', bigbag_listesi: prev.bigbag_listesi?.length ? prev.bigbag_listesi : [{ no:1, kg:'' }] }))} style={secimButon(ukf.dolum_tipi === 'Big Bag')}>
-                Big Bag
-              </button>
+              {[SILO,BIG].map(t => <button key={t} type="button" aria-pressed={t===BIG?bigVar(ukf.dolum_tipi):siloVar(ukf.dolum_tipi)} onClick={() => {
+                const next = dolumToggle(ukf.dolum_tipi,t)
+                if (!next) {setMesaj('En az bir dolum tipi seçilmelidir.');return}
+                if (bigVar(ukf.dolum_tipi) && !bigVar(next) && (ukf.bigbag_listesi||[]).some(b=>kgDolu(b.kg)) && !window.confirm('Girilen BigBag satırları kaldırılacak. Devam edilsin mi?')) return
+                if (siloVar(ukf.dolum_tipi) && !siloVar(next) && kgDolu(siloDegeri(ukf)) && !window.confirm('Silo kilogramı kaldırılacak. Devam edilsin mi?')) return
+                setUkf(prev=>dolumDegistir(prev,next))
+              }} style={secimButon(t===BIG?bigVar(ukf.dolum_tipi):siloVar(ukf.dolum_tipi))}>{t}</button>)}
             </div>
           </div>
 
-          {ukf.dolum_tipi === 'Big Bag' && (
+          {siloVar(ukf.dolum_tipi) && <label style={etiketStil}>
+            HOMOJENİZASYON SİLOSUNA GİDEN (KG)
+            <input type="number" min="0" step="any" value={siloDegeri(ukf)} onChange={e=>setUkf(prev=>({...prev,silo_kg:e.target.value}))} style={inputStil}/>
+          </label>}
+          {ukf.onceki_beyan_kg != null && <div style={{color:'#92400e',fontSize:12}}>Eski taslaktaki toplam beyan: {String(ukf.onceki_beyan_kg)} kg. Yeni toplam dolum satırlarından hesaplanır; kontrol edin.</div>}
+          {bigVar(ukf.dolum_tipi) && (
             <div style={{ padding: '10px', borderRadius: '10px', backgroundColor: '#f0fdf4', border: '1px solid #86efac', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '11px', fontWeight: 800, color: '#14532d' }}>

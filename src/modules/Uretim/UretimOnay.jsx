@@ -1,3 +1,4 @@
+import { BIG, SILO, BOTH, dolumTipi, bigVar, siloVar, siloDegeri, dolumToplam, kgDolu } from './dolum.js'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 import { gunlukIsEmriOku, emirHatti, emirLot, hatNo } from '../../components/GunlukIsEmri'
@@ -89,7 +90,10 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
       result.besleme_tipi = [f.besleme_hat_secili && 'Ayrıştırma Hattı', f.besleme_stok_secili && 'Ayrıştırılmış Stok Balya'].filter(Boolean).join(' + ')
       result.besleme_ayristirma_kg = f.besleme_hat_secili ? f.besleme_hat_kg || '' : 0
       result.besleme_stok_balya_kg = f.besleme_stok_secili ? f.stok_balya_kg || '' : 0
-      result.bigbag_listesi = f.dolum_tipi === 'Big Bag' && Array.isArray(f.bigbag_listesi)
+      result.dolum_tipi = dolumTipi(f.dolum_tipi) || f.dolum_tipi
+      result.silo_kg = siloDegeri(f)
+      result.uretilen_kg = dolumToplam(f)
+      result.bigbag_listesi = bigVar(f.dolum_tipi) && Array.isArray(f.bigbag_listesi)
         ? f.bigbag_listesi.map(b => ({ ...b, is_emri_listesi: isEmri ? [isEmri] : [] })) : []
     }
     return result
@@ -121,7 +125,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
       if (correction && (!source || typeof source !== 'object')) {
         throw new Error('Düzeltme taslağı bulunamadı. Eski form korunuyor; amire bildirin.')
       }
-      if (tab === 'uretim_kayit' && source && !['Big Bag','Homojenizasyon Silosu'].includes(source.dolum_tipi)) {
+      if (tab === 'uretim_kayit' && source && !dolumTipi(source.dolum_tipi)) {
         throw new Error('Kayıtlı dolum tipi geçersiz veya eksik. Taslak değiştirilmedi; amire bildirin.')
       }
       if (!source && !correction && !plan.aktif) throw new Error('Ek sürede yeni taslak açılamaz.')
@@ -139,8 +143,9 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
         merged = { ...merged, is_emri_id:order.id, is_emri_no:order.is_emri_no, hammadde_lot_no:lot }
         if (tab === 'uretim_kayit') {
           if (!order.urun_kodu) throw new Error('İş emrinde ürün kodu eksik.')
+          if (!dolumTipi(order.dolum_tipi)) throw new Error('İş emrinde dolum tipi eksik veya geçersiz. Amire bildirin.')
           merged = { ...merged, hat_kombinasyonu:hat, uretilen_urun:order.urun_kodu,
-            ...(order.dolum_tipi ? {dolum_tipi:order.dolum_tipi} : {}),
+            ...(order.dolum_tipi ? {dolum_tipi:dolumTipi(order.dolum_tipi)} : {}),
             ...(order.lazer_filtre_elek_tipi ? {lazer_filtre_elek:order.lazer_filtre_elek_tipi} : {}),
             ...(order.mesh_filtre_elek_tipi ? {mesh_filtre_elek_tip:order.mesh_filtre_elek_tipi} : {}) }
         } else if (tab === 'makina_kullanim') {
@@ -159,7 +164,13 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
         merged.besleme_hat_kg = source.besleme_hat_kg ?? source.besleme_ayristirma_kg ?? ''
         merged.stok_balya_kg = source.stok_balya_kg ?? source.besleme_stok_balya_kg ?? ''
       }
-      if (tab === 'uretim_kayit' && merged.dolum_tipi === 'Big Bag' && (!Array.isArray(merged.bigbag_listesi) || !merged.bigbag_listesi.length)) {
+      if (tab === 'uretim_kayit') {
+        merged.dolum_tipi = dolumTipi(merged.dolum_tipi)
+        if (source && dolumTipi(source.dolum_tipi) === BIG && kgDolu(source.uretilen_kg) && Number(source.uretilen_kg) !== Number(dolumToplam(source))) merged.onceki_beyan_kg = source.uretilen_kg
+        if (source && !bigVar(source.dolum_tipi) && (source.bigbag_listesi||[]).some(b=>kgDolu(b.kg))) throw new Error('Eski silo taslağında BigBag KG var. Taslak korunuyor; amire bildirin.')
+        merged.silo_kg = siloDegeri(merged)
+      }
+      if (tab === 'uretim_kayit' && bigVar(merged.dolum_tipi) && (!Array.isArray(merged.bigbag_listesi) || !merged.bigbag_listesi.length)) {
         merged = { ...merged, bigbag_listesi: [{ no:1, kg:'', is_emri_listesi:[] }] }
       }
       const f = normalized(merged, s)
@@ -220,15 +231,14 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     const filled = v => v != null && String(v).trim() !== ''
     const num = v => Number(String(v ?? '').trim().replace(',', '.'))
     if (s.form === 'uretim_kayit') {
-      if (!['Big Bag', 'Homojenizasyon Silosu'].includes(f.dolum_tipi)) return fail('Geçerli bir dolum tipi seçin.')
+      if (!dolumTipi(f.dolum_tipi)) return fail('Geçerli bir dolum tipi seçin.')
       const net = num(f.uretilen_kg)
-      if (!Number.isFinite(net) || net < 0) return fail('Üretim KG geçersiz.')
-      if (f.dolum_tipi === 'Big Bag') {
+      if (!filled(f.uretilen_kg) || !Number.isFinite(net) || net <= 0) return fail('Üretim KG sıfırdan büyük olmalıdır.')
+      if (bigVar(f.dolum_tipi)) {
         const bags = (f.bigbag_listesi || []).filter(b => filled(b.kg))
         if (!bags.length || bags.some(b => !Number.isFinite(num(b.kg)) || num(b.kg) <= 0)) return fail('Big Bag seçildi. Geçerli BigBag KG bilgilerini girin.')
-        const total = bags.reduce((sum,b) => sum + num(b.kg),0)
-        if (net > 0 && Math.abs(net-total) > 1e-8) return fail('Üretim KG ve BigBag toplamı eşleşmiyor.')
-      } else if (net <= 0) return fail('Silo üretim miktarını girin.')
+      }
+      if (siloVar(f.dolum_tipi) && (!filled(f.silo_kg) || !Number.isFinite(num(f.silo_kg)) || num(f.silo_kg) <= 0)) return fail('Silo üretim miktarını girin.')
     }
     if (s.form === 'uretim_makina') {
       for (const key of ['yikama_satirlari','granul_satirlari']) {
@@ -317,6 +327,8 @@ function OnayFormDetay({ detail }) {
     uretilen_urun: 'Üretilen Ürün',
     uretilen_kg: 'Üretim Miktarı (kg)',
     dolum_tipi: 'Dolum Tipi',
+    silo_kg: 'Homojenizasyon Silosu (kg)',
+    onceki_beyan_kg: 'Eski Taslak KG Beyanı',
     hat_kombinasyonu: 'Üretim Hattı',
     hat_tipi: 'Hat Tipi',
     besleme_tipi: 'Besleme Tipi',
