@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase, CSR_URETIM_PILOT, CSR_URETIM_ONAY } from '../../supabaseClient'
 
 export const BIGBAG_LIVE = CSR_URETIM_ONAY && !CSR_URETIM_PILOT && import.meta.env.VITE_CSR_BIGBAG_LIVE === '1'
-import { gunlukIsEmriOku, emirHatti, emirLot, hatNo } from '../../components/GunlukIsEmri'
+import { gunlukIsEmriOku } from '../../components/gunlukEmirService.js'
+import { emirHatti, emirLot, hatNo } from '../../components/gunlukEmirKurallari.js'
 
 const tabs = { uretim_kayit: 'uretim_kayit', makina_kullanim: 'uretim_makina', hat_kontrol: 'uretim_hat_kontrol' }
 const names = { uretim_kayit: 'Üretim FR.001', uretim_makina: 'Makine FR.003', uretim_hat_kontrol: 'Hat kontrol FR.002' }

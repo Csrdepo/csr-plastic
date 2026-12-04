@@ -1,35 +1,6 @@
 import TelefonBildirimleri from './TelefonBildirimleri.jsx'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { supabase } from '../supabaseClient'
-
-export function useArizaBildirimleri(uid) {
-  const [veri,setVeri] = useState({uid:null,liste:[],say:0,hata:'',yukleniyor:true})
-  const [surum,setSurum] = useState(0)
-  const yenile = () => setSurum(x=>x+1)
-  useEffect(()=>{
-    if(!uid) {setVeri({uid:null,liste:[],say:0,hata:'',yukleniyor:false});return}
-    let aktif=true, calisiyor=false
-    async function getir(){
-      if(calisiyor)return
-      calisiyor=true
-      try {
-        const [r,s]=await Promise.all([
-          supabase.from('csr_bildirimler').select('id,ariza_id,olay,baslik,created_at,okundu_at').eq('alici',uid).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100),
-          supabase.from('csr_bildirimler').select('id',{count:'exact',head:true}).eq('alici',uid).is('okundu_at',null)
-        ])
-        if(!aktif)return
-        if(r.error||s.error)throw new Error('Bildirimler yüklenemedi.')
-        setVeri({uid,liste:r.data||[],say:s.count||0,hata:'',yukleniyor:false})
-      }catch{if(aktif)setVeri(v=>({...v.uid===uid?v:{uid,liste:[],say:0},hata:'Bildirimler yüklenemedi. Yenilemeyi deneyin.',yukleniyor:false}))}
-      finally{calisiyor=false}
-    }
-    getir()
-    const timer=setInterval(()=>{if(!document.hidden) getir()},15000)
-    window.addEventListener('focus',getir)
-    return()=>{aktif=false;clearInterval(timer);window.removeEventListener('focus',getir)}
-  },[uid,surum])
-  return {...(veri.uid===uid?veri:{liste:[],say:0,hata:'',yukleniyor:!!uid}),yenile}
-}
 
 const olaylar={yeni:['!','orange'],mudahale:['⚙','orange'],kapandi:['✓','green'],yeniden:['↻','orange']}
 export function BildirimZili({say,onClick}){

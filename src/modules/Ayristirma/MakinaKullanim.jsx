@@ -1,12 +1,13 @@
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../../supabaseClient'
-import {GunlukEmirBilgisi, emirCoz, emirHatti, emirLot, emirHatasi, emirKimlikUyumlu, emirGuncelDogrula} from '../../components/GunlukIsEmri'
+import { GunlukEmirBilgisi } from '../../components/GunlukIsEmri.jsx'
+import { emirCoz, emirHatti, emirLot, emirHatasi, emirKimlikUyumlu } from '../../components/gunlukEmirKurallari.js'
+import { emirGuncelDogrula } from '../../components/gunlukEmirService.js'
 import './makina.css'
 import {sureHesapla} from './makinaSure'
 import useVardiyaTaslak,{vardiyaAnahtari} from '../../components/useVardiyaTaslak'
 const bos=()=>({baslangic:'',durus:'',calismaManuel:null,durma:'',sebep:''})
 const alanlar=[['konveyor','Ortalama konveyör hızı (Hz)'],['balya','Balya adedi'],['kirici','Kırıcı sıkışma adedi']]
-const tarihBugun=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date(Date.now()-8*3600000))
 export default function MakinaKullanim({yaz,personel,operator=false,vardiya,gunluk,uid}){
  const [scope]=useState(()=>operator&&vardiya?{gun:vardiya.uretim_gunu,vardiya:vardiya.vardiya}:vardiyaAnahtari())
  const initial=()=>({f:{tarih:scope.gun,vardiya:scope.vardiya===1?'SABAH':'GECE',is_emri_no:'',hat:'',oranlar:[],lot:'',kapasite:'',konveyor:'',balya:'',kg:'',kirici:'',kontrol_eden:'',not:'',satirlar:[bos()]},istek:crypto.randomUUID(),edit:null})

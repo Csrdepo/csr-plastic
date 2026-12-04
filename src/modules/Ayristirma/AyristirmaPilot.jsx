@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../../supabaseClient'
-import {useGunlukIsEmri,emirLot,emirHatti} from '../../components/GunlukIsEmri'
+import { useGunlukIsEmri } from '../../components/useGunlukIsEmri.js'
+import { emirLot, emirHatti } from '../../components/gunlukEmirKurallari.js'
 import {vardiyaAnahtari} from '../../components/useVardiyaTaslak'
 import TeslimPanel from '../Hammadde/TeslimPanel.jsx'
 import {tumArsivKayitlariniGetir} from '../../components/arsivVerileri'
