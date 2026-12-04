@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 import BakimRaporu from './BakimRaporu.jsx'
 
-import { bakimEkipUyesi, BAKIM_FURKAN_UID, BAKIM_ADMIN_UID, BAKIM_PERSONELLER, bakimAtamaYetkisi, bakimBugun, bakimGunlukYazabilir, bakimGunlukYonetebilir, bakimGunlukTarih, bakimYapanAdi } from './bakimYetki.js'
+import { bakimEkipUyesi, BAKIM_FURKAN_UID, BAKIM_ADMIN_UID, BAKIM_PERSONELLER, bakimAtamaYetkisi, bakimBugun, bakimGunlukYazabilir, bakimGunlukYonetebilir } from './bakimYetki.js'
 const BAKIM_ARIZA_BUCKET = 'bakim-ariza-gorselleri'
 
 function sureFormatla(ms) {
@@ -83,7 +83,6 @@ const sectionTitleStil = { margin: 0, fontSize: 22, fontWeight: 800, color: '#14
 export default function BakimPage({ kullanici, geri, oturum, arsiveGit, yetkiOzeti, rol }) {
   const email = (oturum?.user?.email || '').toLowerCase().trim()
   const bakimYetkili = bakimEkipUyesi(oturum?.user, yetkiOzeti, rol)
-  const admin = rol === 'sistem_sahibi' && ['Evet','Tüm yetkiler'].includes(yetkiOzeti?.['Rol yönetimi'])
   const raporYetkili = [BAKIM_ADMIN_UID, BAKIM_FURKAN_UID].includes(oturum?.user?.id)
   const rutinYazabilir = bakimGunlukYazabilir(oturum?.user)
   const rutinYonetebilir = bakimGunlukYonetebilir(oturum?.user)
@@ -194,7 +193,7 @@ export default function BakimPage({ kullanici, geri, oturum, arsiveGit, yetkiOze
         ekleyen_email: email, ekleyen: kullanici, bakim_tarihi: tarih, yapan_personel_id: yapanId
       })
       if (error) throw error
-      try { await rutinTaslak.finish() } catch(e) { setMesaj('Kayıt tamamlandı ancak taslak temizlenemedi. Arşivi kontrol edin.'); listeyiGetir(); return }
+      try { await rutinTaslak.finish() } catch { setMesaj('Kayıt tamamlandı ancak taslak temizlenemedi. Arşivi kontrol edin.'); listeyiGetir(); return }
       setMesaj('Günlük bakım işi kaydedildi.')
       listeyiGetir()
     } catch (error) { setMesaj('Günlük iş kaydedilemedi: ' + error.message) }

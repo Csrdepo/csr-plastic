@@ -78,7 +78,7 @@ export default function MerkeziArsivKayitlari({hedef,sevkForm,admin,formaAktar,u
         if(result.error)throw result.error
         const rows=dizi(result.data)
         setRecords(hedef==='kendi_arsiv'?rows.filter(r=>r.durum==='Kapandı'):rows)
-      }catch(e){if(aktif)setHata('Kayıtlar yüklenemedi. Erişiminizi kontrol edin veya Yenile ile tekrar deneyin.')}
+      }catch{if(aktif)setHata('Kayıtlar yüklenemedi. Erişiminizi kontrol edin veya Yenile ile tekrar deneyin.')}
       finally{if(aktif)setBusy(false)}
     }
     oku();return()=>{aktif=false}

@@ -6,7 +6,8 @@ import UretimPage from '../Uretim/UretimPage.jsx'
 import MakinaKullanim from './MakinaKullanim.jsx'
 import SefDuzeltme from './SefDuzeltme.jsx'
 import {supabase} from '../../supabaseClient'
-import {useGunlukIsEmri, emirLot} from '../../components/GunlukIsEmri'
+import { useGunlukIsEmri } from '../../components/useGunlukIsEmri.js'
+import { emirLot } from '../../components/gunlukEmirKurallari.js'
 const operators=['dcf69dd6-e850-40f5-99a3-e30b702ef68d','3d542009-660f-40c7-8efa-d89eeb729d19']
 export default function AyristirmaPage(props){
  const [sekme,S]=useState('cizelge'),[vardiya,V]=useState(null),[rows,R]=useState([]),[msg,M]=useState(''),[busy,B]=useState(false)

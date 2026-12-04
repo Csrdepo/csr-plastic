@@ -11,7 +11,6 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsi
     aciklama, setAciklama,
     filtre, setFiltre,
     durumFiltre, setDurumFiltre,
-    bildirimler,
     cevapTaslaklari, setCevapTaslaklari,
     mesaj,
     yukleniyor,
