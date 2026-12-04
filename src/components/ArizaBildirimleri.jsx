@@ -24,7 +24,7 @@ export function useArizaBildirimleri(uid) {
       finally{calisiyor=false}
     }
     getir()
-    const timer=setInterval(getir,15000)
+    const timer=setInterval(()=>{if(!document.hidden) getir()},15000)
     window.addEventListener('focus',getir)
     return()=>{aktif=false;clearInterval(timer);window.removeEventListener('focus',getir)}
   },[uid,surum])

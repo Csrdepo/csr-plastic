@@ -1,12 +1,24 @@
+import { normalizeAraMamul, araMamulHata } from '../../components/AraUrunGiris.jsx'
+import { makinaSureleri, granulSaat, saatNormal } from './uretimSure.mjs'
 import { BIG, SILO, BOTH, dolumTipi, bigVar, siloVar, siloDegeri, dolumToplam, kgDolu } from './dolum.js'
 import { useEffect, useRef, useState } from 'react'
-import { supabase } from '../../supabaseClient'
+import { supabase, CSR_URETIM_PILOT, CSR_URETIM_ONAY } from '../../supabaseClient'
+
+export const BIGBAG_LIVE = CSR_URETIM_ONAY && !CSR_URETIM_PILOT && import.meta.env.VITE_CSR_BIGBAG_LIVE === '1'
 import { gunlukIsEmriOku, emirHatti, emirLot, hatNo } from '../../components/GunlukIsEmri'
 
 const tabs = { uretim_kayit: 'uretim_kayit', makina_kullanim: 'uretim_makina', hat_kontrol: 'uretim_hat_kontrol' }
 const names = { uretim_kayit: 'Üretim FR.001', uretim_makina: 'Makine FR.003', uretim_hat_kontrol: 'Hat kontrol FR.002' }
 const button = { padding: '8px 12px', border: '1px solid #94a3b8', borderRadius: 8, background: '#fff', cursor: 'pointer' }
 const label = { ONAY_BEKLIYOR: 'Onay bekliyor', ONAYLANDI: 'Onaylandı', DUZELTME_BEKLIYOR: 'Düzeltme bekliyor', IPTAL: 'İptal' }
+const newId = () => crypto.randomUUID()
+const rowIdentity = row => ({ ...row, form_satir_uid: row.form_satir_uid || newId() })
+async function bigbagApi(name, params) {
+  const { data, error } = await supabase.rpc(name, params)
+  if (error) throw new Error(error.message)
+  if (!data || data.basarili !== true) throw new Error('BigBag işlemi doğrulanamadı.')
+  return data
+}
 const formTab = code => Object.keys(tabs).find(tab => tabs[tab] === code)
 
 async function api(islem, parametre = {}) {
@@ -42,6 +54,14 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
   const [busy, setBusy] = useState(false)
   const [session, setSession] = useState(null)
   const [blocked, setBlocked] = useState(false)
+  const [bags, setBags] = useState(null)
+  function updateBags(list) { setBags(list) }
+  async function readBags(s, valid = () => alive.current) {
+    const r = await bigbagApi('csr_bigbag_operator_satirlari', {p_gun:s.gun,p_vardiya:s.vardiya,p_onay_id:s.id || null})
+    if (!Array.isArray(r.bigbagler)) throw new Error('BigBag listesi okunamadı.')
+    if (valid()) updateBags(r.bigbagler)
+    return r.bigbagler
+  }
   const lock = useRef(false)
   const alive = useRef(false)
   const accountRef = useRef(account)
@@ -70,7 +90,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     alive.current = true
     let current = true
     if (enabled) {
-      setOrders([]); setOrderId(''); setProfile(null); setRows([]); setDetail(null); setSession(null); edit.current = null; setBlocked(false); setMessage('')
+      setOrders([]); setOrderId(''); setProfile(null); setRows([]); setDetail(null); setSession(null); updateBags(null); edit.current = null; setBlocked(false); setMessage('')
       void refresh(() => current && alive.current).catch(e => { if (current && alive.current) setMessage('API okunamadı: ' + e.message) })
     }
     return () => { current = false; alive.current = false }
@@ -85,6 +105,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     if (s.form === 'uretim_kayit') {
       const isEmri = String(f.is_emri_no || '').trim()
       result.is_emri_no = isEmri
+      if (BIGBAG_LIVE) result.ara_mamul = normalizeAraMamul(f.ara_mamul)
       result.is_emri_listesi = isEmri ? [isEmri] : []
       result.hat_tipi = f.hat_kombinasyonu
       result.besleme_tipi = [f.besleme_hat_secili && 'Ayrıştırma Hattı', f.besleme_stok_secili && 'Ayrıştırılmış Stok Balya'].filter(Boolean).join(' + ')
@@ -93,10 +114,38 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
       result.dolum_tipi = dolumTipi(f.dolum_tipi) || f.dolum_tipi
       result.silo_kg = siloDegeri(f)
       result.uretilen_kg = dolumToplam(f)
+      const kg = v => {const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)&&n>0?n:0}
+      const ara = ['gaz','renk','koku','yanik','kirlilik'].reduce((sum,k)=>sum+kg(result.ara_mamul?.[k]),0)
+      const toplam = kg(result.uretilen_kg)+ara
+      const saat = kg(result.kesintisiz_sure_saat)
+      result.saatlik_kapasite = saat>0 && toplam>0 ? (toplam/saat).toFixed(1) : ''
+
       result.bigbag_listesi = bigVar(f.dolum_tipi) && Array.isArray(f.bigbag_listesi)
         ? f.bigbag_listesi.map(b => ({ ...b, is_emri_listesi: isEmri ? [isEmri] : [] })) : []
     }
+    if (s.form === 'uretim_makina') { for (const key of ['yikama_satirlari','granul_satirlari']) result[key] = makinaSureleri(result[key] || [], result.vardiya) }
     return result
+  }
+  async function machineHours(s, f, list) {
+    const candidates=list.filter(row=>row.form_kodu==='uretim_makina' && row.uretim_gunu===s.gun && Number(row.vardiya)===Number(s.vardiya) && ['ONAYLANDI','ONAY_BEKLIYOR'].includes(row.durum))
+    let machine=null
+    if(candidates.length===1) machine=(await api('detay',{id:candidates[0].id}))?.veri?.f
+    else if(candidates.length===0) machine=(await api('taslak_oku',{form:'uretim_makina',gun:s.gun,vardiya:s.vardiya}))?.veri?.f
+    if(!machine || !f.is_emri_no || String(machine.is_emri_no)!==String(f.is_emri_no) || String(machine.tarih)!==s.gun || String(machine.vardiya)!==(s.vardiya===2?'GECE':'SABAH')) return null
+    if(`${machine.secili_extruder} / ${machine.secili_yikama}`!==f.hat_kombinasyonu) return null
+    return granulSaat(machine.granul_satirlari,machine.vardiya)
+  }
+  async function refreshMachineTime() {
+    const s=edit.current
+    if(!s || s.tab!=='uretim_kayit' || blocked) return
+    await run(async valid=>{
+      const f=latest.current[s.tab]
+      const hours=await machineHours(s,f,await api('liste'))
+      if(!valid() || edit.current!==s) return
+      if(hours===null) throw new Error('Aynı iş emri, gün, vardiya ve hatta tamamlanmış makine süresi bulunamadı.')
+      setters[s.tab](prev=>({...prev,kesintisiz_sure_saat:String(hours),sure_kaynagi:'MAKINE',saatlik_kapasite:''}))
+      setMessage('Makine çalışma süresi üretim formuna aktarıldı.')
+    })
   }
   async function open(tab, correction) {
     if (edit.current) { setMessage('Önce açık taslağı kapatın.'); return }
@@ -173,7 +222,22 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
       if (tab === 'uretim_kayit' && bigVar(merged.dolum_tipi) && (!Array.isArray(merged.bigbag_listesi) || !merged.bigbag_listesi.length)) {
         merged = { ...merged, bigbag_listesi: [{ no:1, kg:'', is_emri_listesi:[] }] }
       }
+      if (tab === 'uretim_kayit' && !correction && merged.sure_kaynagi !== 'MANUEL') {
+        try {
+          const hours=await machineHours(s,merged,list)
+          if (!valid()) return
+          if (hours!==null) merged={...merged,kesintisiz_sure_saat:String(hours),sure_kaynagi:'MAKINE',saatlik_kapasite:''}
+        } catch { /* preserve entered value if source unavailable */ }
+      }
       const f = normalized(merged, s)
+      if (BIGBAG_LIVE && tab === 'uretim_kayit') {
+        const stock = await readBags(s,valid)
+        if (!valid()) return
+        if (stock.some(b=>!b.iptal && !f.bigbag_listesi.some(r=>r.form_satir_uid===b.form_satir_uid))) {
+          throw new Error('Stokta forma bağlanamayan BigBag var. Taslak korunuyor; amire bildirin.')
+        }
+        f.bigbag_listesi = f.bigbag_listesi.map(rowIdentity)
+      } else updateBags(null)
       if (tab === 'hat_kontrol' && (!Array.isArray(f.satirlar) || !f.satirlar.length)) throw new Error('Hat kontrol satırları okunamadı.')
       s.version = Number(r.surum || 0)
       s.hasDraft = !!source
@@ -211,8 +275,8 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
   }
   useEffect(() => {
     if (!enabled || !dirty || blocked || busy || !session) return
-    const timer = setTimeout(() => { void save() }, 1200)
-    return () => clearTimeout(timer)
+    const timer = setInterval(() => { if (!document.activeElement?.matches('[data-csr-time="true"]')) void save() }, 1200)
+    return () => clearInterval(timer)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, currentPayload, dirty, blocked, busy, session?.tab])
   useEffect(() => {
@@ -222,6 +286,52 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     return () => window.removeEventListener('beforeunload',handler)
   }, [dirty,busy])
 
+  async function stockRow(uid, action) {
+    const s = edit.current
+    if (!BIGBAG_LIVE || s?.tab !== 'uretim_kayit' || blocked || s.id) return
+    let reason = ''
+    if (action === 'correct') {
+      reason = window.prompt('KG düzeltme gerekçesi:')?.trim() || ''
+      if (!reason) return
+    }
+    await run(async valid => {
+      const row = latest.current[s.tab].bigbag_listesi.find(b=>b.form_satir_uid===uid)
+      if (!row || !Number.isFinite(Number(row.kg)) || Number(row.kg)<=0) throw new Error('Geçerli bir KG girin.')
+      const f = latest.current[s.tab]
+      if (!f.is_emri_no?.trim() || !f.hammadde_lot_no?.trim()) throw new Error('Önce geçerli iş emri ve LOT seçin.')
+      if (!bigVar(f.dolum_tipi)) throw new Error('BigBag dolum tipi seçilmelidir.')
+      const daily = await gunlukIsEmriOku('uretim')
+      const candidates = daily.emirler.filter(e=>f.is_emri_id != null ? String(e.id)===String(f.is_emri_id) : String(e.is_emri_no)===f.is_emri_no)
+      const order = candidates.length===1 ? candidates[0] : null
+      if (daily.gun!==s.gun || !order || String(order.is_emri_no)!==f.is_emri_no || emirLot(order,'uretim')!==f.hammadde_lot_no || order.urun_kodu!==f.uretilen_urun || emirHatti(order,'uretim')!==f.hat_kombinasyonu) throw new Error('İş emri, tarih, LOT, ürün ve hat eşleşmelidir.')
+      if (!valid()) return
+      // Persist the UUID and kg before the stock RPC. A retry uses the same UUID.
+      await saveInternal(s,true)
+      if (!valid()) return
+      const fresh = await readBags(s,valid)
+      if (!valid()) return
+      const current = fresh.find(b=>b.form_satir_uid===uid)
+      if (current?.iptal) throw new Error('Bu satır iptal edilmiş. Satırı çıkarıp yeni BigBag ekleyin.')
+      if (action === 'correct') {
+        if (!current) throw new Error('Önce stok kaydı oluşturun.')
+        if (Number(current.kg)===Number(row.kg)) { setMessage('KG zaten stokla eşleşiyor.'); return }
+        updateBags(null)
+        await bigbagApi('csr_bigbag_uretim_kg_duzelt',{p_bigbag_id:current.bigbag_id,p_surum:current.surum,p_taslak_surumu:s.version,p_gerekce:reason})
+      } else {
+        if (current) { setMessage('BigBag zaten stokta.'); return }
+        updateBags(null)
+        await bigbagApi('csr_bigbag_uretim_kaydet',{p_istek_id:uid,p_satir_uid:uid,p_gun:s.gun,p_vardiya:s.vardiya,p_taslak_surumu:s.version})
+      }
+      if (!valid()) return
+      await readBags(s,valid)
+      if (valid()) setMessage(action==='correct'?'BigBag KG düzeltildi.':'BigBag anında stoğa kaydedildi.')
+      try { await onApproved?.() } catch { /* stock RPC already committed */ }
+    })
+  }
+  async function refreshBags() {
+    const s=edit.current
+    if (BIGBAG_LIVE && s?.tab==='uretim_kayit') await run(valid=>readBags(s,valid))
+  }
   async function submit(tab) {
     const s = edit.current
     if (!s || s.tab !== tab) { setMessage('Önce bu formun sunucu taslağını açın.'); return }
@@ -231,11 +341,13 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     const filled = v => v != null && String(v).trim() !== ''
     const num = v => Number(String(v ?? '').trim().replace(',', '.'))
     if (s.form === 'uretim_kayit') {
+      if (BIGBAG_LIVE) { const hata=araMamulHata(f.ara_mamul); if(hata) return fail(hata) }
       if (!dolumTipi(f.dolum_tipi)) return fail('Geçerli bir dolum tipi seçin.')
       const net = num(f.uretilen_kg)
       if (!filled(f.uretilen_kg) || !Number.isFinite(net) || net <= 0) return fail('Üretim KG sıfırdan büyük olmalıdır.')
       if (bigVar(f.dolum_tipi)) {
         const bags = (f.bigbag_listesi || []).filter(b => filled(b.kg))
+        if (BIGBAG_LIVE && bags.length !== f.bigbag_listesi.length) return fail('Boş BigBag satırlarını çıkarın.')
         if (!bags.length || bags.some(b => !Number.isFinite(num(b.kg)) || num(b.kg) <= 0)) return fail('Big Bag seçildi. Geçerli BigBag KG bilgilerini girin.')
       }
       if (siloVar(f.dolum_tipi) && (!filled(f.silo_kg) || !Number.isFinite(num(f.silo_kg)) || num(f.silo_kg) <= 0)) return fail('Silo üretim miktarını girin.')
@@ -243,7 +355,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     if (s.form === 'uretim_makina') {
       for (const key of ['yikama_satirlari','granul_satirlari']) {
         const rows = (f[key] || []).filter(r => Object.entries(r).some(([k,v]) => k !== 'id' && filled(v)))
-        if (!rows.length || rows.some(r => !filled(r.baslangic_saati) || !filled(r.durus_saati))) return fail('Yıkama ve granül hattının başlangıç ve duruş saatlerini girin.')
+        if (!rows.length || rows.some(r => !saatNormal(r.baslangic_saati) || !saatNormal(r.durus_saati) || !filled(r.calisma_suresi))) return fail('Yıkama ve granül hattının başlangıç ve duruş saatlerini girin.')
       }
     }
     if (s.form === 'uretim_hat_kontrol' && !(f.satirlar || []).some(r => Object.entries(r).some(([k,v]) => !['saat','id'].includes(k) && filled(v)))) return fail('Hat kontrol formu tamamen boş olamaz.')
@@ -251,10 +363,18 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     await run(async valid => {
       await saveInternal(s,true)
       if (!valid()) return
+      if (BIGBAG_LIVE && tab==='uretim_kayit') {
+        const fresh=await readBags(s,valid)
+        if (!valid()) return
+        const f=normalized(latest.current[tab],s)
+        const filled=(f.bigbag_listesi || []).filter(b=>String(b.kg??'').trim()!=='')
+        const active=fresh.filter(b=>!b.iptal)
+        if (f.bigbag_listesi.some(b=>fresh.some(a=>a.iptal && a.form_satir_uid===b.form_satir_uid)) || filled.some(b=>!active.some(a=>a.form_satir_uid===b.form_satir_uid && Number(a.kg)===Number(b.kg))) || active.some(a=>!filled.some(b=>b.form_satir_uid===a.form_satir_uid))) throw new Error('BigBag stok ve form KG bilgileri eşleşmiyor. İptal satırlarını çıkarın, eksik kayıtları tamamlayın.')
+      }
       const r = await api(s.id ? 'yeniden_gonder' : 'onaya_gonder', s.id ? {id:s.id,surum:s.version} : {form:s.form,gun:s.gun,vardiya:s.vardiya,surum:s.version})
       if (!r.basarili || !r.onay_id) throw new Error('Onaya gönderim doğrulanamadı.')
       if (!valid()) return
-      edit.current = null; setSession(null); setBlocked(false)
+      edit.current = null; setSession(null); updateBags(null); setBlocked(false)
       setMessage('Form onaya gönderildi. Henüz nihai kayıt oluşmadı.')
       try { await refresh(valid) } catch (e) { setMessage('Form gönderildi. Liste yenileme hatası: '+e.message) }
     })
@@ -265,7 +385,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     if (discard && !window.confirm('Kaydedilmemiş düzenlemeler kaybolabilir. Taslak kapatılsın mı?')) return
     await run(async valid => {
       if (!discard) await saveInternal(s,true)
-      if (valid()) { edit.current = null; setSession(null); setBlocked(false); setMessage('Taslak kapatıldı.') }
+      if (valid()) { edit.current = null; setSession(null); updateBags(null); setBlocked(false); setMessage('Taslak kapatıldı.') }
     })
   }
   async function show(id) {
@@ -284,7 +404,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
       try { await refresh(valid); if (karar === 'ONAYLA') await onApproved?.() } catch(e) { setMessage('Karar kaydedildi. Yenileme hatası: '+e.message) }
     })
   }
-  return { profile, orders, orderId, setOrderId, identity:session ? forms[session.tab] : null, rows, detail, reason, setReason, message, busy, session, blocked, dirty, open, save, submit, close, show, decide, refresh:()=>run(refresh), dismiss:()=>setDetail(null), activeTab, isForm:!!tabs[activeTab] }
+  return { bags, stockRow, refreshBags, refreshMachineTime, profile, orders, orderId, setOrderId, identity:session ? forms[session.tab] : null, rows, detail, reason, setReason, message, busy, session, blocked, dirty, open, save, submit, close, show, decide, refresh:()=>run(refresh), dismiss:()=>setDetail(null), activeTab, isForm:!!tabs[activeTab] }
 }
 
 function OnayFormDetay({ detail }) {
@@ -538,18 +658,22 @@ function OnayFormDetay({ detail }) {
   </div>
 }
 
-export default function UretimOnayPanel({ flow, testMode = true }) {
+export default function UretimOnayPanel({ flow, testMode = true, view = 'all' }) {
+  const [filter,setFilter] = useState('pending')
+  const history = view !== 'form'
+  const controls = view !== 'history'
   const p = flow.profile
   const superseded = row => row.durum === 'DUZELTME_BEKLIYOR' && flow.rows.some(other => String(other.onceki_onay_id) === String(row.id))
   const rowLabel = row => superseded(row) ? 'Yeniden gönderildi — Geçmiş kayıt' : (label[row.durum] || row.durum)
   const openRow = row => row.durum === 'DUZELTME_BEKLIYOR' && !superseded(row)
+  const visibleRows = flow.rows.filter(r => filter==='all' || (filter==='pending' && r.durum==='ONAY_BEKLIYOR') || (filter==='approved' && r.durum==='ONAYLANDI') || (filter==='returned' && r.durum==='DUZELTME_BEKLIYOR'))
   return <section className="no-print" style={{border:'1px solid #94a3b8',padding:12,borderRadius:12,display:'grid',gap:10}}>
-    <strong>Üretim onay sistemi{testMode ? ' — TEST ORTAMI' : ''}</strong>
+    <strong>{view==='form'?'Vardiya formu':p?.amir?'Personel onayları':'Üretim onay sistemi'}{testMode ? ' — TEST ORTAMI' : ''}</strong>
     <div>{p ? `${p.rol} • ${p.vardiya?.muaf ? 'Vardiya muafiyeti' : p.vardiya?.aktif ? 'Aktif çalışma' : p.vardiya?.taslak_ek_sure ? 'Taslak ek süresi' : 'Aktif çalışma yok'}` : 'Yetki ve vardiya bilgisi bekleniyor.'}</div>
     <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
       <button type="button" style={button} disabled={flow.busy} onClick={flow.refresh}>Yenile</button>
-      {p?.rol === 'uretim_operatoru' && !flow.session && flow.orders.length > 1 && <label>İş emri <select value={flow.orderId} onChange={e=>flow.setOrderId(e.target.value)} disabled={flow.busy}><option value="">Seçiniz</option>{flow.orders.map(e=><option key={e.id} value={String(e.id)}>{e.is_emri_no} · {emirHatti(e,'uretim')}</option>)}</select></label>}
-      {p?.rol === 'uretim_operatoru' && flow.isForm && !flow.session && <button type="button" style={button} disabled={flow.busy} onClick={()=>flow.open(flow.activeTab)}>Vardiya formunu aç</button>}
+      {controls && p?.rol === 'uretim_operatoru' && !flow.session && flow.orders.length > 1 && <label>İş emri <select value={flow.orderId} onChange={e=>flow.setOrderId(e.target.value)} disabled={flow.busy}><option value="">Seçiniz</option>{flow.orders.map(e=><option key={e.id} value={String(e.id)}>{e.is_emri_no} · {emirHatti(e,'uretim')}</option>)}</select></label>}
+      {controls && p?.rol === 'uretim_operatoru' && flow.isForm && !flow.session && <button type="button" style={button} disabled={flow.busy} onClick={()=>flow.open(flow.activeTab)}>Vardiya formunu aç</button>}
       {flow.session && <><button type="button" style={button} disabled={flow.busy || flow.blocked} onClick={()=>flow.save(true)}>Taslağı kaydet</button><button type="button" style={button} disabled={flow.busy || flow.blocked} onClick={()=>flow.close()}>Kaydet ve kapat</button><button type="button" style={button} disabled={flow.busy} onClick={()=>flow.close(true)}>Kaydetmeden kapat</button></>}
     </div>
     {flow.session && <div>{names[flow.session.form]} • {flow.session.gun} • {flow.session.kod === 'M' ? 'Normal' : flow.session.vardiya === 2 ? 'Gece' : 'Gündüz'} • {flow.busy?'İşleniyor…':flow.blocked?'Taslak hatası':flow.dirty?'Kaydedilmemiş değişiklik':'Taslak hazır'}</div>}
@@ -587,17 +711,19 @@ export default function UretimOnayPanel({ flow, testMode = true }) {
         </div>
       )
     })()}
-    {p && <details open><summary>{p.amir?'Personel onayları':'Gönderdiğim formlar'} ({flow.rows.length})</summary>
+    {history && p && <div>
+      <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:10}}>{[['pending','Bekleyenler'],['approved','Onaylananlar'],['returned','Düzeltmeler'],['all','Tümü']].map(([k,t])=><button key={k} type="button" aria-pressed={filter===k} onClick={()=>setFilter(k)} style={{...button,background:filter===k?'#166534':'#fff',color:filter===k?'white':'#14532d'}}>{t}</button>)}</div>
+      <strong>{visibleRows.length} kayıt</strong>
       <div style={{display:'grid',gap:6,maxHeight:360,overflowY:'auto',marginTop:8}}>
-        {flow.rows.map(r=><div key={r.id} style={{border:'1px solid #e2e8f0',padding:8,borderRadius:8}}>
+        {visibleRows.map(r=><div key={r.id} style={{border:'1px solid #e2e8f0',padding:8,borderRadius:8}}>
           <strong>{names[r.form_kodu] || r.form_kodu} · {rowLabel(r)}</strong><div>{r.personel} · {r.uretim_gunu} · Vardiya {r.vardiya} · Sürüm {r.taslak_surumu}</div>
           {r.amir_aciklamasi && <div>{r.amir_aciklamasi}</div>}
           <button type="button" style={button} disabled={flow.busy} onClick={()=>flow.show(r.id)}>Detay</button>{!p.amir && openRow(r) && <button type="button" style={button} disabled={flow.busy || !!flow.session} onClick={()=>flow.open(formTab(r.form_kodu),r)}>Düzelt</button>}
         </div>)}
-        {!flow.rows.length && <span>Kayıt bulunamadı.</span>}
+        {!visibleRows.length && <span>Bu filtrede kayıt bulunamadı.</span>}
       </div>
-    </details>}
-    {flow.detail && <div style={{border:'1px solid #94a3b8',padding:10,borderRadius:8}}>
+    </div>}
+    {history && flow.detail && <div style={{border:'1px solid #94a3b8',padding:10,borderRadius:8}}>
       <strong>{names[flow.detail.form_kodu]} · {rowLabel(flow.detail)}</strong>
       <OnayFormDetay detail={flow.detail}/>
       {p?.amir && flow.detail.durum === 'ONAY_BEKLIYOR' && <><textarea aria-label="Amir açıklaması" placeholder="Amir açıklaması" maxLength={2000} value={flow.reason} onChange={e=>flow.setReason(e.target.value)} style={{width:'100%',boxSizing:'border-box'}}/><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button type="button" style={button} disabled={flow.busy || !(p.vardiya?.muaf || p.vardiya?.aktif)} onClick={()=>flow.decide('ONAYLA')}>Onayla</button><button type="button" style={button} disabled={flow.busy || !(p.vardiya?.muaf || p.vardiya?.aktif)} onClick={()=>flow.decide('DUZELTME_ISTE')}>Düzeltme iste</button></div></>}

@@ -1,0 +1,9 @@
+# Local historical packages and backup files are not application source
+/CSR-*/
+CSR_*.sql
+*.bak
+*.zip
+.csr-backup/
+supabase/
+.env*
+!.env.example

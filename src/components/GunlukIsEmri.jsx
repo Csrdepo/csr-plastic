@@ -24,7 +24,7 @@ export function useGunlukIsEmri(bolum, enabled, uid) {
     setData(bos); setHata(''); setYuk(!!enabled)
     if (!enabled) return
     yenile()
-    const t = setInterval(yenile, 30000)
+    const t = setInterval(()=>{if(!document.hidden) yenile()}, 30000)
     const focus = () => yenile()
     window.addEventListener('focus', focus)
     return () => { ++epoch.current; clearInterval(t); window.removeEventListener('focus', focus) }

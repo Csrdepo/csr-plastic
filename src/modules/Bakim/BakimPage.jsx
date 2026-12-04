@@ -1,3 +1,4 @@
+import { bakimGorsel } from './bakimGorsel.js'
 import useFormTaslak from '../../components/useFormTaslak'
 import FormTaslakDurum from '../../components/FormTaslakDurum'
 import { useEffect, useMemo, useState } from 'react'
@@ -79,10 +80,10 @@ const inputStil = {
 
 const sectionTitleStil = { margin: 0, fontSize: 22, fontWeight: 800, color: '#14532d' }
 
-export default function BakimPage({ kullanici, geri, oturum, arsiveGit }) {
+export default function BakimPage({ kullanici, geri, oturum, arsiveGit, yetkiOzeti, rol }) {
   const email = (oturum?.user?.email || '').toLowerCase().trim()
-  const bakimYetkili = bakimEkipUyesi(oturum?.user)
-  const admin = email === 'mustafa@csrplastic.com'
+  const bakimYetkili = bakimEkipUyesi(oturum?.user, yetkiOzeti, rol)
+  const admin = rol === 'sistem_sahibi' && ['Evet','Tüm yetkiler'].includes(yetkiOzeti?.['Rol yönetimi'])
   const raporYetkili = [BAKIM_ADMIN_UID, BAKIM_FURKAN_UID].includes(oturum?.user?.id)
   const rutinYazabilir = bakimGunlukYazabilir(oturum?.user)
   const rutinYonetebilir = bakimGunlukYonetebilir(oturum?.user)
@@ -144,8 +145,10 @@ export default function BakimPage({ kullanici, geri, oturum, arsiveGit }) {
     let gorselUrl = null
 
     if (dosya) {
-      const dosyaYolu = `${Date.now()}-${Math.random().toString(36).slice(2)}-${dosya.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
-      const yukleme = await supabase.storage.from(BAKIM_ARIZA_BUCKET).upload(dosyaYolu, dosya, { upsert: false })
+      if (! ["image/jpeg","image/png","image/webp"].includes(dosya.type) || dosya.size > 10*1024*1024 || dosya.size === 0) { setMesaj("JPEG, PNG veya WebP (en fazla 10 MB) seçin."); return }
+      let hazir; try { hazir = await bakimGorsel(dosya) } catch (e) { setMesaj(e.message || "Fotoğraf hazırlanamadı."); return }
+      const dosyaYolu = `${Date.now()}-${Math.random().toString(36).slice(2)}-${hazir.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
+      const yukleme = await supabase.storage.from(BAKIM_ARIZA_BUCKET).upload(dosyaYolu, hazir, { upsert: false })
       if (yukleme.error) {
         setMesaj('Görsel yüklenemedi: ' + yukleme.error.message)
         return
@@ -255,7 +258,7 @@ export default function BakimPage({ kullanici, geri, oturum, arsiveGit }) {
     try {
       let yol = null
       if (kapanis.foto) {
-        const f = kapanis.foto
+        const f = await bakimGorsel(kapanis.foto)
         if (!['image/jpeg','image/png','image/webp'].includes(f.type) || f.size > 10*1024*1024) throw new Error('JPEG, PNG veya WebP (en fazla 10 MB) seçin.')
         yol = `kapanis-${ariza.id}-${crypto.randomUUID()}-${f.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
         const {error} = await supabase.storage.from(BAKIM_ARIZA_BUCKET).upload(yol, f, {upsert:false})
