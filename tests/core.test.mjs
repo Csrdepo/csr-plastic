@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import {kgTopla,dolumToplam,BOTH,BIG,SILO,dolumToggle} from '../src/modules/Uretim/dolum.js';
-import {granulSaat,saatNormal,makinaSureleri} from '../src/modules/Uretim/uretimSure.mjs';
+import {granulSaat,saatNormal} from '../src/modules/Uretim/uretimSure.mjs';
 import {bosSevkiyatFormuOlustur} from '../src/modules/Depo/sevkiyatUtils.js';
 import {dakikaMetni} from '../src/modules/Bakim/bakimRaporHesap.js';
 test('ondalık kg kesin toplam',()=>assert.equal(kgTopla(['0,1','0.2']),'0.3'));
