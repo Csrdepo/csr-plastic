@@ -1,6 +1,6 @@
-import { normalizeAraMamul, araMamulHata } from '../../components/AraUrunGiris.jsx'
+import { normalizeAraMamul, araMamulHata } from '../../components/araUrunKurallari.js'
 import { makinaSureleri, granulSaat, saatNormal } from './uretimSure.mjs'
-import { BIG, SILO, BOTH, dolumTipi, bigVar, siloVar, siloDegeri, dolumToplam, kgDolu } from './dolum.js'
+import { BIG, dolumTipi, bigVar, siloVar, siloDegeri, dolumToplam, kgDolu } from './dolum.js'
 import { useEffect, useRef, useState } from 'react'
 import { supabase, CSR_URETIM_PILOT, CSR_URETIM_ONAY } from '../../supabaseClient'
 

@@ -1,9 +1,10 @@
 import AraSiloDepo from '../../components/AraSiloDepo.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
-import OzelGrafikTooltip from '../../components/OzelGrafikTooltip.jsx'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, Legend } from 'recharts'
 import { QRCodeSVG } from 'qrcode.react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { gorunurYenileme } from '../../components/gorunurYenileme.js'
+const UrunGrafigi = lazy(() => import('./DepoGrafikleri.jsx').then(m=>({default:m.UrunGrafigi})))
+const DurumGrafigi = lazy(() => import('./DepoGrafikleri.jsx').then(m=>({default:m.DurumGrafigi})))
 import BigBagYonetim from '../../components/BigBagYonetim.jsx'
 import { B5_AKTIF, b5Rpc } from '../../components/bigbagB5.js'
 
@@ -29,7 +30,6 @@ export default function DepoPage({ context, onStockRefresh }) {
     arama,
     backFlushFiltre,
     bigbagBolgesi,
-    bigbagNo,
     bosSevkiyatFormuOlustur,
     bugunTarih,
     buyukGorsel,
@@ -105,7 +105,6 @@ export default function DepoPage({ context, onStockRefresh }) {
     setArama,
     setBackFlushFiltre,
     setBigbagBolgesi,
-    setBigbagNo,
     setBuyukGorsel,
     setDetayKayit,
     setDurum,
@@ -157,7 +156,6 @@ export default function DepoPage({ context, onStockRefresh }) {
     sevkiyatSatirGuncelle,
     sevkiyatSecimDegistir,
     sevkiyatYetkisiVar,
-    siradakiCsrKimlik,
     sonSayimBildirimi,
     tekliCsrIleFormaSatirEkle,
     toplamAgromelKg,
@@ -176,7 +174,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
   const [depoB5Yetki,setDepoB5Yetki]=useState(null)
   const [depoB5Hata,setDepoB5Hata]=useState('')
-  useEffect(()=>{if(!B5_AKTIF)return;let alive=true;const load=()=>b5Rpc('csr_b5_yetki').then(p=>{if(alive){setDepoB5Yetki(p);setDepoB5Hata('')}}).catch(e=>{if(alive)setDepoB5Hata(e.message)});load();const t=setInterval(load,30000);return()=>{alive=false;clearInterval(t)}},[])
+  useEffect(()=>{if(!B5_AKTIF)return;let alive=true;const load=()=>b5Rpc('csr_b5_yetki').then(p=>{if(alive){setDepoB5Yetki(p);setDepoB5Hata('')}}).catch(e=>{if(alive)setDepoB5Hata(e.message)});const stop=gorunurYenileme(load,30000);return()=>{alive=false;stop()}},[])
   const siloYetki=Boolean(depoIzin.liste&&depoB5Yetki?.aktif&&(depoB5Yetki.rapor||depoB5Yetki.teslim))
   const teslimYetki=Boolean(depoB5Yetki?.aktif&&depoB5Yetki.teslim)
   const raporYetki=Boolean(depoB5Yetki?.aktif&&depoB5Yetki.rapor)
@@ -1032,19 +1030,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                   </span>
                 </div>
                 {urunGrafikVerisi.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="86%">
-                    <BarChart data={urunGrafikVerisi} margin={{ top: 8, right: 12, left: -10, bottom: 4 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#dcfce7" vertical={false} />
-                      <XAxis dataKey="urun" tick={{ fill: '#14532d', fontSize: 11, fontWeight: 600 }} axisLine={{ stroke: '#86efac' }} tickLine={false} />
-                      <YAxis tick={{ fill: '#15803d', fontSize: 11 }} axisLine={false} tickLine={false} />
-                      <Tooltip content={<OzelGrafikTooltip />} cursor={{ fill: 'rgba(22, 163, 74, 0.08)' }} />
-                      <Bar dataKey="toplamKg" name="Toplam Kg" radius={[8, 8, 0, 0]} maxBarSize={54}>
-                        {urunGrafikVerisi.map((entry, idx) => (
-                          <Cell key={`bar-cell-${idx}`} fill={entry.renk} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <Suspense fallback={<p role="status">Grafik yükleniyor…</p>}><UrunGrafigi urunGrafikVerisi={urunGrafikVerisi}/></Suspense>
                 ) : (
                   <p style={{ color: '#15803d', textAlign: 'center', marginTop: '80px', fontSize: '13px' }}>
                     Seçili tarih veya filtre aralığında r-LDPE kayıt bulunamadı.
@@ -1069,26 +1055,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                   </span>
                 </div>
                 {durumPastaVerisi.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="88%">
-                    <PieChart>
-                      <Pie
-                        data={durumPastaVerisi}
-                        dataKey="value"
-                        nameKey="name"
-                        cx="50%"
-                        cy="48%"
-                        innerRadius={52}
-                        outerRadius={80}
-                        paddingAngle={4}
-                      >
-                        {durumPastaVerisi.map((entry, idx) => (
-                          <Cell key={`cell-${idx}`} fill={entry.color} stroke="none" />
-                        ))}
-                      </Pie>
-                      <Tooltip content={<OzelGrafikTooltip />} />
-                      <Legend wrapperStyle={{ fontSize: '11px', fontWeight: 600 }} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                  <Suspense fallback={<p role="status">Grafik yükleniyor…</p>}><DurumGrafigi durumPastaVerisi={durumPastaVerisi}/></Suspense>
                 ) : (
                   <p style={{ color: '#15803d', textAlign: 'center', marginTop: '80px', fontSize: '13px' }}>
                     Seçili filtreye göre grafik verisi bulunamadı.

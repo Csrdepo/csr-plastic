@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabaseClient'
+import { gorunurYenileme } from './gorunurYenileme.js'
 
 const bos = { gun: '', vardiya: null, emirler: [], personeller: [], atamalar: [], rol: '' }
 export async function gunlukIsEmriOku(bolum) {
@@ -23,11 +24,8 @@ export function useGunlukIsEmri(bolum, enabled, uid) {
   useEffect(() => {
     setData(bos); setHata(''); setYuk(!!enabled)
     if (!enabled) return
-    yenile()
-    const t = setInterval(()=>{if(!document.hidden) yenile()}, 30000)
-    const focus = () => yenile()
-    window.addEventListener('focus', focus)
-    return () => { ++epoch.current; clearInterval(t); window.removeEventListener('focus', focus) }
+    const stop = gorunurYenileme(yenile, 30000)
+    return () => { ++epoch.current; stop() }
   }, [bolum, enabled, uid])
   return { ...data, hata, yuk, yenile }
 }

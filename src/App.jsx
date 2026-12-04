@@ -1,11 +1,12 @@
 import { DEPO_URUN_KODLARI } from './components/urunKodlari.js'
 import { bakimEkipUyesi } from './modules/Bakim/bakimYetki.js'
 import './csr-responsive.css'
-import { MenuKart, MENU_KARTLARI } from './components/MenuKart.jsx'
+import { MenuKart } from './components/MenuKart.jsx'
+import { MENU_KARTLARI } from './components/menuKartlari.js'
 import { telefonBildiriminiKapat } from './components/TelefonBildirimleri.jsx'
 import ArizaBildirimleri, { useArizaBildirimleri, BildirimZili } from './components/ArizaBildirimleri.jsx'
 import { bosSevkiyatFormuOlustur } from './modules/Depo/sevkiyatUtils.js'
-import { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react'
+import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react'
 import { supabase, createPasswordChangeClient } from './supabaseClient'
 import { B5_AKTIF, b5Rpc } from './components/bigbagB5.js'
 import useYetkiler from './modules/Yetki/useYetkiler.js'
@@ -25,11 +26,9 @@ const VardiyaPage = lazy(() => import('./modules/Vardiya/VardiyaPage.jsx'))
 const YetkiPage = lazy(() => import('./modules/Yetki/YetkiPage.jsx'))
 import { bigbagKaydiEkle, bigbagKaydiGuncelle, bigbagKaydiSil, bigbagKayitlariniGetir, bigbagDetayiniGuncelle, sevkiyatListeleriniGetir as sevkiyatListeleriniGetirServis, sevkiyatListesiEkle as sevkiyatListesiEkleServis, sevkiyatFormuKaydet as sevkiyatFormuKaydetServis, gunlukIsEmirleriniGetir as gunlukIsEmirleriniGetirServis, gunlukIsEmriEkle as gunlukIsEmriEkleServis, gunlukIsEmriSil as gunlukIsEmriSilServis, gunlukIsEmirleriniTemizle as gunlukIsEmirleriniTemizleServis } from './modules/Depo/depoService.js'
 import { gorselSikistir } from './modules/Depo/gorselUtils.js'
-import { rLdpeKodNormalizeEt, rLdpeKayitMi, sayisalDegerCikar, gecmisDizisiAl, kullaniciEtiketiOlustur, yeniGecmisKaydiOlustur, yerelTarihStr, urunRengiGetir } from './modules/Depo/depoUtils.js'
+import { rLdpeKodNormalizeEt, rLdpeKayitMi, sayisalDegerCikar, gecmisDizisiAl, yeniGecmisKaydiOlustur, yerelTarihStr, urunRengiGetir } from './modules/Depo/depoUtils.js'
 
-const LAB_EMAIL = 'lab@csrplastic.com'
 
-const KAYITLI_SEVKIYAT_LS_KEY = 'csr_kayitli_sevkiyat_listeleri_v1'
 
 const URUN_KODLARI = DEPO_URUN_KODLARI
 
