@@ -1,4 +1,4 @@
-import { DEPO_URUN_KODLARI } from './components/urunKodlari.js'
+import { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, MUSTERI_LISTESI, DURUM_RENKLERI } from './components/depoSabitleri.js'
 import { bakimEkipUyesi } from './modules/Bakim/bakimYetki.js'
 import './csr-responsive.css'
 import { MenuKart } from './components/MenuKart.jsx'
@@ -31,57 +31,9 @@ import { rLdpeKodNormalizeEt, rLdpeKayitMi, sayisalDegerCikar, gecmisDizisiAl, y
 
 
 
-const URUN_KODLARI = DEPO_URUN_KODLARI
-
-const HAT_SECENEKLERI = [
-  '1.YIKAMA 1.EXTRUDER',
-  '1.YIKAMA 2.EXTRUDER',
-  '2.YIKAMA 1.EXTRUDER',
-  '2.YIKAMA 2.EXTRUDER'
-]
-
-const HAMMADDE_KAYNAKLARI = [
-  'HOMOJENİZASYON SİLOSU',
-  'DOLUM İSTASYONU'
-]
-
-const MUSTERI_LISTESI = [
-  'KOROPLAST',
-  'KOROZO',
-  'SİNTAR',
-  'MİMTEK',
-  'AKIN YILDIZ',
-  'ENİS TİCARET',
-  'ANIL PLASTİK',
-  'SİSAN',
-  'SEDAT TAHİR',
-  'MERAXİS',
-  'METROPLAST',
-  'RİVİLİUS',
-  'PYRSİAN',
-  'ALBİPLAST',
-  'REVAGO',
-  'DEPAUW',
-  'RODEPA',
-  'MEC CHEMİCAL'
-]
-
-const DURUM_RENKLERI = {
-  'DEPO SEVK': '#16a34a',
-  SATILDI: '#dc2626',
-  'AGROMELDEN BESLEME': '#d97706'
-}
-
-
-
-
-
-
-
-// Bakım ekibi ve yönetici e-postaları SQL dosyasında da aynı listeye eklenmelidir.
 export default function App() {
-  const bugunTarih = yerelTarihStr(new Date())
-  const [bigbagSaat, setBigbagSaat] = useState(Date.now())
+  const [bigbagSaat, setBigbagSaat] = useState(() => Date.now())
+  const bugunTarih = yerelTarihStr(new Date(bigbagSaat))
   useEffect(() => {
     const timer = setInterval(() => setBigbagSaat(Date.now()), 15000)
     return () => clearInterval(timer)
@@ -122,8 +74,8 @@ export default function App() {
     return ()=>{aktif=false}
   },[oturum?.user?.id])
   const vardiyaAcik = Boolean(oturum?.user?.id && vardiyaMenu?.uid===oturum.user.id && vardiyaMenu.acik)
-  const bolumAcik = (b) => b !== 'aritma' && Boolean(yetkilerHazir && (b === 'vardiya' ? vardiyaAcik : b === 'hammadde' ? hammaddeYetki?.menu : b === 'forklift' ? forkliftYetki?.menu : bolumler.includes(b)))
-  const kartGorunur = (b) => b !== 'aritma' && (!oturum || bolumAcik(b))
+  const bolumAcik = (b) => Boolean(yetkilerHazir && (b === 'aritma' ? Boolean(oturum?.user?.id && (rol === 'sistem_sahibi' && yetkiler.includes('rol_yonet') || bolumler.includes('aritma') && ['aritma_operatoru','aritma_sefi'].includes(rol))) : b === 'vardiya' ? vardiyaAcik : b === 'hammadde' ? hammaddeYetki?.menu : b === 'forklift' ? forkliftYetki?.menu : bolumler.includes(b)))
+  const kartGorunur = (b) => b === 'aritma' ? bolumAcik(b) : (!oturum || bolumAcik(b))
   const [oturumKontrolEdildi, setOturumKontrolEdildi] = useState(false)
   const [girisModalAcik, setGirisModalAcik] = useState(false)
   const [girisEmail, setGirisEmail] = useState('')
@@ -206,7 +158,6 @@ export default function App() {
   const [sayimDurumu, setSayimDurumu] = useState('Sayılmadı')
   const [bigbagBolgesi, setBigbagBolgesi] = useState('')
   const [isEmri, setIsEmri] = useState('')
-  const [isEmriSecimleri, setIsEmriSecimleri] = useState([])
   const [manuelIsEmriMesaj, setManuelIsEmriMesaj] = useState('')
   const [gunlukIsEmirleri, setGunlukIsEmirleri] = useState([])
   const [gunlukIsEmriYukleniyor, setGunlukIsEmriYukleniyor] = useState(false)
@@ -465,7 +416,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     if (!window.confirm(`${bugunTarih} tarihli ortak iş emri listesi temizlensin mi? Bu işlem bugünün listesinde bulunan iş emirlerini kaldırır.`)) return
     const { error } = await gunlukIsEmirleriniTemizleServis(bigbagUretimGunu)
     if (error) { alert('Günlük liste temizlenemedi: ' + error.message); return }
-    setIsEmriSecimleri([])
+
     await gunlukIsEmirleriniGetir()
     setManuelIsEmriMesaj('Günlük iş emri listesi temizlendi. Yeni iş emirleri ekleyebilirsiniz.')
   }
@@ -900,7 +851,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setMusteri(bulunan.musteri || '')
       setBigbagBolgesi(bulunan.bigbag_bolgesi || '')
       setIsEmri(bulunan.is_emri || '')
-      setIsEmriSecimleri(String(bulunan.is_emri || '').split(/[;\n,]/).map(x => x.trim()).filter(Boolean))
+
       setKaynak(HAMMADDE_KAYNAKLARI.includes(bulunan.kaynak) ? bulunan.kaynak : 'HOMOJENİZASYON SİLOSU')
       if (bulunan.uretim_tarihi) {
         setUretimTarihi(yerelTarihStr(bulunan.uretim_tarihi))
@@ -999,7 +950,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           setKayitlar(merged)
           setSeciliSevkiyatIdler(old=>old.filter(id=>ready.has(id)))
           return true
-        } catch(e) {
+        } catch {
           setKayitlar(data);setSeciliSevkiyatIdler([]);return false
         }
       }
@@ -1019,15 +970,19 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   async function yeniGorselSecildi(e) {
     const dosya = e.target.files?.[0]
     if (!dosya) return
-    const sikistirilmis = await gorselSikistir(dosya)
-    setNumuneGorsel(sikistirilmis)
+    try {
+      const sikistirilmis = await gorselSikistir(dosya)
+      setNumuneGorsel(sikistirilmis)
+    } catch (error) { alert(error.message) }
   }
 
   async function detayGorselSecildi(e) {
     const dosya = e.target.files?.[0]
     if (!dosya) return
-    const sikistirilmis = await gorselSikistir(dosya)
-    setDetayKayit({ ...detayKayit, numune_gorsel: sikistirilmis })
+    try {
+      const sikistirilmis = await gorselSikistir(dosya)
+      setDetayKayit(prev => prev && prev.id === detayKayit?.id ? { ...prev, numune_gorsel: sikistirilmis } : prev)
+    } catch (error) { alert(error.message) }
   }
 
   async function yeniKayitEkle(e) {
@@ -1093,7 +1048,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setBigbagNo('')
       setMiktar('')
       setIsEmri('')
-      setIsEmriSecimleri([])
+
       setNumuneGorsel('')
       setReferansSeri('')
       if (labYetkisiVar) {
@@ -1367,13 +1322,13 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   }
 
   const dunTarih = (() => {
-    const d = new Date()
+    const d = new Date(bigbagSaat)
     d.setDate(d.getDate() - 1)
     return yerelTarihStr(d)
   })()
 
   const yediGunOnceTarih = (() => {
-    const d = new Date()
+    const d = new Date(bigbagSaat)
     d.setDate(d.getDate() - 6)
     return yerelTarihStr(d)
   })()
@@ -1713,8 +1668,6 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     )
   }
 
-  const istekEkraniAcik = anaBolum === 'istek'
-  const yonetimEkraniAcik = anaBolum === 'yetki' && yetkiler.includes('rol_yonet')
   const seciliArsiv = arsivHedef && arsivSecenekleri.find(([b,h])=>b===anaBolum && h===arsivHedef)
   if (oturum?.user?.id && bildirimSayfasi === oturum.user.id) {
     return <ArizaBildirimleri key={oturum.user.id} uid={oturum.user.id} bildirimler={bildirimler} geri={bildirimMerkeziKapat} bakimAc={bolumAcik('bakim') ? () => { bildirimMerkeziKapat(); bolumSec('bakim') } : null}/>
@@ -2466,7 +2419,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
         ) : anaBolum === 'bakim' ? (
           <BakimPage rol={rol} yetkiOzeti={yetkiOzeti} arsiveGit={arsiveGit} kullanici={aktifKullaniciAdi} oturum={oturum} geri={() => setAnaBolum(null)} />
         ) : anaBolum === 'aritma' ? (
-          <AritmaPage geri={() => setAnaBolum(null)} />
+          <AritmaPage key={oturum.user.id} operator={aktifKullaniciAdi} geri={() => setAnaBolum(null)} />
         ) : anaBolum === 'forklift' ? (
           <ForkliftPage key={oturum.user.id} yetki={forkliftYetki} />
         ) : anaBolum === 'hammadde' ? (

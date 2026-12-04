@@ -1,0 +1,12 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { uretimRaporHesap } from '../src/modules/Uretim/uretimRaporHesap.js'
+import { gorselDosyaDogrula, gorselBoyutu } from '../src/modules/Depo/gorselUtils.js'
+const args = {uretimGecmisi:[],makinaGecmisi:[],raporBaslangic:'2026-12-01',raporBitis:'2026-12-04',raporVardiya:'TUMU',raporHat:'TUMU'}
+test('boş üretim raporu',()=>{const r=uretimRaporHesap(args);assert.equal(r.raporToplamUretimKg,0);assert.deepEqual(r.urunBazliRapor,[])})
+test('rapor tarih ve vardiya filtreleri',()=>{const a={tarih:'2026-12-04',vardiya:'GECE',uretilen_kg:'12,5',hat_tipi:'1.EXTRUDER'};const r=uretimRaporHesap({...args,raporVardiya:'GECE',raporHat:'1.EXTRUDER',uretimGecmisi:[a,{...a,tarih:'2026-12-05'},{...a,vardiya:'SABAH'},{...a,hat_tipi:'2.EXTRUDER'}]});assert.equal(r.raporToplamUretimKg,12.5);assert.equal(r.raporUretimKayitlari.length,1)})
+test('rapor takoz ve ara mamul toplamı',()=>{const r=uretimRaporHesap({...args,uretimGecmisi:[{tarih:'2026-12-04',mesh_filtre_takoz_kg:2,lazer_filtre_takoz_kg:3,havuz_alti_kg:4,ara_mamul:{gaz:5,renk:'1,5'}}]});assert.equal(r.raporToplamFireVeTakozKg,9);assert.equal(r.raporAraMamulToplamKg,6.5)})
+test('rapor özel ürün anahtarı güvenli',()=>{const r=uretimRaporHesap({...args,uretimGecmisi:[{tarih:'2026-12-04',uretilen_urun:'__proto__',uretilen_kg:7}]});assert.deepEqual(r.urunBazliRapor,[{urun:'__proto__',kg:7,formSayisi:1}])})
+test('makina raporu çalışma ve duruş',()=>{const r=uretimRaporHesap({...args,makinaGecmisi:[{tarih:'2026-12-04',yikama_satirlari:[{calisma_suresi:'2 saat',durma_suresi:'15 dk'}],granul_satirlari:[{calisma_suresi:'1 saat',durma_suresi:'5 dk'}]}]});assert.equal(r.toplamDurusDk,20);assert.equal(r.toplamMakinaCalismaDk,180);assert.equal(r.durusSebepListesi.length,2)})
+test('fotoğraf tür ve boyut doğrulaması',()=>{for(const type of ['image/jpeg','image/png','image/webp'])assert.doesNotThrow(()=>gorselDosyaDogrula({type,size:100}));for(const f of [null,{type:'image/svg+xml',size:100},{type:'image/jpeg',size:0},{type:'image/jpeg',size:10485761}])assert.throws(()=>gorselDosyaDogrula(f))})
+test('yatay ve dikey fotoğraf sınırı',()=>{assert.deepEqual(gorselBoyutu(1800,900),{genislik:900,yukseklik:450});assert.deepEqual(gorselBoyutu(900,1800),{genislik:450,yukseklik:900});assert.deepEqual(gorselBoyutu(100,200),{genislik:100,yukseklik:200});assert.throws(()=>gorselBoyutu(10000,10000));assert.throws(()=>gorselBoyutu(0,2))})

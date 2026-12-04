@@ -1,9 +1,45 @@
-export default function AritmaPage({ geri }) {
-  return (
-    <main style={{ maxWidth: 900, margin: '20px auto', padding: 16, fontFamily: 'system-ui', color: '#1f2937' }}>
-      <button onClick={geri} style={{ padding: '10px 14px', border: 0, borderRadius: 10, cursor: 'pointer', marginBottom: 16 }}>← Bölüm seçimine dön</button>
-      <h2>Arıtma</h2>
-      <p>Bu bölümün kayıt ve veri akışı mevcut kaynak kodda henüz tamamlanmamış. Mevcut veritabanı şeması doğrulanmadan yeni kayıt işlemi eklenmedi.</p>
-    </main>
-  )
+import {useEffect,useRef,useState} from 'react'
+import {supabase} from '../../supabaseClient.js'
+import {formlar} from './aritmaFormlari.js'
+import AritmaForm from './AritmaForm.jsx'
+import './aritma.css'
+import {yazdir} from './aritmaYazdir.js'
+const vardiyalar={'1':'08:00–20:00','2':'20:00–08:00',M:'08:00–18:00'}
+const bugun=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+async function rpc(ad,p={}){const {data,error}=await supabase.rpc(ad,p);if(error)throw new Error(error.message);return data}
+function useExit(kilit){useEffect(()=>{const kontrol=e=>{e.detail.push(()=>!kilit.current)};const unload=e=>{if(kilit.current){e.preventDefault();e.returnValue=''}};window.addEventListener('csr:before-module-exit',kontrol);window.addEventListener('beforeunload',unload);return()=>{window.removeEventListener('csr:before-module-exit',kontrol);window.removeEventListener('beforeunload',unload)}},[kilit])}
+function Operator({plan,operator,geri}){
+ const d=plan.aktif_donem?.kaynak==='PLAN'?plan.aktif_donem:plan.taslak_ek_sure?.kaynak==='PLAN'?plan.taslak_ek_sure:null
+ const [tab,T]=useState('saatlik'),[kayit,K]=useState(null),[veri,V]=useState({}),[mesaj,M]=useState(''),[busy,B]=useState(false),[dirty,D]=useState(false),[clock,C]=useState(Date.now())
+ const lock=useRef(false),exit=useRef(false),alive=useRef(true),generation=useRef(0)
+ exit.current=dirty||busy;useExit(exit)
+ useEffect(()=>{alive.current=true;const id=setInterval(()=>C(Date.now()),15000);return()=>{alive.current=false;clearInterval(id)}},[])
+ const gun=d?.gun,kod=d?.kod
+ const args={p_form:tab,p_gun:gun,p_vardiya:kod}
+ useEffect(()=>{const g=++generation.current;K(null);V({});D(false);M('');if(!gun||!vardiyalar[kod])return;B(true);rpc('csr_aritma_taslak',{p_form:tab,p_gun:gun,p_vardiya:kod,p_islem:'oku'}).then(x=>{if(g===generation.current&&alive.current){K(x);V(x.veri||{})}}).catch(e=>{if(g===generation.current&&alive.current)M(e.message)}).finally(()=>{if(g===generation.current&&alive.current)B(false)});return()=>{generation.current++}},[tab,gun,kod])
+ async function kaydet(islem='yaz'){
+  if(lock.current||!kayit||kayit.durum!=='TASLAK')return false
+  lock.current=true;exit.current=true;B(true);M('')
+  try{const x=await rpc('csr_aritma_taslak',{...args,p_islem:islem,p_surum:kayit.surum,p_veri:veri});if(x.cakisma)throw new Error('Başka cihazda kayıt değişti. Değerleri not alın; sayfayı yenileyip sunucudaki sürümü kontrol edin.');if(alive.current){K(x);D(false);M(islem==='gonder'?'Onaya gönderildi.':'Taslak sunucuya kaydedildi.')}return true}catch(e){if(alive.current)M(e.message);return false}finally{lock.current=false;if(alive.current)B(false)}
+ }
+ // One in-flight write; input is disabled while saving. Failed writes remain dirty.
+ useEffect(()=>{if(!dirty||busy||!kayit||mesaj)return;const id=setTimeout(()=>{void kaydet()},1200);return()=>clearTimeout(id)},[dirty,busy,kayit,veri,mesaj])
+ function yaz(k,v){exit.current=true;V(o=>({...o,[k]:v}));D(true);M('')}
+ const slotAcik=s=>{const tarih=new Date(gun+'T'+s+':00+03:00').getTime()+(kod==='2'&&s<'08:00'?86400000:0);return tarih<=clock}
+ const degistir=t=>{if(!exit.current)T(t)}
+ return <><button onClick={()=>{if(!exit.current)geri()}} disabled={exit.current}>← Ana sayfa</button><h2>Arıtma – Operatör</h2>{!d||!vardiyalar[kod]?<p>Aktif planlı vardiya bulunamadı. Fazla mesai kaydı bu sürümde desteklenmiyor.</p>:<><p>{gun} · {vardiyalar[kod]}</p><nav>{formlar.map(f=><button key={f.id} aria-pressed={tab===f.id} disabled={exit.current} onClick={()=>degistir(f.id)}>{f.ad}</button>)}</nav><p role="status">{busy?'Sunucu işlemi sürüyor…':mesaj|| (dirty?'Kaydedilmemiş değişiklik var':kayit?.durum||'Kayıt yüklenemedi')}</p>{kayit?.durum==='TASLAK'&&<><AritmaForm {...{tab,veri,yaz,gun,operator,slotAcik}} vardiya={vardiyalar[kod]} disabled={busy}/><button disabled={busy||!dirty} onClick={()=>kaydet()}>Taslağı kaydet</button> <button disabled={busy} onClick={()=>{if(window.confirm('Kayıt şef onayına gönderilsin mi?'))kaydet('gonder')}}>Onaya gönder</button></>}{kayit&&kayit.durum!=='TASLAK'&&<p>Form gönderilmiş. Yalnız şef işlem yapabilir.</p>}</>}</>
+}
+function Sef({geri, saltOkunur=false}){
+ const [ilk,I]=useState(bugun),[son,S]=useState(bugun),[durum,F]=useState(saltOkunur?'ONAYLANDI':'ONAY_BEKLIYOR'),[liste,L]=useState([]),[sec,Q]=useState(null),[veri,V]=useState({}),[gerekce,G]=useState(''),[mesaj,M]=useState(''),[busy,B]=useState(false),[dirty,D]=useState(false)
+ const lock=useRef(false),exit=useRef(false);exit.current=dirty||busy;useExit(exit)
+ async function yukle(onceki=null){if(lock.current||dirty)return;lock.current=true;B(true);M('');Q(null);try{const x=await rpc('csr_aritma_liste',{p_ilk:ilk,p_son:son,p_durum:durum||null,p_onceki_id:onceki});L(x||[])}catch(e){L([]);M(e.message)}finally{lock.current=false;B(false)}}
+ async function karar(islem){if(saltOkunur||!sec||lock.current)return;if(islem!=='onay'&&gerekce.trim().length<3){M('Gerekçe yazınız.');return}if(dirty&&islem!=='duzelt'){M('Önce düzeltmeyi kaydedin veya değişiklikleri iptal edin.');return}if(!window.confirm('İşlem uygulansın mı?'))return;lock.current=true;B(true);M('');try{const x=await rpc('csr_aritma_karar',{p_id:sec.id,p_surum:sec.surum,p_islem:islem,p_gerekce:gerekce||null,p_veri:islem==='duzelt'?veri:null});if(x.cakisma)throw new Error('Kayıt değişmiş. Listeyi yeniden yükleyin.');D(false);Q(null);L([]);G('');M('İşlem kaydedildi. Listeyi yeniden yükleyiniz.')}catch(e){M(e.message)}finally{lock.current=false;B(false)}}
+ function ac(k){if(exit.current)return;Q(k);V(k.veri||{});G('');M('')}
+ const secenekler=['ONAY_BEKLIYOR','IADE','ONAYLANDI','IPTAL','TASLAK']
+ return <><button disabled={exit.current} onClick={geri}>← Ana sayfa</button><h2>Arıtma – Şef kontrolü ve arşiv</h2><fieldset disabled={exit.current}><label>İlk tarih <input type="date" value={ilk} onChange={e=>I(e.target.value)}/></label><label>Son tarih <input type="date" value={son} onChange={e=>S(e.target.value)}/></label><label>Durum <select value={durum} onChange={e=>F(e.target.value)}><option value="">Tümü</option>{secenekler.map(x=><option key={x}>{x}</option>)}</select></label><button onClick={()=>yukle()}>Listeyi yükle</button></fieldset><p role="status">{busy?'İşlem sürüyor…':mesaj}</p>{liste.map(k=><p key={k.id}><button disabled={exit.current} onClick={()=>ac(k)}>{k.gun} · {k.gorunen_isim} · {formlar.find(f=>f.id===k.form)?.ad} · {k.durum}</button></p>)}{liste.length===50&&<button disabled={exit.current} onClick={()=>yukle(liste.at(-1).id)}>Sonraki 50 kayıt</button>}{sec&&<><div id="aritma-yazdir-alani"><p>Kayıt No: {sec.id} · Sürüm: {sec.surum} · Durum: {sec.durum}</p><AritmaForm tab={sec.form} veri={veri} yaz={(k,v)=>{D(true);V(o=>({...o,[k]:v}))}} gun={sec.gun} vardiya={vardiyalar[sec.vardiya]} operator={sec.gorunen_isim} disabled={saltOkunur||busy||sec.durum==='IPTAL'}/></div>{sec.durum==='ONAYLANDI'&&<button disabled={busy||dirty} onClick={()=>{try{yazdir(document.getElementById('aritma-yazdir-alani'))}catch(e){M(e.message)}}}>Yazdır</button>}{!saltOkunur&&<><label>İşlem gerekçesi<textarea value={gerekce} disabled={busy} onChange={e=>G(e.target.value)}/></label><nav>{sec.durum!=='IPTAL'&&<button disabled={busy||!dirty} onClick={()=>karar('duzelt')}>Düzeltmeyi kaydet</button>}{['ONAY_BEKLIYOR','IADE'].includes(sec.durum)&&<button disabled={busy||dirty} onClick={()=>karar('onay')}>Onayla</button>}{sec.durum==='ONAY_BEKLIYOR'&&<button disabled={busy||dirty} onClick={()=>karar('iade')}>İade et</button>}{sec.durum==='ONAYLANDI'&&<button disabled={busy||dirty} onClick={()=>karar('geri_al')}>Onayı geri al</button>}{sec.durum!=='IPTAL'&&<button disabled={busy||dirty} onClick={()=>karar('iptal')}>İptal et</button>}<button disabled={busy} onClick={()=>{if(!dirty||window.confirm('Kaydedilmemiş düzeltmeler silinsin mi?')){V(sec.veri||{});D(false);G('')}}}>Değişiklikleri bırak</button></nav></>}</>}</>
+}
+export default function AritmaPage({geri,operator}){
+ const [durum,D]=useState(null),[hata,H]=useState(''),[tab,T]=useState('saatlik')
+ useEffect(()=>{let alive=true;rpc('csr_aritma_durum').then(x=>{if(alive)D(x)}).catch(e=>{if(alive)H(e.message)});return()=>{alive=false}},[])
+ return <main className="aritma-onizleme">{hata?<p role="alert">{hata}</p>:!durum?<p role="status">Arıtma yetkisi sorgulanıyor…</p>:!durum.aktif?<><button onClick={geri}>← Ana sayfa</button><h2>Arıtma – {durum.aktif?'Yönetici kontrolü':'Kapalı sistem'}</h2><p role="status">Sunucu bağlantısı başarılı. Rol: {durum.rol}. Kayıt erişimi {durum.aktif?'rol ile sınırlı':'kapalı'}.</p>{durum.rol==='yonetici'&&<><nav>{formlar.map(f=><button key={f.id} onClick={()=>T(f.id)}>{f.ad}</button>)}</nav><AritmaForm tab={tab} veri={{}} yaz={()=>{}} gun={bugun()} vardiya="08:00–18:00" operator="Önizleme" disabled/></>}</>:durum.rol==='operator'?<Operator plan={durum.plan} operator={operator} geri={geri}/>:['sef','yonetici'].includes(durum.rol)?<Sef geri={geri} saltOkunur={durum.rol==='yonetici'}/>:<p>Yetki yok.</p>}</main>
 }
