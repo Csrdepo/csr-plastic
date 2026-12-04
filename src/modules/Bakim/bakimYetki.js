@@ -1,6 +1,6 @@
 export const BAKIM_FURKAN_UID = 'd4e56f50-9300-498a-acfa-3914afbcd7ca'
 export const BAKIM_EKIP_UID = ['ceec23cf-ce07-4061-b381-7f30167ca16f', '8ce06ea8-7278-43aa-97c9-5ae5dd21a261', BAKIM_FURKAN_UID]
-export const bakimEkipUyesi = user => BAKIM_EKIP_UID.includes(user?.id) || (user?.email || '').toLowerCase().trim() === 'mustafa@csrplastic.com'
+export const bakimEkipUyesi = (user, ozet, rol) => BAKIM_EKIP_UID.includes(user?.id) || (!!user?.id && rol === 'sistem_sahibi' && ['Evet','Tüm yetkiler'].includes(ozet?.['Rol yönetimi']))
 
 export const BAKIM_ADMIN_UID = 'f64098e8-ab1a-4500-9b50-e867b80567ea'
 export const BAKIM_PERSONELLER = [

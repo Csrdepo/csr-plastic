@@ -1,5 +1,9 @@
+import UretimMailDurumu from './UretimMailDurumu.jsx'
+import AraUrunGiris, { AraUrunDetay } from '../../components/AraUrunGiris.jsx'
+import { makinaSureleri, saatNormal } from './uretimSure.mjs'
 import { BIG, SILO, BOTH, dolumTipi, bigVar, siloVar, siloDegeri, dolumToplam, dolumToggle, dolumDegistir, kgDolu } from './dolum.js'
-import UretimOnayPanel, { useUretimOnay } from './UretimOnay.jsx'
+import UretimOnayPanel, { BIGBAG_LIVE, useUretimOnay } from './UretimOnay.jsx'
+import BigBagYonetim, { BigBagNumune } from '../../components/BigBagYonetim.jsx'
 import useFormTaslak from '../../components/useFormTaslak'
 import {vardiyaAnahtari} from '../../components/useVardiyaTaslak'
 import {useGunlukIsEmri, GunlukEmirBilgisi, emirCoz, emirHatti, emirLot, emirHatasi, emirKimlikUyumlu, emirGuncelDogrula, hatNo} from '../../components/GunlukIsEmri'
@@ -33,15 +37,9 @@ const URETIM_URUN_KODLARI = [
 ]
 const EXTRUDER_HATLARI = ['1.EXTRUDER', '2.EXTRUDER']
 const YIKAMA_HATLARI = ['1.YIKAMA', '2.YIKAMA']
-const OZEL_YETKI_EMAIL = 'mustafa@csrplastic.com'
+
 const ISTANBUL_TZ = 'Europe/Istanbul'
 
-// 08:05 (Türkiye Saati) Otomatik Rapor Mail Ayarları
-const OTO_MAIL_SAAT = 8
-const OTO_MAIL_DAKIKA = 5
-const OTO_MAIL_ALICI = 'csrdepo@gmail.com'
-const OTO_MAIL_SON_GONDERIM_KEY = 'csr_oto_mail_0805_son_tarih'
-const OTO_MAIL_ENDPOINT = import.meta.env.VITE_OTO_MAIL_ENDPOINT || ''
 
 const GUNDUZ_SAATLERI = [
   '08:00', '09:00', '10:00', '11:00', '12:00', '13:00',
@@ -211,11 +209,9 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const arsivModu = Boolean(arsivHedef)
   const [arsivHatasi, setArsivHatasi] = useState('')
   const [kaydediliyor, setKaydediliyor] = useState(false)
-  const [mailGonderiliyor, setMailGonderiliyor] = useState(false)
   const [gecmisYuklendi, setGecmisYuklendi] = useState(false)
   const [mesaj, setMesaj] = useState('')
   const [oturumEmail, setOturumEmail] = useState(aktifEmail || '')
-  const mailKilidiRef = useRef(false)
   const uretimKayitKilidi = useRef(false)
   const taslakKayitKilidi = useRef(false)
   const uretimKayitIstegi = useRef(null)
@@ -250,11 +246,23 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const raporGor = ['Tüm yetkiler','Rapor + üç form yazdır'].includes(o['Üretim raporu / çıktı'])
   const silme = ['Tüm yetkiler','Evet'].includes(o['Kalıcı silme'])
   const yazdir = tip => tamYetkiliKullanici || (o['Üretim raporu / çıktı'] === 'Rapor kapalı; tekil form yazdır') || (o['Üretim raporu / çıktı'] === 'Rapor + üç form yazdır' && ['uretim','makina','kontrol'].includes(tip))
-  const sekmeler = sadeceAyristirma ? [['ayristirma', ayrGor]] : [['uretim_kayit',formGor],['makina_kullanim',formGor],['hat_kontrol',formGor],['rapor',raporGor],['is_emri',emirGor]]
+  const [bigbagYetki,setBigbagYetki] = useState(null)
+  useEffect(() => {
+    let alive = true
+    setBigbagYetki(null)
+    if (BIGBAG_LIVE && uid && formGor && !arsivModu && !sadeceAyristirma) {
+      supabase.rpc('csr_b5_yetki').then(({data,error}) => {
+        if (alive && !error) setBigbagYetki(data)
+      }).catch(() => {})
+    }
+    return () => { alive = false }
+  }, [uid,formGor,arsivModu,sadeceAyristirma])
+  const bigbagGor = !!(BIGBAG_LIVE && formGor && bigbagYetki?.aktif && (bigbagYetki.amir || bigbagYetki.rapor))
+  const sekmeler = sadeceAyristirma ? [['ayristirma', ayrGor]] : [['uretim_kayit',formGor],['makina_kullanim',formGor],['hat_kontrol',formGor],['is_emri',emirGor],['onay',pilotEnabled],['bigbag',bigbagGor],['rapor',raporGor]]
   const arsivIzni = ['uretim_kayit','makina_kullanim','hat_kontrol'].includes(aktifForm) ? formGor && gecmisGor : aktifForm === 'ayristirma' ? ayrGor : aktifForm === 'is_emri' ? emirGor : false
   useEffect(() => {
     if (!arsivModu && !sekmeler.some(([ad, izin]) => ad === aktifForm && izin)) setAktifForm(sekmeler.find(([, izin]) => izin)?.[0] || '')
-  }, [aktifForm, formGor, ayrGor, raporGor, emirGor, arsivModu, sadeceAyristirma])
+  }, [aktifForm, formGor, ayrGor, raporGor, emirGor, arsivModu, sadeceAyristirma, pilotEnabled, bigbagGor])
 
   const [uretimGecmisi, setUretimGecmisi] = useState([])
   const [makinaGecmisi, setMakinaGecmisi] = useState([])
@@ -392,7 +400,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     lazer_filtre_elek: '200',
     mesh_filtre_elek_tip: '20-30',
     mesh_filtre_elek_adet: '24',
-    kesintisiz_sure_saat: '12',
+    kesintisiz_sure_saat: '',
     saatlik_kapasite: '',
     dolum_tipi: 'Big Bag',
     bigbag_listesi: [{ no: 1, kg: '' }],
@@ -571,179 +579,6 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       setAcf(prev => ({ ...prev, yapan: prev.yapan || aktifKullaniciAdi }))
     }
   }, [aktifKullaniciAdi])
-
-  // 08:05 (TSİ) Otomatik Rapor Maili Oluşturma ve Gönderme
-  const gunlukRaporMailiHazirla = useCallback(
-    hedefTarih => {
-      const dun = tarihOtele(hedefTarih, -1)
-      const ilgiliUretim = uretimGecmisi.filter(k => {
-        const t = String(k.tarih || '').slice(0, 10)
-        return t === hedefTarih || t === dun
-      })
-      const ilgiliMakina = makinaGecmisi.filter(k => {
-        const t = String(k.tarih || '').slice(0, 10)
-        return t === hedefTarih || t === dun
-      })
-      const ilgiliAyristirma = ayristirmaGecmisi.filter(k => {
-        const t = String(k.tarih || '').slice(0, 10)
-        return t === hedefTarih || t === dun
-      })
-
-      const topUretim = ilgiliUretim.reduce((acc, k) => acc + sayiCevir(k.uretilen_kg), 0)
-      const topTakoz = ilgiliUretim.reduce(
-        (acc, k) => acc + sayiCevir(k.mesh_filtre_takoz_kg) + sayiCevir(k.lazer_filtre_takoz_kg),
-        0
-      )
-      const topHavuz = ilgiliUretim.reduce((acc, k) => acc + sayiCevir(k.havuz_alti_kg), 0)
-      const topAyristirmaCikan = ilgiliAyristirma.reduce((acc, k) => acc + sayiCevir(k.toplam_kg), 0)
-
-      let durusDk = 0
-      const durusNedenleri = []
-      ilgiliMakina.forEach(form => {
-        const hatAd =
-          form.secili_extruder && form.secili_yikama
-            ? `${form.secili_extruder} / ${form.secili_yikama}`
-            : form.hat_secimi || 'Hat'
-        ;[...(form.yikama_satirlari || []), ...(form.granul_satirlari || [])].forEach(s => {
-          const dk = sureyiDakikayaCevir(s.durma_suresi, 'dk')
-          durusDk += dk
-          if (dk > 0 || (s.durma_sebebi && s.durma_sebebi.trim() && s.durma_sebebi.trim() !== '-')) {
-            durusNedenleri.push(
-              `- [${form.tarih || '-'} | ${form.vardiya || '-'} | ${hatAd}] ${
-                dk > 0 ? dakikayiSaatMetnineCevir(dk) : s.durma_suresi || '-'
-              }: ${s.durma_sebebi || 'Belirtilmemiş'}`
-            )
-          }
-        })
-      })
-
-      const konu = `CSR Plastic • 08:05 Günlük Üretim & Duruş Özeti (${hedefTarih})`
-      const metin = [
-        `Merhaba CSR Depo Ekibi,`,
-        ``,
-        `${hedefTarih} saat 08:05 (TSİ) otomatik vardiya/üretim özeti (${dun} - ${hedefTarih}):`,
-        ``,
-        `1. ÜRETİM ÖZETİ (ÜRT.FR.001)`,
-        `- Kayıt Sayısı: ${ilgiliUretim.length} form`,
-        `- Toplam Net Üretim: ${topUretim.toLocaleString('tr-TR')} kg`,
-        `- Toplam Takoz (Mesh + Lazer): ${topTakoz.toLocaleString('tr-TR')} kg`,
-        `- Toplam Havuz Altı: ${topHavuz.toLocaleString('tr-TR')} kg`,
-        ``,
-        `2. AYRIŞTIRMA ÇİZELGESİ`,
-        `- Kayıt Sayısı: ${ilgiliAyristirma.length} form`,
-        `- Toplam Ayrıştırılan Çıktı: ${topAyristirmaCikan.toLocaleString('tr-TR')} kg`,
-        ``,
-        `3. DURUŞ ÖZETİ (ÜRT.FR.003)`,
-        `- Toplam Duruş Süresi: ${dakikayiSaatMetnineCevir(durusDk)}`,
-        durusNedenleri.length > 0 ? durusNedenleri.join('\n') : `- Kayıtlı duruş sebebi bulunmuyor.`,
-        ``,
-        `Not: Bu özet otomatik olarak 08:05 (Europe/Istanbul) zamanlamasıyla ${OTO_MAIL_ALICI} adresine iletilmek üzere oluşturulmuştur.`
-      ].join('\n')
-
-      return {
-        kime: OTO_MAIL_ALICI,
-        konu,
-        metin,
-        raporTarihi: hedefTarih,
-        zamanDilimi: ISTANBUL_TZ,
-        olusturulmaZamani: new Date().toISOString(),
-        istatistik: {
-          uretimFormSayisi: ilgiliUretim.length,
-          topUretimKg: topUretim,
-          topTakozKg: topTakoz,
-          topHavuzKg: topHavuz,
-          topAyristirmaKg: topAyristirmaCikan,
-          toplamDurusDk: durusDk
-        }
-      }
-    },
-    [uretimGecmisi, makinaGecmisi, ayristirmaGecmisi]
-  )
-
-  const otomatikMailGonder = useCallback(
-    async (hedefTarih, manuelTetik = false) => {
-      if (CSR_URETIM_PILOT || mailKilidiRef.current) return
-      mailKilidiRef.current = true
-      setMailGonderiliyor(true)
-
-      try {
-        const paket = gunlukRaporMailiHazirla(hedefTarih)
-        let hariciMailBasarili = false
-
-        if (OTO_MAIL_ENDPOINT) {
-          const resp = await fetch(OTO_MAIL_ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(paket)
-          })
-          hariciMailBasarili = resp.ok
-        }
-
-        const logKaydi = {
-          kime: paket.kime,
-          konu: paket.konu,
-          metin: paket.metin,
-          rapor_tarihi: paket.rapor_tarihi,
-          tetik_saati: '08:05',
-          durum: hariciMailBasarili ? 'GONDERILDI' : OTO_MAIL_ENDPOINT ? 'HATA' : 'KUYRUKTA',
-          olusturan_kullanici: aktifKullaniciAdi || (manuelTetik ? 'Manuel Test' : 'Sistem (08:05)'),
-          olusturulma_zamani: paket.olusturulmaZamani
-        }
-
-        const oncekiLoglar = JSON.parse(localStorage.getItem('csr_0805_mail_loglari') || '[]')
-        const guncelLoglar = [logKaydi, ...(Array.isArray(oncekiLoglar) ? oncekiLoglar : [])].slice(0, 50)
-        localStorage.setItem('csr_0805_mail_loglari', JSON.stringify(guncelLoglar))
-
-        if (!manuelTetik && (hariciMailBasarili || !OTO_MAIL_ENDPOINT)) {
-          localStorage.setItem(OTO_MAIL_SON_GONDERIM_KEY, hedefTarih)
-        }
-
-        try {
-          await supabase.from('otomatik_rapor_mailleri').insert([logKaydi])
-        } catch {}
-
-        if (hariciMailBasarili) {
-          setMesaj(
-            manuelTetik
-              ? `✓ Test maili (${OTO_MAIL_ALICI}) başarıyla gönderildi.`
-              : `✓ 08:05 otomatik raporu (${OTO_MAIL_ALICI}) başarıyla gönderildi.`
-          )
-        } else if (manuelTetik) {
-          setMesaj(
-            OTO_MAIL_ENDPOINT
-              ? `08:05 endpoint yanıtı başarısız döndü (${OTO_MAIL_ALICI}).`
-              : `✓ 08:05 mail paketi hazırlandı ve loglandı (${OTO_MAIL_ALICI}). Canlı gönderim için VITE_OTO_MAIL_ENDPOINT tanımlayın.`
-          )
-        }
-      } catch (err) {
-        if (manuelTetik) {
-          setMesaj(`08:05 mail hazırlama hatası: ${err?.message || 'Bilinmeyen hata'}`)
-        }
-      } finally {
-        setMailGonderiliyor(false)
-        mailKilidiRef.current = false
-      }
-    },
-    [aktifKullaniciAdi, gunlukRaporMailiHazirla]
-  )
-
-  useEffect(() => {
-    if (CSR_URETIM_PILOT || !gecmisYuklendi || !tamYetkiliKullanici) return
-
-    const kontrolEt = () => {
-      const { tarihStr: istanbulTarihi, toplamDakika } = getIstanbulZamanBilgisi()
-      const hedefDakika = OTO_MAIL_SAAT * 60 + OTO_MAIL_DAKIKA
-      const sonGonderilenTarih = localStorage.getItem(OTO_MAIL_SON_GONDERIM_KEY)
-
-      if (toplamDakika >= hedefDakika && sonGonderilenTarih !== istanbulTarihi) {
-        otomatikMailGonder(istanbulTarihi, false)
-      }
-    }
-
-    kontrolEt()
-    const timer = setInterval(kontrolEt, 30000)
-    return () => clearInterval(timer)
-  }, [gecmisYuklendi, otomatikMailGonder, tamYetkiliKullanici])
 
   const hesaplananAyristirmaToplamKg =
     sayiCevir(acf.bal_kopugu_kg) +
@@ -1054,16 +889,22 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     sayiCevir(ukf.ara_mamul?.kirlilik)
   const toplamAlinanUrunKg = netUretimKg + araMamulToplamKg
   const kesintisizSaat = sayiCevir(ukf.kesintisiz_sure_saat)
+  const sureDk = Math.round(kesintisizSaat * 60)
+  const sureGir = (saat, dakika) => {
+    if (!Number.isInteger(saat) || !Number.isInteger(dakika) || saat < 0 || dakika < 0 || dakika > 59 || saat * 60 + dakika > 720) return
+    setUkf(prev=>({...prev,kesintisiz_sure_saat:String(Math.round((saat+ dakika/60)*10000)/10000),sure_kaynagi:'MANUEL',saatlik_kapasite:''}))
+  }
   const hesaplananKapasite =
-    ukf.saatlik_kapasite ||
     (toplamAlinanUrunKg > 0 && kesintisizSaat > 0
       ? (toplamAlinanUrunKg / kesintisizSaat).toFixed(1)
       : '')
 
+  const bigbagLive = BIGBAG_LIVE && pilotEnabled && onay.session?.tab === 'uretim_kayit'
+
   function bigbagSatirEkle() {
     setUkf(prev => ({
       ...prev,
-      bigbag_listesi: [...prev.bigbag_listesi, { no: prev.bigbag_listesi.length + 1, kg: '' }]
+      bigbag_listesi: [...prev.bigbag_listesi, { ...(bigbagLive ? {form_satir_uid:crypto.randomUUID()} : {}), no: prev.bigbag_listesi.length + 1, kg: '' }]
     }))
   }
 
@@ -1077,6 +918,11 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
   function bigbagSatirSil(index) {
     setUkf(prev => {
+      if (bigbagLive) {
+        const row=prev.bigbag_listesi[index]
+        if (!onay.bags || !row || onay.bags.some(b=>b.form_satir_uid===row.form_satir_uid && !b.iptal)) return prev
+        if (prev.bigbag_listesi.length<=1) return {...prev,bigbag_listesi:[{no:1,kg:'',form_satir_uid:crypto.randomUUID()}]}
+      }
       if (prev.bigbag_listesi.length <= 1) return prev
       const kalan = prev.bigbag_listesi
         .filter((_, i) => i !== index)
@@ -1094,23 +940,15 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
   function makinaSatirDegistir(bolum, index, alan, deger) {
     setMkf(prev => {
-      const liste = [...prev[bolum]]
-      const satir = { ...liste[index], [alan]: deger }
-      if ((alan === 'baslangic_saati' || alan === 'durus_saati') && satir.baslangic_saati && satir.durus_saati) {
-        const otoSure = saatFarkiHesapla(satir.baslangic_saati, satir.durus_saati)
-        if (otoSure) {
-          satir.calisma_suresi = otoSure
-        }
-      }
-      liste[index] = satir
-      return { ...prev, [bolum]: liste }
+      const liste = prev[bolum].map((row,i) => i===index ? {...row,[alan]:deger} : row)
+      return { ...prev, [bolum]: makinaSureleri(liste, prev.vardiya) }
     })
   }
 
   function makinaSatirSil(bolum, index) {
     setMkf(prev => {
       if (prev[bolum].length <= 1) return prev
-      return { ...prev, [bolum]: prev[bolum].filter((_, i) => i !== index) }
+      return { ...prev, [bolum]: makinaSureleri(prev[bolum].filter((_, i) => i !== index), prev.vardiya) }
     })
   }
 
@@ -1524,128 +1362,27 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         }
       `}</style>
 
-      {!arsivModu && !sadeceAyristirma && <div
-        className="no-print"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: tamYetkiliKullanici ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)',
-          gap: '6px',
-          backgroundColor: '#bbf7d0',
-          padding: '6px',
-          borderRadius: '13px'
-        }}
-      >
-        {formGor && (
-        <button
-          type="button"
-          onClick={() => {
-            setAktifForm('uretim_kayit')
-            setMesaj('')
-          }}
-          style={{
-            padding: '10px 6px',
-            borderRadius: '10px',
-            border: 'none',
-            fontWeight: 800,
-            fontSize: '11px',
-            cursor: 'pointer',
-            backgroundColor: aktifForm === 'uretim_kayit' ? '#15803d' : 'transparent',
-            color: aktifForm === 'uretim_kayit' ? '#ffffff' : '#14532d'
-          }}
-        >
-          Üretim Kayıt (ÜRT.FR.001)
-        </button>
-        )}
-
-        {formGor && (
-        <button
-          type="button"
-          onClick={() => {
-            setAktifForm('makina_kullanim')
-            setMesaj('')
-          }}
-          style={{
-            padding: '10px 6px',
-            borderRadius: '10px',
-            border: 'none',
-            fontWeight: 800,
-            fontSize: '11px',
-            cursor: 'pointer',
-            backgroundColor: aktifForm === 'makina_kullanim' ? '#15803d' : 'transparent',
-            color: aktifForm === 'makina_kullanim' ? '#ffffff' : '#14532d'
-          }}
-        >
-          Makina Kullanım (ÜRT.FR.003)
-        </button>
-        )}
-
-        {formGor && (
-        <button
-          type="button"
-          onClick={() => {
-            setAktifForm('hat_kontrol')
-            setMesaj('')
-          }}
-          style={{
-            padding: '10px 6px',
-            borderRadius: '10px',
-            border: 'none',
-            fontWeight: 800,
-            fontSize: '11px',
-            cursor: 'pointer',
-            backgroundColor: aktifForm === 'hat_kontrol' ? '#15803d' : 'transparent',
-            color: aktifForm === 'hat_kontrol' ? '#ffffff' : '#14532d'
-          }}
-        >
-          Hat Kontrol (ÜRT.FR.002)
-        </button>
-        )}
-
-        {raporGor && (
-            <button
-              type="button"
-              onClick={() => {
-                setAktifForm('rapor')
-                setMesaj('')
-              }}
-              style={{
-                padding: '10px 6px',
-                borderRadius: '10px',
-                border: 'none',
-                fontWeight: 800,
-                fontSize: '11px',
-                cursor: 'pointer',
-                backgroundColor: aktifForm === 'rapor' ? '#0369a1' : 'transparent',
-                color: aktifForm === 'rapor' ? '#ffffff' : '#0c4a6e'
-              }}
-            >
-              📊 Haftalık / Aylık Rapor
-            </button>
-        )}
-        {emirGor && (
-            <button
-              type="button"
-              onClick={() => {
-                setAktifForm('is_emri')
-                setMesaj('')
-              }}
-              style={{
-                padding: '10px 6px',
-                borderRadius: '10px',
-                border: 'none',
-                fontWeight: 800,
-                fontSize: '11px',
-                cursor: 'pointer',
-                backgroundColor: aktifForm === 'is_emri' ? '#0f766e' : 'transparent',
-                color: aktifForm === 'is_emri' ? '#ffffff' : '#134e4a'
-              }}
-            >
-              📋 İş Emri (ÜRT.FR.008)
-            </button>
-        )}
+      {!arsivModu && !sadeceAyristirma && <div className="no-print csr-uretim-sekmeler" role="group" aria-label="Üretim bölümleri">
+        <style>{`
+          .csr-uretim-sekmeler{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:#e7f7eb;padding:8px;border:1px solid #bbdfc5;border-radius:13px}
+          .csr-uretim-sekmeler button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;padding:8px 5px;border-radius:10px;border:1px solid #c4e3cd;background:#f8fff9;color:#14532d;font-size:13px;font-weight:700;cursor:pointer;text-align:center;overflow-wrap:anywhere}
+          .csr-uretim-sekmeler button[aria-pressed=true]{background:#18743b;color:white;border-color:#14532d}
+          .csr-uretim-sekmeler button:focus-visible{outline:2px solid #166534;outline-offset:2px}
+          @media(max-width:540px){.csr-uretim-sekmeler{grid-template-columns:repeat(2,minmax(0,1fr))}.csr-uretim-sekmeler button{font-size:12px;min-height:64px}}
+        `}</style>
+        {[
+          ['uretim_kayit',formGor,'📋','Üretim Kayıt','ÜRT.FR.001'],
+          ['makina_kullanim',formGor,'⚙️','Makine Kullanım','ÜRT.FR.003'],
+          ['hat_kontrol',formGor,'☑️','Hat Kontrol','ÜRT.FR.002'],
+          ['is_emri',emirGor,'📄','İş Emirleri','ÜRT.FR.008'],
+          ['onay',pilotEnabled,'📝',onay.profile?.amir?'Personel Onayları':'Form Onayları',onay.profile?.amir?`${onay.rows.filter(r=>r.durum==='ONAY_BEKLIYOR').length} bekleyen`:'Gönderdiğim formlar'],
+          ['bigbag',bigbagGor,'📦','BigBag Yönetimi','Stok ve günlük rapor'],
+          ['rapor',raporGor,'📊','Haftalık / Aylık Rapor','Üretim raporu']
+        ].filter(x=>x[1]).map(([key,,symbol,title,sub])=><button key={key} type="button" aria-pressed={aktifForm===key} onClick={()=>{setMesaj('');setAktifForm(key)}}><span aria-hidden="true" style={{fontSize:20,lineHeight:1}}>{symbol}</span><span>{title}</span><small style={{fontSize:10,opacity:.85}}>{sub}</small></button>)}
       </div>}
 
-      {pilotEnabled && <UretimOnayPanel flow={onay} testMode={CSR_URETIM_PILOT} />}
+      {pilotEnabled && (aktifForm==='onay' || (onay.isForm && (!onay.profile || !onay.profile.amir || onay.session))) && <UretimOnayPanel flow={onay} testMode={CSR_URETIM_PILOT} view={aktifForm==='onay'?'history':'form'} />}
+      {BIGBAG_LIVE && !arsivModu && !sadeceAyristirma && bigbagGor && aktifForm==='bigbag' && <BigBagYonetim mode="amir" onStockRefresh={onDepoVerileriYenile} />}
 
       {mesaj && (
         <div
@@ -1860,7 +1597,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
                 {detayModal.kayit.ara_mamul && (
                   <div style={{ fontSize: '12px', padding: '10px', borderRadius: '10px', backgroundColor: '#fffbeb', border: '1px solid #fde68a', color: '#92400e' }}>
-                    <b>Ara Mamul (kg):</b> Gaz: {detayModal.kayit.ara_mamul.gaz || 0} • Renk: {detayModal.kayit.ara_mamul.renk || 0} • Koku: {detayModal.kayit.ara_mamul.koku || 0} • Yanık: {detayModal.kayit.ara_mamul.yanik || 0} • Kirlilik: {detayModal.kayit.ara_mamul.kirlilik || 0}
+                    <b>Ara Mamul (kg):</b> Gaz: {detayModal.kayit.ara_mamul.gaz || 0} • Renk: {detayModal.kayit.ara_mamul.renk || 0} • Koku: {detayModal.kayit.ara_mamul.koku || 0} • Yanık: {detayModal.kayit.ara_mamul.yanik || 0} • Kirlilik: {detayModal.kayit.ara_mamul.kirlilik || 0}<AraUrunDetay value={detayModal.kayit.ara_mamul}/>
                   </div>
                 )}
 
@@ -2342,7 +2079,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 </label>
                 <label style={etiketStil}>
                   YIKAMA HAVUZLARINDA ÇÖKME (E/H)
-                  <input type="text" value={aktifSaatSatir.yikama_havuz_cokme} onChange={e => kontrolSatirDegistir(aktifSaatIndex, 'yikama_havuz_cokme', e.target.value)} placeholder="Evet / Hayır" style={kucukInputStil} />
+                  <select value={aktifSaatSatir.yikama_havuz_cokme || ''} onChange={e => kontrolSatirDegistir(aktifSaatIndex, 'yikama_havuz_cokme', e.target.value)} style={kucukInputStil}><option value="">Seçiniz</option>{aktifSaatSatir.yikama_havuz_cokme && !['Evet', 'Hayır'].includes(aktifSaatSatir.yikama_havuz_cokme) && <option value={aktifSaatSatir.yikama_havuz_cokme}>{aktifSaatSatir.yikama_havuz_cokme} (eski kayıt)</option>}<option value="Evet">Evet</option><option value="Hayır">Hayır</option></select>
                 </label>
                 <label style={etiketStil}>
                   TEMİZ SU SEVİYE DEBİ (M³/SAAT)
@@ -2350,7 +2087,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 </label>
                 <label style={etiketStil}>
                   CHİLLER POMPA KONTROL (✓ / X)
-                  <input type="text" value={aktifSaatSatir.chiller_pompa_kontrol} onChange={e => kontrolSatirDegistir(aktifSaatIndex, 'chiller_pompa_kontrol', e.target.value)} placeholder="✓ veya X" style={kucukInputStil} />
+                  <select value={aktifSaatSatir.chiller_pompa_kontrol || ''} onChange={e => kontrolSatirDegistir(aktifSaatIndex, 'chiller_pompa_kontrol', e.target.value)} style={kucukInputStil}><option value="">Seçiniz</option>{aktifSaatSatir.chiller_pompa_kontrol && !['✓', 'X'].includes(aktifSaatSatir.chiller_pompa_kontrol) && <option value={aktifSaatSatir.chiller_pompa_kontrol}>{aktifSaatSatir.chiller_pompa_kontrol} (eski kayıt)</option>}<option value="✓">✓</option><option value="X">X</option></select>
                 </label>
                 <label style={etiketStil}>
                   CHİLLER SU SEVİYESİ (BAR)
@@ -2366,7 +2103,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 </label>
                 <label style={{ ...etiketStil, gridColumn: '1 / -1' }}>
                   MAKİNE ETRAFI TEMİZLİK (EVET / HAYIR)
-                  <input type="text" value={aktifSaatSatir.makine_etrafi_temizlik} onChange={e => kontrolSatirDegistir(aktifSaatIndex, 'makine_etrafi_temizlik', e.target.value)} placeholder="Evet / Hayır" style={kucukInputStil} />
+                  <select value={aktifSaatSatir.makine_etrafi_temizlik || ''} onChange={e => kontrolSatirDegistir(aktifSaatIndex, 'makine_etrafi_temizlik', e.target.value)} style={kucukInputStil}><option value="">Seçiniz</option>{aktifSaatSatir.makine_etrafi_temizlik && !['Evet', 'Hayır'].includes(aktifSaatSatir.makine_etrafi_temizlik) && <option value={aktifSaatSatir.makine_etrafi_temizlik}>{aktifSaatSatir.makine_etrafi_temizlik} (eski kayıt)</option>}<option value="Evet">Evet</option><option value="Hayır">Hayır</option></select>
                 </label>
               </div>
             </div>
@@ -2542,16 +2279,6 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 </h3>
               </div>
               <div className="no-print" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {tamYetkiliKullanici && (
-                  <button
-                    type="button"
-                    disabled={mailGonderiliyor}
-                    onClick={() => otomatikMailGonder(getIstanbulZamanBilgisi().tarihStr || bugun, true)}
-                    style={{ padding: '8px 11px', borderRadius: '9px', border: '1.5px solid #0f766e', backgroundColor: '#f0fdfa', color: '#134e4a', fontWeight: 800, fontSize: '11px', cursor: 'pointer' }}
-                  >
-                    {mailGonderiliyor ? 'Hazırlanıyor...' : '✉️ 08:05 Mailini Test Et'}
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -2563,9 +2290,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </div>
 
             <div style={{ fontSize: '11px', color: '#0c4a6e', backgroundColor: '#f0f9ff', padding: '8px 10px', borderRadius: '8px', border: '1px solid #bae6fd' }}>
-              <b>08:05 Otomatik Mail:</b> Her gün saat <b>08:05 (Türkiye Saati)</b>'te <b>{OTO_MAIL_ALICI}</b> adresine son 24 saatin üretim/takoz/duruş özeti otomatik hazırlanır.
+              <b>08:05 Üretim raporu:</b> Mail gönderimi tarayıcıdan yapılmaz. Sunucu durumu aşağıdan kontrol edilir.
             </div>
 
+            {o['Rol yönetimi'] === 'Evet' || o['Rol yönetimi'] === 'Tüm yetkiler' ? <UretimMailDurumu/> : null}
             <div className="no-print" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
               <button
                 type="button"
@@ -2903,7 +2631,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </label>
 
             <label style={etiketStil}>
-              ÜRETİLEN ÜRÜN (KG)
+              NET MAMUL (BIGBAG + SİLO KG)
               <input
                 type="number"
                 min="0"
@@ -2916,6 +2644,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </label>
           </div>
 
+          {bigbagLive ? <AraUrunGiris value={ukf.ara_mamul} onChange={value=>setUkf(prev=>({...prev,ara_mamul:value}))}/> : (
           <div>
             <span style={etiketStil}>ARA MAMUL (KG)</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px', marginTop: '6px' }}>
@@ -2941,7 +2670,13 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
               ))}
             </div>
           </div>
+          )}
 
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:8,background:'#ecfdf5',border:'1px solid #bbf7d0',borderRadius:10,padding:12,color:'#14532d'}}>
+            <div><small>Net mamul (BigBag + silo)</small><br/><strong>{netUretimKg.toLocaleString('tr-TR')} kg</strong></div>
+            <div><small>Toplam ara mamul</small><br/><strong>{araMamulToplamKg.toLocaleString('tr-TR')} kg</strong></div>
+            <div><small>TOPLAM ÜRETİM</small><br/><strong style={{fontSize:20}}>{toplamAlinanUrunKg.toLocaleString('tr-TR')} kg</strong></div>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
             <label style={etiketStil}>
               MESH FİLTRE TAKOZ (KG)
@@ -2974,13 +2709,18 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div style={etiketStil}>
+              KESİNTİSİZ ÜRETİM SÜRESİ
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}>
+                <label>Saat<input aria-label="Üretim saati" type="number" min="0" max="12" step="1" value={ukf.kesintisiz_sure_saat===''?'':Math.floor(sureDk/60)} onChange={e=>sureGir(Number(e.target.value),sureDk%60)} style={inputStil}/></label>
+                <label>Dakika<input aria-label="Üretim dakikası" type="number" min="0" max="59" step="1" value={ukf.kesintisiz_sure_saat===''?'':sureDk%60} onChange={e=>sureGir(Math.floor(sureDk/60),Number(e.target.value))} style={inputStil}/></label>
+              </div>
+              <small>{ukf.sure_kaynagi==='MAKINE'?'Makine formundan alındı':ukf.sure_kaynagi==='MANUEL'?'Elle girilen süre':'Makine kaydı yoksa süreyi girin.'}</small>
+              {pilotEnabled && <button type="button" disabled={onay.busy || onay.blocked} onClick={()=>onay.refreshMachineTime()}>Makine süresini güncelle</button>}
+            </div>
             <label style={etiketStil}>
-              KESİNTİSİZ ÜRETİM SÜRESİ (SAAT)
-              <input type="number" min="0" step="any" value={ukf.kesintisiz_sure_saat} onChange={e => setUkf({ ...ukf, kesintisiz_sure_saat: e.target.value })} placeholder="12" style={inputStil} />
-            </label>
-            <label style={etiketStil}>
-              SAATLİK KAPASİTE (KG/H)
-              <input type="text" value={ukf.saatlik_kapasite || hesaplananKapasite} onChange={e => setUkf({ ...ukf, saatlik_kapasite: e.target.value })} placeholder="Otomatik" style={inputStil} />
+              SAATLİK KAPASİTE (KG/H) — OTOMATİK
+              <input type="text" value={hesaplananKapasite} readOnly placeholder="Otomatik" style={inputStil} />
             </label>
           </div>
 
@@ -2990,9 +2730,13 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
               {[SILO,BIG].map(t => <button key={t} type="button" aria-pressed={t===BIG?bigVar(ukf.dolum_tipi):siloVar(ukf.dolum_tipi)} onClick={() => {
                 const next = dolumToggle(ukf.dolum_tipi,t)
                 if (!next) {setMesaj('En az bir dolum tipi seçilmelidir.');return}
+                if (bigbagLive && !bigVar(next) && (!onay.bags || onay.bags.some(b=>!b.iptal))) {setMesaj('Aktif BigBag varken BigBag dolumu kaldırılamaz.');return}
                 if (bigVar(ukf.dolum_tipi) && !bigVar(next) && (ukf.bigbag_listesi||[]).some(b=>kgDolu(b.kg)) && !window.confirm('Girilen BigBag satırları kaldırılacak. Devam edilsin mi?')) return
                 if (siloVar(ukf.dolum_tipi) && !siloVar(next) && kgDolu(siloDegeri(ukf)) && !window.confirm('Silo kilogramı kaldırılacak. Devam edilsin mi?')) return
-                setUkf(prev=>dolumDegistir(prev,next))
+                setUkf(prev=>{
+                  const f=dolumDegistir(prev,next)
+                  return bigbagLive ? {...f,bigbag_listesi:f.bigbag_listesi.map(b=>({...b,form_satir_uid:b.form_satir_uid || crypto.randomUUID()}))} : f
+                })
               }} style={secimButon(t===BIG?bigVar(ukf.dolum_tipi):siloVar(ukf.dolum_tipi))}>{t}</button>)}
             </div>
           </div>
@@ -3002,6 +2746,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             <input type="number" min="0" step="any" value={siloDegeri(ukf)} onChange={e=>setUkf(prev=>({...prev,silo_kg:e.target.value}))} style={inputStil}/>
           </label>}
           {ukf.onceki_beyan_kg != null && <div style={{color:'#92400e',fontSize:12}}>Eski taslaktaki toplam beyan: {String(ukf.onceki_beyan_kg)} kg. Yeni toplam dolum satırlarından hesaplanır; kontrol edin.</div>}
+          {bigbagLive && onay.bags?.some(b=>!b.iptal && !ukf.bigbag_listesi.some(r=>r.form_satir_uid===b.form_satir_uid)) && <div role="alert" style={{padding:10,color:'#92400e',background:'#fffbeb'}}>Form dışında aktif BigBag var. Amirinize bildirin.</div>}
           {bigVar(ukf.dolum_tipi) && (
             <div style={{ padding: '10px', borderRadius: '10px', backgroundColor: '#f0fdf4', border: '1px solid #86efac', display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -3011,22 +2756,34 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 <button type="button" onClick={bigbagSatirEkle} style={{ padding: '5px 9px', borderRadius: '7px', border: 'none', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 700, fontSize: '11px', cursor: 'pointer' }}>
                   + BigBag Ekle
                 </button>
+                {bigbagLive && <button type="button" onClick={onay.refreshBags} disabled={onay.busy}>Stok durumunu yenile</button>}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-                {ukf.bigbag_listesi.map((b, idx) => (
-                  <div key={b.no} style={{ backgroundColor: '#ffffff', padding: '6px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: bigbagLive ? 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))' : 'repeat(3, 1fr)', gap: '8px' }}>
+                {ukf.bigbag_listesi.map((b, idx) => {
+                  const stock=bigbagLive ? onay.bags?.find(x=>x.form_satir_uid===b.form_satir_uid) : null
+                  const sameKg=stock && Number(stock.kg)===Number(b.kg)
+                  return (
+                  <div key={b.form_satir_uid || b.no} style={{ backgroundColor: '#ffffff', padding: '6px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 700, color: '#15803d', marginBottom: '2px' }}>
                       <span>#{b.no}</span>
-                      {ukf.bigbag_listesi.length > 1 && (
+                      {(bigbagLive ? onay.bags && (!stock || stock.iptal) : ukf.bigbag_listesi.length > 1) && (
                         <button type="button" onClick={() => bigbagSatirSil(idx)} style={{ background: 'none', border: 'none', color: '#dc2626', fontWeight: 800, cursor: 'pointer', padding: 0 }}>
                           ×
                         </button>
                       )}
                     </div>
-                    <input type="number" min="0" step="any" value={b.kg} onChange={e => bigbagSatirDegistir(idx, e.target.value)} placeholder="Kg" style={kucukInputStil} />
+                    <input type="number" disabled={bigbagLive && (!onay.bags || !!stock?.iptal || (stock && stock.teslim_durumu!=='TESLIM_BEKLIYOR'))} min="0" step="any" value={b.kg} onChange={e => bigbagSatirDegistir(idx, e.target.value)} placeholder="Kg" style={kucukInputStil} />
+                    {bigbagLive && <div style={{display:'grid',gap:4,marginTop:6,color:'#14532d',fontSize:12}}>
+                      <strong>{!onay.bags?'Stok kontrolü bekleniyor':stock?.iptal?'İPTAL — satırı çıkarın':stock?`${stock.seri_no} • ${stock.kg} kg`: 'Henüz stokta değil'}</strong>
+                      {stock && !stock.iptal && <small>{stock.teslim_durumu==='TESLIM_ALINDI'?'Teslim alındı':'Teslim bekliyor'}{!sameKg?' • KG farklı':''}</small>}
+                      {onay.bags && !stock && <button type="button" disabled={onay.busy || onay.blocked || !!onay.session?.id || !(Number(b.kg)>0)} onClick={()=>onay.stockRow(b.form_satir_uid,'create')}>Stoğa kaydet</button>}
+                      {stock && !stock.iptal && !sameKg && <button type="button" disabled={onay.busy} onClick={()=>bigbagSatirDegistir(idx,String(stock.kg))}>Stoktaki KG'yi forma al</button>}
+                      {stock && !stock.iptal && !sameKg && stock.teslim_durumu==='TESLIM_BEKLIYOR' && <button type="button" disabled={onay.busy || onay.blocked || !!onay.session?.id} onClick={()=>onay.stockRow(b.form_satir_uid,'correct')}>KG düzelt</button>}
+                      {stock && !stock.iptal && <BigBagNumune key={stock.bigbag_id} stock={stock} disabled={onay.busy || onay.blocked || !!onay.session?.id} onRefresh={async()=>{await onay.refreshBags();await onDepoVerileriYenile?.()}} />}
+                    </div>}
                     <div style={{ marginTop: 6, fontSize: 10, color: '#166534', fontWeight: 700 }}>İş emri: {ukf.is_emri_no || '-'}</div>
                   </div>
-                ))}
+                )})}
               </div>
             </div>
           )}
@@ -3165,19 +2922,19 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
                 <label style={{ ...etiketStil, fontSize: '10px' }}>
                   Başlangıç
-                  <input type="time" value={s.baslangic_saati} onChange={e => makinaSatirDegistir('yikama_satirlari', idx, 'baslangic_saati', e.target.value)} style={kucukInputStil} />
+                  <input type="time" data-csr-time="true" value={saatNormal(s.baslangic_saati)} onChange={e => makinaSatirDegistir('yikama_satirlari', idx, 'baslangic_saati', e.target.value)} style={kucukInputStil} />
                 </label>
                 <label style={{ ...etiketStil, fontSize: '10px' }}>
                   Duruş
-                  <input type="time" value={s.durus_saati} onChange={e => makinaSatirDegistir('yikama_satirlari', idx, 'durus_saati', e.target.value)} style={kucukInputStil} />
+                  <input type="time" data-csr-time="true" value={saatNormal(s.durus_saati)} onChange={e => makinaSatirDegistir('yikama_satirlari', idx, 'durus_saati', e.target.value)} style={kucukInputStil} />
                 </label>
                 <label style={{ ...etiketStil, fontSize: '10px' }}>
                   Çalışma Süresi
-                  <input type="text" value={s.calisma_suresi} onChange={e => makinaSatirDegistir('yikama_satirlari', idx, 'calisma_suresi', e.target.value)} placeholder="Örn: 6 saat" style={kucukInputStil} />
+                  <input type="text" value={s.calisma_suresi} readOnly placeholder="Örn: 6 saat" style={kucukInputStil} />
                 </label>
                 <label style={{ ...etiketStil, fontSize: '10px' }}>
                   Durma Süresi (dk)
-                  <input type="text" value={s.durma_suresi} onChange={e => makinaSatirDegistir('yikama_satirlari', idx, 'durma_suresi', e.target.value)} placeholder="Örn: 30 dk" style={kucukInputStil} />
+                  <input type="text" value={s.durma_suresi} readOnly={!!saatNormal(mkf.yikama_satirlari[idx+1]?.baslangic_saati)} onChange={e => makinaSatirDegistir('yikama_satirlari', idx, 'durma_suresi', e.target.value)} placeholder="Örn: 30 dk" style={kucukInputStil} />
                 </label>
               </div>
               <label style={{ ...etiketStil, fontSize: '10px' }}>
@@ -3207,19 +2964,19 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
                 <label style={{ ...etiketStil, fontSize: '10px' }}>
                   Başlangıç
-                  <input type="time" value={s.baslangic_saati} onChange={e => makinaSatirDegistir('granul_satirlari', idx, 'baslangic_saati', e.target.value)} style={kucukInputStil} />
+                  <input type="time" data-csr-time="true" value={saatNormal(s.baslangic_saati)} onChange={e => makinaSatirDegistir('granul_satirlari', idx, 'baslangic_saati', e.target.value)} style={kucukInputStil} />
                 </label>
                 <label style={{ ...etiketStil, fontSize: '10px' }}>
                   Duruş
-                  <input type="time" value={s.durus_saati} onChange={e => makinaSatirDegistir('granul_satirlari', idx, 'durus_saati', e.target.value)} style={kucukInputStil} />
+                  <input type="time" data-csr-time="true" value={saatNormal(s.durus_saati)} onChange={e => makinaSatirDegistir('granul_satirlari', idx, 'durus_saati', e.target.value)} style={kucukInputStil} />
                 </label>
                 <label style={{ ...etiketStil, fontSize: '10px' }}>
                   Çalışma Süresi
-                  <input type="text" value={s.calisma_suresi} onChange={e => makinaSatirDegistir('granul_satirlari', idx, 'calisma_suresi', e.target.value)} placeholder="Örn: 12 saat" style={kucukInputStil} />
+                  <input type="text" value={s.calisma_suresi} readOnly placeholder="Örn: 12 saat" style={kucukInputStil} />
                 </label>
                 <label style={{ ...etiketStil, fontSize: '10px' }}>
                   Durma Süresi (dk)
-                  <input type="text" value={s.durma_suresi} onChange={e => makinaSatirDegistir('granul_satirlari', idx, 'durma_suresi', e.target.value)} placeholder="Örn: -" style={kucukInputStil} />
+                  <input type="text" value={s.durma_suresi} readOnly={!!saatNormal(mkf.granul_satirlari[idx+1]?.baslangic_saati)} onChange={e => makinaSatirDegistir('granul_satirlari', idx, 'durma_suresi', e.target.value)} placeholder="Örn: -" style={kucukInputStil} />
                 </label>
               </div>
               <label style={{ ...etiketStil, fontSize: '10px' }}>

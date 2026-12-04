@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = 'https://wymaxpdjzmdohjyqsqkj.supabase.co'
-const supabaseAnonKey = 'sb_publishable_tXKQKEaJ6YgGQKeLzLihtg_qtg6C6vr'
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://wymaxpdjzmdohjyqsqkj.supabase.co'
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_tXKQKEaJ6YgGQKeLzLihtg_qtg6C6vr'
 
 // The pilot is available only in Vite development mode. Production builds stay on the existing flow.
 export const CSR_URETIM_PILOT = import.meta.env.DEV && import.meta.env.VITE_CSR_URETIM_PILOT === '1'

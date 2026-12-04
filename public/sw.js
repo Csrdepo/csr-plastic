@@ -1,15 +1,24 @@
-const CACHE_NAME = 'csr-plastic-pwa-v2'
+const CACHE_NAME = 'csr-plastic-pwa-v3'
 
 // HTML ve navigasyon isteklerinde ağ öncelikli: dağıtılan yeni sürüm önbellekte eskisine takılmaz.
 self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return
 
+  const path = new URL(request.url).pathname
+  if (path.startsWith('/assets/') && /\.(js|css|woff2|png|webp|svg)$/.test(path)) {
+    event.respondWith(caches.open(CACHE_NAME).then(async cache=>{
+      const hit=await cache.match(request);if(hit)return hit
+      const response=await fetch(request)
+      if(response.ok && response.type==='basic' && !/no-store/i.test(response.headers.get('Cache-Control')||'')) await cache.put(request,response.clone()).catch(()=>{})
+      return response
+    }));return
+  }
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).then((response) => {
         const copy = response.clone()
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
+        if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(()=>{})
         return response
       }).catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
     )
@@ -19,7 +28,7 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key.startsWith("csr-plastic-pwa-") && key !== CACHE_NAME).map((key) => caches.delete(key)))
     ).then(() => self.clients.claim())
   )
 })

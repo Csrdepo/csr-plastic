@@ -8,10 +8,19 @@ const MUKERRER_KAYIT_MESAJI =
 
 /** Depo BigBag kayıtlarını son eklenenden başlayarak getirir. */
 export async function bigbagKayitlariniGetir() {
-  return supabase
-    .from(BIGBAG_TABLOSU)
-    .select('*')
-    .order('id', { ascending: false })
+  const all = []
+  let cursor = null
+  for (;;) {
+    let query = supabase.from(BIGBAG_TABLOSU).select('*').order('id', { ascending: false }).limit(500)
+    if (cursor !== null) query = query.lt('id', cursor)
+    const {data,error} = await query
+    if (error || !Array.isArray(data)) return {data:null,error:error || new Error('Stok sayfası okunamadı')}
+    if (!data.length) return {data:all,error:null}
+    const next = data[data.length - 1].id
+    if (next == null || next === cursor) return {data:null,error:new Error('Stok sayfalama ilerlemedi')}
+    all.push(...data)
+    cursor = next
+  }
 }
 
 /** Yeni BigBag kaydı ekler. CSR numarasını veritabanından alır. */

@@ -38,3 +38,11 @@ OKU.txt
 node_modules/
 dist/
 *SUPABASE_SERVICE_ROLE_KEY*
+
+# CSR security V1
+!.env.example
+.csr-backup/
+/CSR-*/
+CSR_*.sql
+supabase/.temp/
+supabase/baseline-private/

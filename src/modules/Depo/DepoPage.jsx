@@ -1,17 +1,25 @@
+import AraSiloDepo from '../../components/AraSiloDepo.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
 import OzelGrafikTooltip from '../../components/OzelGrafikTooltip.jsx'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, Legend } from 'recharts'
 import { QRCodeSVG } from 'qrcode.react'
+import { useEffect, useRef, useState } from 'react'
+import BigBagYonetim from '../../components/BigBagYonetim.jsx'
+import { B5_AKTIF, b5Rpc } from '../../components/bigbagB5.js'
 
 // Depo ekranının sunum katmanı. Veri/oturum denetleyicisi App.jsx içinde kalır.
-export default function DepoPage({ context }) {
+export default function DepoPage({ context, onStockRefresh }) {
+  const printLock=useRef(false)
+  const [printBusy,setPrintBusy]=useState(false)
+  const [printError,setPrintError]=useState('')
+  const [labelRefresh,setLabelRefresh]=useState(0)
   const {
     depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet,
     DURUM_RENKLERI,
     HAMMADDE_KAYNAKLARI,
     HAT_SECENEKLERI,
     MUSTERI_LISTESI,
-    SEVKİYAT_EMAIL,
+    
     URUN_KODLARI,
     aciklama,
     agromelStok,
@@ -166,8 +174,35 @@ export default function DepoPage({ context }) {
     yeniKayitEkle
   } = context
 
+  const [depoB5Yetki,setDepoB5Yetki]=useState(null)
+  const [depoB5Hata,setDepoB5Hata]=useState('')
+  useEffect(()=>{if(!B5_AKTIF)return;let alive=true;const load=()=>b5Rpc('csr_b5_yetki').then(p=>{if(alive){setDepoB5Yetki(p);setDepoB5Hata('')}}).catch(e=>{if(alive)setDepoB5Hata(e.message)});load();const t=setInterval(load,30000);return()=>{alive=false;clearInterval(t)}},[])
+  const siloYetki=Boolean(depoIzin.liste&&depoB5Yetki?.aktif&&(depoB5Yetki.rapor||depoB5Yetki.teslim))
+  const teslimYetki=Boolean(depoB5Yetki?.aktif&&depoB5Yetki.teslim)
+  const raporYetki=Boolean(depoB5Yetki?.aktif&&depoB5Yetki.rapor)
+  useEffect(()=>{if(!depoB5Yetki)return;if((['silo','ara'].includes(sekme)&&!siloYetki)||(sekme==='teslim'&&!teslimYetki)||(sekme==='rapor'&&!raporYetki))setSekme(depoIzin.liste?'dashboard':depoIzin.ekle?'ekle':depoIzin.qr?'qr':'sevkiyat')},[depoB5Yetki,sekme,siloYetki,teslimYetki,raporYetki,depoIzin.liste,depoIzin.ekle,depoIzin.qr,setSekme])
+  async function etiketiYazdir(){
+    if(printLock.current||!seciliEtiket)return
+    if(!B5_AKTIF){if(depoIzin.yazdir)window.print();return}
+    printLock.current=true;setPrintBusy(true);setPrintError('')
+    try{
+      const k=seciliEtiket
+      const status=await b5Rpc('csr_b5_etiket_durum',{p_bigbag_id:k.id})
+      if(status?.basarili!==true)throw Error('Etiket durumu doğrulanamadı.')
+      if(status.bagli){
+        const same=x=>x.seri_no===k.seri_no&&Number(x.kg)===Number(k.miktar)&&rLdpeKodNormalizeEt(x.urun_kodu)===rLdpeKodNormalizeEt(k.urun_kodu)
+        if(!same(status))throw Error('Etiket bilgisi değişmiş. Kapatıp güncel BigBag kaydını açın.')
+        const result=await b5Rpc('csr_bigbag_qr_yazdir',{p_bigbag_id:k.id,p_surum:status.surum})
+        if(result?.basarili!==true||!same(result))throw Error('QR bilgisi doğrulanamadı; etiketi yenileyin.')
+      } else if(!depoIzin.yazdir)throw Error('Eski etiket yazdırma yetkiniz yok.')
+      window.print()
+      setLabelRefresh(v=>v+1)
+      try{await onStockRefresh?.()}catch{}
+    }catch(e){setPrintError(e.message)}finally{printLock.current=false;setPrintBusy(false)}
+  }
   return (
     <>
+          {B5_AKTIF && depoIzin.sevkEkle && genelFiltreliKayitlar.some(k=>k.durum==='DEPO SEVK'&&typeof k.b5_sevkiyata_hazir!=='boolean') && <div className="no-print" style={{padding:10,background:'#fffbeb',color:'#92400e',borderRadius:8}}>Teslim durumları henüz okunamadı. Sevkiyat seçimi kapalı. <button type="button" onClick={onStockRefresh}>Stoku yenile</button></div>}
           {aktifFiltreEtiketleri.length > 0 && (
             <div
               style={{
@@ -199,7 +234,7 @@ export default function DepoPage({ context }) {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(85px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
               gap: '6px',
               marginBottom: '14px',
               backgroundColor: '#bbf7d0',
@@ -208,14 +243,18 @@ export default function DepoPage({ context }) {
             }}
           >
             {[
-              { id: 'dashboard', label: 'Depo Ana Sayfa', activeBg: '#15803d' },
-              { id: 'ekle', label: '+ Yeni Giriş', activeBg: '#15803d' },
-              { id: 'qr', label: 'QR / Kod Sorgu', activeBg: '#16a34a' },
-              { id: 'liste', label: `Liste (${genelFiltreliKayitlar.length})`, activeBg: '#15803d' },
+              { id: 'dashboard', label: 'Depo Ana Sayfa', icon:'⌂', activeBg: '#15803d' },
+              { id: 'ekle', label: 'Yeni Giriş', icon:'＋', activeBg: '#15803d' },
+              { id: 'qr', label: 'QR / Kod Sorgu', icon:'▦', activeBg: '#16a34a' },
+              { id: 'liste', label: `BigBag Listesi (${genelFiltreliKayitlar.length})`, icon:'▤', activeBg: '#15803d' },
               ...(depoIzin.sevkOku
-                ? [{ id: 'sevkiyat', label: 'Sevkiyat Formu', activeBg: '#0f766e' }]
-                : [])
-            ].filter(t => ({dashboard: depoIzin.liste, liste: depoIzin.liste, ekle: depoIzin.ekle, qr: depoIzin.qr, sevkiyat: depoIzin.sevkOku})[t.id]).map(t => (
+                ? [{ id: 'sevkiyat', label: 'Sevkiyat Formu', icon:'🚚', activeBg: '#0f766e' }]
+                : []),
+              {id:'teslim',label:'Fiziksel Teslim / QR',icon:'✓',activeBg:'#15803d'},
+              {id:'silo',label:'Homojenizasyon Silosu',icon:'▥',activeBg:'#15803d'},
+              {id:'ara',label:'Ara Ürün Çuvalları',icon:'▣',activeBg:'#15803d'},
+              {id:'rapor',label:'Stok Raporları',icon:'▥',activeBg:'#15803d'}
+            ].filter(t => ({dashboard: depoIzin.liste, liste: depoIzin.liste, ekle: depoIzin.ekle, qr: depoIzin.qr, sevkiyat: depoIzin.sevkOku,teslim:teslimYetki,silo:siloYetki,ara:siloYetki,rapor:raporYetki})[t.id]).map(t => (
               <button
                 key={t.id}
                 type="button"
@@ -232,22 +271,27 @@ export default function DepoPage({ context }) {
                   setSekme(t.id)
                 }}
                 style={{
-                  padding: '10px 4px',
+                  padding: '12px 8px',
                   borderRadius: '9px',
-                  border: 'none',
+                  border: '1px solid #a7d6b5',
+                  display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:5,minHeight:66,
                   fontWeight: 'bold',
                   fontSize: '12px',
                   cursor: 'pointer',
-                  backgroundColor: sekme === t.id ? t.activeBg : 'transparent',
+                  backgroundColor: sekme === t.id ? t.activeBg : '#fff',
                   color: sekme === t.id ? '#f0fdf4' : '#14532d',
                   boxShadow: sekme === t.id ? '0 4px 10px rgba(22, 163, 74, 0.25)' : 'none',
                   transition: 'all 0.15s ease'
                 }}
               >
-                {t.label}
+                <span aria-hidden="true" style={{fontSize:21,lineHeight:1}}>{t.icon}</span>{t.label}
               </button>
             ))}
           </div>
+
+          {depoB5Hata&&<div className="no-print" role="alert" style={{color:'#991b1b',padding:8}}>Yeni depo bölümlerinin yetkisi okunamadı: {depoB5Hata}</div>}
+          {B5_AKTIF && siloYetki && <AraSiloDepo section={sekme} onStockRefresh={onStockRefresh} onBag={k=>{setPrintError('');setDetayKayit(null);setSeciliEtiket({...k,_b5:true})}} onSiloBag={depoIzin.ekle?kod=>{setKaynak('HOMOJENİZASYON SİLOSU');setUrunKodu(kod);setMiktar('');setSekme('ekle')}:undefined} />}
+          {B5_AKTIF && (teslimYetki||raporYetki) && <BigBagYonetim section={sekme} mode="depo" onStockRefresh={onStockRefresh} refreshKey={labelRefresh} onLabel={k=>{setPrintError('');setDetayKayit(null);setSeciliEtiket({...k,_b5:true})}} />}
 
           {sevkiyatModalAcik && depoIzin.sevkEkle && (
             <div
@@ -823,7 +867,7 @@ export default function DepoPage({ context }) {
             </div>
           )}
 
-          {seciliEtiket && depoIzin.etiket && (
+          {seciliEtiket && (depoIzin.etiket || (B5_AKTIF && seciliEtiket._b5)) && (
             <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: '16px' }}>
               <div id="yazdirilacak-etiket" style={{ backgroundColor: 'white', padding: '24px', borderRadius: '14px', width: '320px', textAlign: 'center', border: '2px solid #15803d' }}>
                 <QRCodeSVG value={qrLinkiOlustur(seciliEtiket.seri_no)} size={160} />
@@ -841,13 +885,14 @@ export default function DepoPage({ context }) {
                 </div>
 
                 <div className="no-print" style={{ display: 'flex', gap: '8px', marginTop: '18px' }}>
-                  {depoIzin.yazdir && (<button onClick={() => window.print()} style={{ flex: 1, padding: '12px', backgroundColor: '#16a34a', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>
-                    Etiketi Yazdır
+                  {(depoIzin.yazdir || (B5_AKTIF && seciliEtiket._b5)) && (<button disabled={printBusy} onClick={etiketiYazdir} style={{ flex: 1, padding: '12px', backgroundColor: '#16a34a', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>
+                    {printBusy ? 'İşleniyor…' : 'Etiketi Yazdır'}
                   </button>)}
-                  <button onClick={() => setSeciliEtiket(null)} style={{ flex: 1, padding: '12px', backgroundColor: '#64748b', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>
+                  <button disabled={printBusy} onClick={() => {setPrintError('');setSeciliEtiket(null)}} style={{ flex: 1, padding: '12px', backgroundColor: '#64748b', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>
                     Kapat
                   </button>
                 </div>
+                {printError && <div className="no-print" role="alert" style={{padding:8,background:'#fef2f2',color:'#991b1b'}}>{printError}</div>}
               </div>
             </div>
           )}
@@ -2130,6 +2175,7 @@ export default function DepoPage({ context }) {
                           {depoIzin.sevkEkle && (<input
                             type="checkbox"
                             checked={seciliMi}
+                            disabled={B5_AKTIF && k.b5_sevkiyata_hazir!==true && !seciliMi}
                             onClick={e => e.stopPropagation()}
                             onChange={() => sevkiyatSecimDegistir(k.id)}
                             title="Sevkiyat listesine ekle"
@@ -2139,6 +2185,7 @@ export default function DepoPage({ context }) {
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '7px', flexWrap: 'wrap' }}>
                               <span style={{ fontWeight: 'bold', fontSize: '14px', color: '#14532d' }}>{k.seri_no}</span>
+                              {B5_AKTIF && k.b5_teslim_durumu==='TESLIM_BEKLIYOR' && <span style={{fontSize:11,color:'#92400e',background:'#fef3c7',padding:'2px 5px',borderRadius:4}}>Teslim bekliyor</span>}
                               <span
                                 style={{
                                   padding: '3px 8px',
