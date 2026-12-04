@@ -394,23 +394,22 @@ export default function App() {
 const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
   useEffect(() => {
+    setUretimIsEmirleri([])
     if (!operasyonAcik) return
-    try {
-      const yerelIsEmirleri = JSON.parse(localStorage.getItem('urt_fr_008_is_emirleri') || '[]')
-      if (Array.isArray(yerelIsEmirleri) && yerelIsEmirleri.length > 0) {
-        setUretimIsEmirleri(yerelIsEmirleri)
-      }
-    } catch (e) { console.warn("CSR yerel işlem tamamlanamadı", e?.name || "Error") }
-
+    let cancelled = false
     async function isEmirleriniGetir() {
-      const { data, error } = await uretimIsEmirleriniGetir()
-      if (!error && Array.isArray(data) && data.length > 0) {
-        setUretimIsEmirleri(data)
-        localStorage.setItem('urt_fr_008_is_emirleri', JSON.stringify(data))
+      try {
+        const { data, error } = await uretimIsEmirleriniGetir()
+        if (cancelled) return
+        if (!error && Array.isArray(data)) setUretimIsEmirleri(data)
+        else if (import.meta.env.DEV) console.warn('İş emirleri okunamadı', error?.code)
+      } catch (error) {
+        if (!cancelled && import.meta.env.DEV) console.warn('İş emri bağlantı hatası', error?.name)
       }
     }
     isEmirleriniGetir()
-  }, [operasyonAcik])
+    return () => { cancelled = true }
+  }, [operasyonAcik, oturum?.user?.id])
 
   async function gunlukIsEmirleriniGetir() {
     const istekNo = ++gunlukIsEmriIstekNo.current

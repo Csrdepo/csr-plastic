@@ -1,0 +1,16 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { jsonOku, jsonYaz } from '../src/components/guvenliDepolama.js';
+import { hataMesaji } from '../src/components/hataMesaji.js';
+import { vardiyaAnahtari } from '../src/components/vardiyaZamani.js';
+import { readFileSync } from 'node:fs';
+const broken = {getItem(){throw Error('blocked')},setItem(){throw Error('quota')}};
+test('depolama erişimi engelli',()=>assert.equal(jsonOku(broken,'k',42),42));
+test('depolama kota hatası',()=>assert.equal(jsonYaz(broken,'k',{}),false));
+test('depolama nesnesi yok',()=>assert.equal(jsonYaz(null,'k',{}),false));
+test('bozuk JSON',()=>assert.equal(jsonOku({getItem:()=>'{abc'},'k','fallback'),'fallback'));
+test('JSON yaz ve oku',()=>{let v;const s={getItem:()=>v,setItem:(_,x)=>{v=x}};assert.equal(jsonYaz(s,'k',{a:1}),true);assert.deepEqual(jsonOku(s,'k'),{a:1})});
+test('yetki hatası Türkçe',()=>assert.match(hataMesaji({code:'42501'}),/yetkiniz/));
+test('mükerrer kayıt',()=>assert.match(hataMesaji({code:'23505'}),/zaten/));
+test('ham hata metni gizli',()=>assert.ok(!hataMesaji({message:'secret internal detail'}).includes('secret')));
+for(const [t,gun,vardiya] of [['2026-12-04T04:59:59Z','2026-12-03',2],['2026-12-04T05:00:00Z','2026-12-04',1],['2026-12-04T16:59:59Z','2026-12-04',1],['2026-12-04T17:00:00Z','2026-12-04',2],['2027-01-01T00:00:00Z','2026-12-31',2]])test('TR vardiya sınırı '+t,()=>assert.deepEqual(vardiyaAnahtari(new Date(t)),{gun,vardiya}));
+test('mail SQL 10 TRT, eski görev adı korunur',()=>{const s=readFileSync(new URL('../supabase/operations/04_Mail_Zamanlayici.sql',import.meta.url),'utf8');assert.match(s,/csr_uretim_mail_v1_0805','0,5,10,15 7 \* \* \*'/);assert.ok(!s.includes('5,10,15,20 5 * * *'))});

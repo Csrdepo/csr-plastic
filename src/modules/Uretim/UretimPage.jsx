@@ -1,3 +1,5 @@
+import { jsonYaz, tarayiciDeposu } from '../../components/guvenliDepolama.js'
+import { hataMesaji } from '../../components/hataMesaji.js'
 import UretimMailDurumu from './UretimMailDurumu.jsx'
 import AraUrunGiris, { AraUrunDetay } from '../../components/AraUrunGiris.jsx'
 import { makinaSureleri, saatNormal } from './uretimSure.mjs'
@@ -1155,8 +1157,8 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           .maybeSingle()
 
         if (error) {
-          console.error('Kayıt silme hatası:', error)
-          alert('Kayıt silinemedi: ' + error.message)
+          if (import.meta.env.DEV) console.error('Kayıt silme hatası:', error)
+          alert('Kayıt silinemedi: ' + hataMesaji(error))
           return
         }
 
@@ -1171,13 +1173,13 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       )
 
       secilen.setGecmis(guncel)
-      localStorage.setItem(secilen.localKey, JSON.stringify(guncel))
+      const onbellekOk = jsonYaz(tarayiciDeposu(), secilen.localKey, guncel)
 
       setDetayModal(null)
-      alert('Kayıt başarıyla silindi.')
+      alert(onbellekOk ? 'Kayıt başarıyla silindi.' : 'Kayıt silindi. Cihaz önbelleği güncellenemedi; arşivi yenileyin.')
     } catch (error) {
-      console.error('Kayıt silme işlemi başarısız:', error)
-      alert('Silme işlemi sırasında hata oluştu: ' + error.message)
+      if (import.meta.env.DEV) console.error('Kayıt silme işlemi başarısız:', error)
+      alert('Silme işleminin sonucu doğrulanamadı. Tekrar denemeden arşivi kontrol edin. ' + hataMesaji(error))
     }
   }
   const tarihAraligindaMi = tarihDegeri => {
