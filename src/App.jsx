@@ -9,6 +9,7 @@ import { useArizaBildirimleri } from './components/useArizaBildirimleri.js'
 import { bosSevkiyatFormuOlustur } from './modules/Depo/sevkiyatUtils.js'
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react'
 import { supabase, createPasswordChangeClient } from './supabaseClient'
+import { cikisiDogrula } from './components/cikisDogrulama.js'
 import { B5_AKTIF, b5Rpc } from './components/bigbagB5.js'
 import useYetkiler from './modules/Yetki/useYetkiler.js'
 import { useHammaddeYetki } from './modules/Hammadde/hammaddeService.js'
@@ -50,6 +51,8 @@ export default function App() {
   const [arsivHedef, setArsivHedef] = useState(null)
 
   const [oturum, setOturum] = useState(null)
+  const cikisKilidi = useRef(false)
+  const [cikisBekliyor, setCikisBekliyor] = useState(false)
   const [bildirimSayfasi, setBildirimSayfasi] = useState(null)
   const bildirimler = useArizaBildirimleri(oturum?.user?.id)
   function bildirimMerkeziAc() {
@@ -724,26 +727,37 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   }
 
   async function cikisYap() {
-    if (!window.confirm('Oturumdan çıkış yapmak istiyor musunuz?')) return
-    try { await telefonBildiriminiKapat() } catch { window.alert("Telefon bildirimini kapatmak için cihaz ayarlarını kontrol edin.") }
-    await supabase.auth.signOut()
-    setOturum(null)
-    setKayitlar([])
-    setKayitliSevkiyatListeleri([])
-    setDetayKayit(null)
-    setSeciliEtiket(null)
-    setSatisModaliKayit(null)
-    setSeciliSevkiyatIdler([])
-    setSevkiyatModalAcik(false)
-    setHizliSayimModu(false)
-    setQrSayimModu(false)
-    setDurum('DEPO SEVK')
-    setSayimDurumu('Sayılmadı')
-    setSevkiyatFormu(bosSevkiyatFormuOlustur(bugunTarih))
-    setAnaBolum(null)
-    setArsivMenu(false)
-    setArsivHedef(null)
-    setGirisModalAcik(false)
+    if (cikisKilidi.current || !window.confirm('Oturumdan çıkış yapmak istiyor musunuz?')) return
+    cikisKilidi.current = true
+    setCikisBekliyor(true)
+    try {
+      const sonuc = await cikisiDogrula(telefonBildiriminiKapat, () => supabase.auth.signOut())
+      if (!sonuc.basarili) {
+        window.alert('Çıkış doğrulanamadı. Bağlantınızı kontrol edip tekrar deneyin. Ortak cihazı bu durumda açık bırakmayın.')
+        return
+      }
+      setOturum(null)
+      setKayitlar([])
+      setKayitliSevkiyatListeleri([])
+      setDetayKayit(null)
+      setSeciliEtiket(null)
+      setSatisModaliKayit(null)
+      setSeciliSevkiyatIdler([])
+      setSevkiyatModalAcik(false)
+      setHizliSayimModu(false)
+      setQrSayimModu(false)
+      setDurum('DEPO SEVK')
+      setSayimDurumu('Sayılmadı')
+      setSevkiyatFormu(bosSevkiyatFormuOlustur(bugunTarih))
+      setAnaBolum(null)
+      setArsivMenu(false)
+      setArsivHedef(null)
+      setGirisModalAcik(false)
+      if (sonuc.bildirimHatasi) window.alert('Çıkış yapıldı. Telefon bildirimini kapatmak için cihaz ayarlarını kontrol edin.')
+    } finally {
+      cikisKilidi.current = false
+      setCikisBekliyor(false)
+    }
   }
 
   function kartGrubunaGit(filtreObj) {
@@ -1708,6 +1722,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
             <button
               type="button"
               onClick={cikisYap}
+              disabled={cikisBekliyor}
               className="csr-logout"
               style={{
                 padding: '9px 16px',
@@ -2103,6 +2118,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
             <button
               type="button"
               onClick={cikisYap}
+              disabled={cikisBekliyor}
               title={`Çıkış Yap (${oturum.user?.email})`}
               style={{
                 height: '36px',

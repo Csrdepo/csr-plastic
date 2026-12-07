@@ -1,3 +1,4 @@
+import { gorunurYenileme } from '../../components/gorunurYenileme.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { stokRpc, sayi } from '../Hammadde/hammaddeService'
 import './ForkliftPage.css'
@@ -17,7 +18,7 @@ export default function ForkliftPage({yetki}) {
   const r=await Promise.allSettled(calls.map(([,rpc])=>stokRpc(rpc)));if(n!==nesil.current)return
   const errs=[];r.forEach((x,i)=>{calls[i][2](x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);if(x.status==='rejected')errs.push(calls[i][0]+': '+x.reason.message)});setHata(errs.join(' | '))
  }catch(e){if(n===nesil.current){setAraclar([]);setBolgeler([]);setGorevler([]);setUretimGorevler([]);setHata(e.message)}}finally{if(n===nesil.current)setYuk(false)}},[])
- useEffect(()=>{yenile();const t=setInterval(()=>{if(!document.hidden) yenile()},60000);return()=>{clearInterval(t);nesil.current++}},[yenile])
+ useEffect(()=>{const stop=gorunurYenileme(()=>{if(!kilit.current)return yenile()},60000);return()=>{stop();nesil.current++}},[yenile])
  async function vardiyaSec(v){if(kilit.current)return;kilit.current=true;setYaz(true);setHata('');try{await stokRpc('vardiya_sec',{p_vardiya:v});await yenile()}catch(e){setHata(e.message)}finally{kilit.current=false;setYaz(false)}}
  async function indirmeKaydet(bitti){
   if(kilit.current||!bilgi?.operator||!bilgi?.aktif||!indirme)return

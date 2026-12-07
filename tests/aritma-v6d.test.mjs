@@ -1,0 +1,12 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {aritmaYenileme} from '../src/modules/Aritma/aritmaYenileme.js'
+const flush=()=>new Promise(r=>setImmediate(r))
+function ortam(){const document=new EventTarget(),window=new EventTarget();document.hidden=false;let tick,cleared=false;return {document,window,navigator:{onLine:true},setInterval(fn,ms){assert.equal(ms,15000);tick=fn;return 1},clearInterval(){cleared=true},tick:()=>tick(),cleared:()=>cleared}}
+function kur(o, overrides={}){const state={n:0,sonuc:[],hatalar:[],kilit:false};const stop=aritmaYenileme({kilitli:()=>state.kilit,oku:async()=>++state.n,uygula:x=>state.sonuc.push(x),hata:e=>state.hatalar.push(e.message),...overrides},o);return {state,stop}}
+test('Arıtma gizli veya çevrimdışı iken sorgu yok, dönüşte yeniler',async()=>{const o=ortam();o.document.hidden=true;const {state,stop}=kur(o);assert.equal(state.n,0);o.document.hidden=false;o.navigator.onLine=false;o.tick();assert.equal(state.n,0);o.navigator.onLine=true;o.window.dispatchEvent(new Event('online'));await flush();assert.deepEqual(state.sonuc,[1]);stop()})
+test('Arıtma kirli taslakta sorgu başlatmaz',async()=>{const o=ortam();const {state,stop}=kur(o,{kilitli:()=>true});o.tick();await flush();assert.equal(state.n,0);stop()})
+test('Arıtma sorgu sırasında taslak kirlenirse yanıt uygulanmaz',async()=>{const o=ortam();let resolve;const {state,stop}=kur(o,{oku:()=>new Promise(r=>resolve=r)});state.kilit=true;resolve('eski');await flush();assert.deepEqual(state.sonuc,[]);stop()})
+test('Arıtma kapanmış ekrana geç gelen yanıt uygulanmaz',async()=>{const o=ortam();let resolve;const {state,stop}=kur(o,{oku:()=>new Promise(r=>resolve=r)});stop();resolve('eski');await flush();assert.deepEqual(state.sonuc,[]);assert.equal(o.cleared(),true)})
+test('Arıtma eşzamanlı yenileme çağrılarını birleştirir',async()=>{const o=ortam();let n=0,resolve;const {state,stop}=kur(o,{oku:()=>{n++;return new Promise(r=>resolve=r)}});o.tick();o.window.dispatchEvent(new Event('focus'));assert.equal(n,1);resolve('ok');await flush();assert.deepEqual(state.sonuc,['ok']);stop()})
+test('Arıtma geçici ağ hatasından sonra tekrar sorgular',async()=>{const o=ortam();let n=0;const {state,stop}=kur(o,{oku:async()=>{if(++n===1)throw Error('ağ');return 'ok'}});await flush();assert.deepEqual(state.hatalar,['ağ']);o.tick();await flush();assert.deepEqual(state.sonuc,['ok']);stop()})

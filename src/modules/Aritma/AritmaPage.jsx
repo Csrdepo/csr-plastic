@@ -4,6 +4,7 @@ import {formlar,donemSaatleri,donemSec,donemSecenekleri,donemKimlik,donemEtiket,
 import AritmaForm from './AritmaForm.jsx'
 import './aritma.css'
 import {aritmaHata} from './aritmaHata.js'
+import {aritmaYenileme} from './aritmaYenileme.js'
 import {yazdir} from './aritmaYazdir.js'
 const bugun=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
 async function rpc(ad,p={}){try{const {data,error}=await supabase.rpc(ad,p);if(error)throw error;return data}catch(error){throw new Error(aritmaHata(error))}}
@@ -15,7 +16,12 @@ function Operator({plan:ilkPlan,operator,geri}){
  const lock=useRef(false),exit=useRef(false),alive=useRef(true),generation=useRef(0)
  exit.current=dirty||busy;useExit(exit)
  useEffect(()=>{alive.current=true;const id=setInterval(()=>C(Date.now()),15000);return()=>{alive.current=false;clearInterval(id)}},[])
- useEffect(()=>{let active=true,running=false;const yenile=async()=>{if(exit.current||running)return;running=true;try{const x=await rpc('csr_aritma_v6_durum');if(active&&!exit.current){if(x.rol!=='operator'||!x.aktif){P(null);YH('Arıtma erişimi kapalı.');return}P(x.plan);YH('')}}catch(e){if(active)YH('Vardiya yenilenemedi: '+e.message)}finally{running=false}};const id=setInterval(yenile,15000);return()=>{active=false;clearInterval(id)}},[])
+ useEffect(()=>aritmaYenileme({
+  kilitli:()=>exit.current,
+  oku:()=>rpc('csr_aritma_v6_durum'),
+  uygula:x=>{if(x.rol!=='operator'||!x.aktif){P(null);YH('Arıtma erişimi kapalı.');return}P(x.plan);YH('')},
+  hata:e=>YH('Vardiya yenilenemedi: '+e.message)
+ }),[])
  const gun=d?.gun,kod=d?.kod,fmId=d?.fm_id,baslangic=d?.baslangic,bitis=d?.bitis
  const fmKapali=kod==='FM'&&!plan?.fm_yazma_acik
  const c=d?taslakCagrisi(d,tab):null
