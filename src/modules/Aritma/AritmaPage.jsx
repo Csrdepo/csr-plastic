@@ -3,9 +3,10 @@ import {supabase} from '../../supabaseClient.js'
 import {formlar,donemSaatleri,donemSec,donemSecenekleri,donemKimlik,donemEtiket,taslakCagrisi} from './aritmaFormlari.js'
 import AritmaForm from './AritmaForm.jsx'
 import './aritma.css'
+import {aritmaHata} from './aritmaHata.js'
 import {yazdir} from './aritmaYazdir.js'
 const bugun=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
-async function rpc(ad,p={}){const {data,error}=await supabase.rpc(ad,p);if(error)throw new Error(error.message);return data}
+async function rpc(ad,p={}){try{const {data,error}=await supabase.rpc(ad,p);if(error)throw error;return data}catch(error){throw new Error(aritmaHata(error))}}
 function useExit(kilit){useEffect(()=>{const kontrol=e=>{e.detail.push(()=>!kilit.current)};const unload=e=>{if(kilit.current){e.preventDefault();e.returnValue=''}};window.addEventListener('csr:before-module-exit',kontrol);window.addEventListener('beforeunload',unload);return()=>{window.removeEventListener('csr:before-module-exit',kontrol);window.removeEventListener('beforeunload',unload)}},[kilit])}
 function Operator({plan:ilkPlan,operator,geri}){
  const [plan,P]=useState(ilkPlan),[yenileHata,YH]=useState(''),[tercih,Tercih]=useState('')
