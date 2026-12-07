@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {donemSaatleri,donemSec,donemSecenekleri,donemKimlik,donemEtiket,taslakCagrisi} from '../src/modules/Aritma/aritmaFormlari.js';
+const fm={kod:'FM',kaynak:'FAZLA_MESAI',gun:'2026-12-07',fm_id:'9007199254740993',baslangic:'2026-12-07T21:30:00+03:00',bitis:'2026-12-08T02:00:00+03:00'};
+const normal={kod:'M',kaynak:'PLAN',gun:'2026-12-07',baslangic:'2026-12-07T08:00:00+03:00',bitis:'2026-12-07T18:00:00+03:00'};
+test('FM gece yarısı ve kısmi son aralık',()=>assert.deepEqual(donemSaatleri(fm.baslangic,fm.bitis).map(x=>x.saat),['21:30','23:30','01:30']));
+test('FM bitiş anı ölçüm listesine dahil değil',()=>assert.deepEqual(donemSaatleri('2026-12-07T18:15:00+03:00','2026-12-07T20:15:00+03:00').map(x=>x.saat),['18:15']));
+test('Geçersiz süreler reddedilir',()=>{for(const [b,e] of [['x','y'],[fm.bitis,fm.baslangic],[fm.baslangic,'2026-12-09T02:00:00+03:00']])assert.deepEqual(donemSaatleri(b,e),[])});
+test('FM kimliği yoksa dönem seçilmez',()=>assert.equal(donemSec({aktif_donem:{...fm,fm_id:null}}),null));
+test('FM kapalıyken normal ek süre korunur; iki dönem seçilebilir',()=>{const p={aktif_donem:fm,taslak_ek_sure:normal,fm_yazma_acik:false};assert.equal(donemSec(p),normal);assert.equal(donemSecenekleri(p).length,2);assert.equal(donemSec(p,donemKimlik(fm)),fm)});
+test('FM açıkken aktif dönem öncelikli; FM kimliği korunur',()=>{assert.equal(donemSec({aktif_donem:fm,taslak_ek_sure:normal,fm_yazma_acik:true}),fm);assert.deepEqual(taslakCagrisi(fm,'saatlik'),{ad:'csr_aritma_fm_taslak',args:{p_fm_id:fm.fm_id,p_form:'saatlik'}})});
+test('Normal vardiya RPC sözleşmesi korunur',()=>assert.deepEqual(taslakCagrisi(normal,'teslim'),{ad:'csr_aritma_taslak',args:{p_form:'teslim',p_gun:normal.gun,p_vardiya:'M'}}));
+test('Aynı gün iki farklı FM ayrı kimlik, arşiv etiketi dinamik',()=>{assert.notEqual(donemKimlik(fm),donemKimlik({...fm,fm_id:'2'}));assert.equal(donemEtiket({...fm,vardiya:'FM'}),'FM · 21:30–02:00');assert.equal(donemEtiket(normal),'08:00–18:00')});
