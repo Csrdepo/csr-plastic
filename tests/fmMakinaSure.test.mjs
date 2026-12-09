@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fmSure,fmZamanPenceresi} from '../src/modules/Ayristirma/fmMakinaSure.mjs';
+const a='2026-12-12T08:00:00+03:00',b='2026-12-12T12:00:00+03:00';
+test('240 dakika ve kapasite',()=>assert.deepEqual(fmSure(a,b,180,60,900),{sure_siniri_dk:240,toplam_dk:240,kapasite:300}));
+test('gece yarısı',()=>assert.equal(fmSure('2026-12-12T20:00:00+03:00','2026-12-13T02:00:00+03:00',300,60,500).sure_siniri_dk,360));
+test('sınır aşımı',()=>assert.throws(()=>fmSure(a,b,180,61,900)));
+test('negatif süre',()=>assert.throws(()=>fmSure(a,b,-1,60,900)));
+test('NaN kg',()=>assert.throws(()=>fmSure(a,b,180,60,NaN)));
+test('sıfır çalışma',()=>assert.equal(fmSure(a,b,0,240,0).kapasite,null));
+test('biten dönem yeni taslak açamaz',()=>assert.equal(fmZamanPenceresi(a,b,b,false),false));
+test('eski taslak ek süre',()=>assert.equal(fmZamanPenceresi(a,b,'2026-12-12T12:29:59+03:00',true),true));
+test('yeni vardiya ve eski taslak aynı anda',()=>{const now='2026-12-12T12:15:00+03:00';assert.equal(fmZamanPenceresi(a,b,now,true),true);assert.equal(fmZamanPenceresi(b,'2026-12-12T16:00:00+03:00',now,false),true)});
+test('ek süre kesin sınır',()=>assert.equal(fmZamanPenceresi(a,b,'2026-12-12T12:30:00+03:00',true),false));
