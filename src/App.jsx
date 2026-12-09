@@ -999,6 +999,49 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     } catch (error) { alert(error.message) }
   }
 
+  async function backflushIsEmrindenAl(emirler) {
+    const numaralar = [...new Set(
+      emirler.map(x => String(x.is_emri_no || '').trim()).filter(Boolean)
+    )]
+    if (!numaralar.length) return ''
+
+    const sonGun = uretimTarihi || bigbagUretimGunu
+    const baslangic = new Date(sonGun + 'T00:00:00Z')
+    baslangic.setUTCDate(baslangic.getUTCDate() - 4)
+    const ilkGun = baslangic.toISOString().slice(0, 10)
+
+    const { data, error } = await supabase
+      .from('is_emirleri')
+      .select('is_emri_no, backflush_elek_no, tarih, extruder_hatti, yikama_hatti')
+      .in('is_emri_no', numaralar)
+      .gte('tarih', ilkGun)
+      .lte('tarih', sonGun)
+
+    if (error) throw Error(error.message)
+
+    const elekler = []
+    for (const no of numaralar) {
+      const bulunan = (data || []).filter(x => x.is_emri_no === no && (x.extruder_hatti?.trim() || x.yikama_hatti?.trim()))
+      if (bulunan.length !== 1 || !bulunan[0].backflush_elek_no?.trim()) {
+        throw Error(no + ': Back-Flush elek bilgisi eksik veya belirsiz.')
+      }
+      elekler.push(bulunan[0].backflush_elek_no.trim())
+    }
+    return [...new Set(elekler)].sort().join(' / ')
+  }
+
+  useEffect(() => {
+    if (!operasyonAcik || !depoIzin.gunlukOku || kaynak !== 'HOMOJENİZASYON SİLOSU') return
+    let iptal = false
+    setBackFlushFiltre('')
+    if (!gunlukIsEmriYukleniyor) {
+      backflushIsEmrindenAl(gunlukIsEmirleri)
+        .then(v => { if (!iptal) setBackFlushFiltre(v) })
+        .catch(() => { if (!iptal) setBackFlushFiltre('') })
+    }
+    return () => { iptal = true }
+  }, [gunlukIsEmirleri, gunlukIsEmriYukleniyor, uretimTarihi, bigbagUretimGunu, kaynak, operasyonAcik, depoIzin.gunlukOku, oturum?.user?.id])
+
   async function yeniKayitEkle(e) {
     e.preventDefault()
     if (!depoIzin.ekle || (durum !== 'DEPO SEVK' && !depoDurumIzni(durum)) || (sayimDurumu === 'Sayıldı' && !depoIzin.sayim)) return
@@ -1026,13 +1069,24 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       ]
     )
 
+    let kaydedilecekBackflush = backFlushFiltre
+
+    if (kaynak === 'HOMOJENİZASYON SİLOSU') {
+      try {
+        kaydedilecekBackflush = await backflushIsEmrindenAl(gunlukIsEmirleri)
+        setBackFlushFiltre(kaydedilecekBackflush)
+      } catch (error) {
+        return alert('Back-Flush: ' + error.message)
+      }
+    }
+
     const yeniVeri = {
       seri_no: siradakiCsrKimlik,
       bigbag_no: null,
       miktar: parseFloat(miktar),
       urun_kodu: kaydedilecekUrunKodu,
       uretim_tarihi: secilenUretimTarihi,
-      back_flush_filtre: backFlushFiltre,
+      back_flush_filtre: kaydedilecekBackflush,
       hat_secimi: hatSecimi,
       durum: durum,
       musteri: musteri,

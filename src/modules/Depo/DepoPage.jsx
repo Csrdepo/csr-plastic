@@ -1150,7 +1150,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
                 <label style={labelStil}>
                   <AlanEtiketi ikon="🧪" baslik="BACK-FLUSH FİLTRE" />
-                  <input type="text" value={backFlushFiltre} onChange={e => setBackFlushFiltre(e.target.value)} placeholder="Filtre bilgisi / mesh" style={inputStil} />
+                  <input type="text" value={backFlushFiltre} readOnly={kaynak === 'HOMOJENİZASYON SİLOSU'} onChange={e => setBackFlushFiltre(e.target.value)} placeholder={kaynak === 'HOMOJENİZASYON SİLOSU' ? 'Is emirlerinden otomatik' : 'Filtre bilgisi / mesh'} style={kaynak === 'HOMOJENİZASYON SİLOSU' ? kilitliInputStil : inputStil} />
                 </label>
 
                 <label style={labelStil}>

@@ -5,7 +5,7 @@ const IS_EMIRLERI_TABLOSU = 'is_emirleri'
 export async function uretimIsEmirleriniGetir() {
   return supabase
     .from(IS_EMIRLERI_TABLOSU)
-    .select('is_emri_no, uretim_lot_no, ayristirma_lot_no, tarih')
+    .select('is_emri_no, uretim_lot_no, ayristirma_lot_no, tarih, backflush_elek_no')
     .order('id', { ascending: false })
     .limit(200)
 }
@@ -13,7 +13,7 @@ export async function uretimIsEmirleriniGetir() {
 export async function uretimIsEmriAra(isEmriNo) {
   return supabase
     .from(IS_EMIRLERI_TABLOSU)
-    .select('is_emri_no, uretim_lot_no, ayristirma_lot_no, tarih')
+    .select('is_emri_no, uretim_lot_no, ayristirma_lot_no, tarih, backflush_elek_no')
     .ilike('is_emri_no', isEmriNo)
     .limit(1)
 }

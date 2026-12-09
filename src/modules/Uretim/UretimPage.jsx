@@ -131,13 +131,14 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     urun_kodu: 'r-LDPE 3000',
     ayristirma_hatti: '1. Hat',
     manuel_ayristirma: true,
-    besleme_sekli: 'DIŞAN HATTI',
+    besleme_sekli: '',
     ayristirma_kapasitesi: '',
     yikama_hatti: '1. Hat',
     extruder_hatti: '1. Extruder',
     uretim_kapasitesi: '',
     mesh_filtre_basinci: '',
     mesh_filtre_elek_tipi: '',
+    backflush_elek_no: '',
     lazer_filtre_basinci: '',
     lazer_filtre_elek_tipi: '',
     dolum_tipi: 'Big Bag',
@@ -657,6 +658,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         uretim_kapasitesi: kayit.uretim_kapasitesi || null,
         mesh_filtre_basinci: kayit.mesh_filtre_basinci || null,
         mesh_filtre_elek_tipi: kayit.mesh_filtre_elek_tipi || null,
+        backflush_elek_no: kayit.backflush_elek_no?.trim() || null,
         lazer_filtre_basinci: kayit.lazer_filtre_basinci || null,
         lazer_filtre_elek_tipi: kayit.lazer_filtre_elek_tipi || null,
         dolum_tipi: dolumTipi(kayit.dolum_tipi),
@@ -1910,7 +1912,16 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </label>
             <label style={etiketStil}>
               BESLEME ŞEKLİ
-              <input type="text" value={ief.besleme_sekli} onChange={e => setIef({ ...ief, besleme_sekli: e.target.value })} placeholder="DIŞAN HATTI" style={inputStil} />
+              <select value={ief.besleme_sekli || ''}
+  onChange={e => setIef({ ...ief, besleme_sekli: e.target.value })}
+  style={inputStil}>
+  <option value="">Besleme şekli seçiniz</option>
+  {ief.besleme_sekli && !["Ayrıştırma Hattı", "Shredder'dan Besleme", "Ayrıştırma Hattı + Shredder'dan Besleme"].includes(ief.besleme_sekli) &&
+    <option value={ief.besleme_sekli}>{ief.besleme_sekli}</option>}
+  <option value="Ayrıştırma Hattı">Ayrıştırma Hattı</option>
+  <option value="Shredder'dan Besleme">Shredder'dan Besleme</option>
+  <option value="Ayrıştırma Hattı + Shredder'dan Besleme">Ayrıştırma Hattı + Shredder'dan Besleme</option>
+</select>
             </label>
           </div>
 
@@ -1961,7 +1972,16 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <div style={etiketStil}>
+            <label style={etiketStil}>
+  BACK-FLUSH ELEK NUMARASI
+  <input type="text"
+    value={ief.backflush_elek_no || ''}
+    onChange={e => setIef({...ief, backflush_elek_no:e.target.value})}
+    placeholder="Örn: 120"
+    style={inputStil}
+  />
+</label>
+<div style={etiketStil}>
               DOLUM TİPİ
               <span style={{display:'flex',flexWrap:'wrap',gap:8}}>
                 {[BIG,SILO].map(t => <label key={t} style={{display:'flex',alignItems:'center',gap:4}}><input type="checkbox" checked={t===BIG?bigVar(ief.dolum_tipi):siloVar(ief.dolum_tipi)} onChange={() => setIef(prev=>({...prev,dolum_tipi:dolumToggle(prev.dolum_tipi,t)}))}/>{t}</label>)}
