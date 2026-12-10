@@ -26,8 +26,10 @@ const DepoPage = lazy(() => import('./modules/Depo/DepoPage.jsx'))
 const IstekPage = lazy(() => import('./modules/Istek/IstekPage.jsx'))
 const VardiyaPage = lazy(() => import('./modules/Vardiya/VardiyaPage.jsx'))
 const YetkiPage = lazy(() => import('./modules/Yetki/YetkiPage.jsx'))
-import { bigbagKaydiEkle, bigbagKaydiGuncelle, bigbagKaydiSil, bigbagKayitlariniGetir, bigbagDetayiniGuncelle, sevkiyatListeleriniGetir as sevkiyatListeleriniGetirServis, sevkiyatListesiEkle as sevkiyatListesiEkleServis, sevkiyatFormuKaydet as sevkiyatFormuKaydetServis, gunlukIsEmirleriniGetir as gunlukIsEmirleriniGetirServis, gunlukIsEmriEkle as gunlukIsEmriEkleServis, gunlukIsEmriSil as gunlukIsEmriSilServis, gunlukIsEmirleriniTemizle as gunlukIsEmirleriniTemizleServis } from './modules/Depo/depoService.js'
-import { gorselSikistir } from './modules/Depo/gorselUtils.js'
+import { bigbagKaydiEkle, bigbagKaydiGuncelle, bigbagKaydiSil, bigbagKayitlariniGetir, bigbagNumunesiniGetir, bigbagDetayiniGuncelle, sevkiyatListeleriniGetir as sevkiyatListeleriniGetirServis, sevkiyatListesiEkle as sevkiyatListesiEkleServis, sevkiyatFormuKaydet as sevkiyatFormuKaydetServis, gunlukIsEmirleriniGetir as gunlukIsEmirleriniGetirServis, gunlukIsEmriEkle as gunlukIsEmriEkleServis, gunlukIsEmriSil as gunlukIsEmriSilServis, gunlukIsEmirleriniTemizle as gunlukIsEmirleriniTemizleServis } from './modules/Depo/depoService.js'
+import { gorselDataUrl } from './modules/Depo/gorselUtils.js'
+import { emirFiltreleri } from './components/filtreKurallari.js'
+import { numuneYukle, numuneGoster } from './components/numuneStorage.js'
 import { rLdpeKodNormalizeEt, rLdpeKayitMi, sayisalDegerCikar, gecmisDizisiAl, yeniGecmisKaydiOlustur, yerelTarihStr, urunRengiGetir } from './modules/Depo/depoUtils.js'
 
 
@@ -97,6 +99,7 @@ export default function App() {
   const [arama, setArama] = useState('')
   const [seciliEtiket, setSeciliEtiket] = useState(null)
   const [detayKayit, setDetayKayit] = useState(null)
+  const [numuneTekrar, setNumuneTekrar] = useState(0)
   const [buyukGorsel, setBuyukGorsel] = useState(null)
   const [manuelCsrArama, setManuelCsrArama] = useState('')
 
@@ -154,6 +157,8 @@ export default function App() {
   const [miktar, setMiktar] = useState('')
   const [urunKodu, setUrunKodu] = useState('r-LDPE 1000')
   const [backFlushFiltre, setBackFlushFiltre] = useState('')
+  const [lazerFiltre, setLazerFiltre] = useState('')
+  const [filtreMesaj, setFiltreMesaj] = useState('')
   const [hatSecimi, setHatSecimi] = useState('1.YIKAMA 1.EXTRUDER')
   const [durum, setDurum] = useState('DEPO SEVK')
   const [musteri, setMusteri] = useState('')
@@ -167,6 +172,11 @@ export default function App() {
   const gunlukIsEmriIstekNo = useRef(0)
   const [kaynak, setKaynak] = useState('HOMOJENİZASYON SİLOSU')
   const [numuneGorsel, setNumuneGorsel] = useState('')
+  const [numuneDosya, setNumuneDosya] = useState(null)
+  const yeniBigBagKilit = useRef(false), detayBigBagKilit = useRef(false)
+  const [yeniBigBagKaydediliyor,setYeniBigBagKaydediliyor]=useState(false)
+  const [detayBigBagKaydediliyor,setDetayBigBagKaydediliyor]=useState(false)
+  function numuneTemizle(){setNumuneGorsel('');setNumuneDosya(null)}
   const [referansSeri, setReferansSeri] = useState('')
 
   const aktifEmail = (oturum?.user?.email || '').trim().toLowerCase()
@@ -174,6 +184,8 @@ export default function App() {
   const tam = k => o[k] === 'Tüm yetkiler'
   const evet = k => tam(k) || o[k] === 'Evet'
   const gunlukIsEmriUid = oturum?.user?.id
+  const numuneUidRef=useRef(gunlukIsEmriUid);numuneUidRef.current=gunlukIsEmriUid
+  useEffect(()=>{numuneTemizle();setBuyukGorsel(null)},[gunlukIsEmriUid])
   const depoIzin = {
     gunlukOku: ["f64098e8-ab1a-4500-9b50-e867b80567ea", "3d563e47-49f5-4738-871f-e27dcf6f3716", "4386e538-4117-4e88-bed9-cf9e39f63ed7", "03233228-e589-4c92-a369-ec340ae7ff4d", "ec343d03-cdb8-4bbd-b669-9bcc83ddbc02", "46b96ea8-e258-46eb-afcf-3e9a69bf3a49", "43ab5cb0-fb33-46ca-b707-549d7d338c31", "141838d1-505d-4a42-ba13-2636696e25e1", "4f46059c-ad0d-4436-a427-ca6909820d64", "744f2732-48ce-48ff-9580-c280507fcc10", "6b295e4d-585c-441f-acfb-d9f6b4484375", "6b3e8cf4-f871-400d-b394-55dbbc792cc9", "1d17a3a7-f4b6-4ae1-8aed-8741c2cb2675", "56def887-4840-400a-9815-cefc09e6687d"].includes(gunlukIsEmriUid),
     gunlukEkle: ["f64098e8-ab1a-4500-9b50-e867b80567ea", "3d563e47-49f5-4738-871f-e27dcf6f3716", "4386e538-4117-4e88-bed9-cf9e39f63ed7", "03233228-e589-4c92-a369-ec340ae7ff4d", "ec343d03-cdb8-4bbd-b669-9bcc83ddbc02", "46b96ea8-e258-46eb-afcf-3e9a69bf3a49", "43ab5cb0-fb33-46ca-b707-549d7d338c31", "141838d1-505d-4a42-ba13-2636696e25e1", "4f46059c-ad0d-4436-a427-ca6909820d64"].includes(gunlukIsEmriUid),
@@ -862,6 +874,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setUrunKodu(URUN_KODLARI.includes(normUrun) ? normUrun : 'r-LDPE 1000')
       setHatSecimi(HAT_SECENEKLERI.includes(bulunan.hat_secimi) ? bulunan.hat_secimi : '1.YIKAMA 1.EXTRUDER')
       setBackFlushFiltre(bulunan.back_flush_filtre || '')
+      setLazerFiltre(bulunan.lazer_filtre_elek || '')
       setMusteri(bulunan.musteri || '')
       setBigbagBolgesi(bulunan.bigbag_bolgesi || '')
       setIsEmri(bulunan.is_emri || '')
@@ -981,76 +994,81 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     return `${window.location.origin}/?seri=${encodeURIComponent(seriNo)}`
   }
 
-  async function yeniGorselSecildi(e) {
-    const dosya = e.target.files?.[0]
-    if (!dosya) return
-    try {
-      const sikistirilmis = await gorselSikistir(dosya)
-      setNumuneGorsel(sikistirilmis)
-    } catch (error) { alert(error.message) }
+  async function yeniGorselSecildi(dosya) {
+    if (!dosya) return false
+    const uid=gunlukIsEmriUid
+    const src=await gorselDataUrl(dosya)
+    if(!uid||numuneUidRef.current!==uid)return false
+    setNumuneDosya(dosya);setNumuneGorsel(src)
+    return true
   }
 
-  async function detayGorselSecildi(e) {
-    const dosya = e.target.files?.[0]
-    if (!dosya) return
-    try {
-      const sikistirilmis = await gorselSikistir(dosya)
-      setDetayKayit(prev => prev && prev.id === detayKayit?.id ? { ...prev, numune_gorsel: sikistirilmis } : prev)
-    } catch (error) { alert(error.message) }
-  }
-
-  async function backflushIsEmrindenAl(emirler) {
-    const numaralar = [...new Set(
-      emirler.map(x => String(x.is_emri_no || '').trim()).filter(Boolean)
-    )]
-    if (!numaralar.length) return ''
-
-    const sonGun = uretimTarihi || bigbagUretimGunu
-    const baslangic = new Date(sonGun + 'T00:00:00Z')
-    baslangic.setUTCDate(baslangic.getUTCDate() - 4)
-    const ilkGun = baslangic.toISOString().slice(0, 10)
-
-    const { data, error } = await supabase
-      .from('is_emirleri')
-      .select('is_emri_no, backflush_elek_no, tarih, extruder_hatti, yikama_hatti')
-      .in('is_emri_no', numaralar)
-      .gte('tarih', ilkGun)
-      .lte('tarih', sonGun)
-
-    if (error) throw Error(error.message)
-
-    const elekler = []
-    for (const no of numaralar) {
-      const bulunan = (data || []).filter(x => x.is_emri_no === no && (x.extruder_hatti?.trim() || x.yikama_hatti?.trim()))
-      if (bulunan.length !== 1 || !bulunan[0].backflush_elek_no?.trim()) {
-        throw Error(no + ': Back-Flush elek bilgisi eksik veya belirsiz.')
-      }
-      elekler.push(bulunan[0].backflush_elek_no.trim())
-    }
-    return [...new Set(elekler)].sort().join(' / ')
+  async function detayGorselSecildi(dosya) {
+    if (!dosya) return false
+    const id=detayKayit?.id,uid=gunlukIsEmriUid
+    const gorsel=await gorselDataUrl(dosya)
+    if(!uid||numuneUidRef.current!==uid)return false
+    setDetayKayit(prev => prev && prev.id === id ? {...prev,_numune_src:gorsel,_numune_dosya:dosya,_numune_degisti:true,_numune_durum:'hazir'} : prev)
+    return true
   }
 
   useEffect(() => {
-    if (!operasyonAcik || !depoIzin.gunlukOku || kaynak !== 'HOMOJENİZASYON SİLOSU') return
+    const id = detayKayit?.id
+    if (!id || !operasyonAcik) return
     let iptal = false
-    setBackFlushFiltre('')
-    if (!gunlukIsEmriYukleniyor) {
-      backflushIsEmrindenAl(gunlukIsEmirleri)
-        .then(v => { if (!iptal) setBackFlushFiltre(v) })
-        .catch(() => { if (!iptal) setBackFlushFiltre('') })
+    setDetayKayit(prev => prev?.id===id && !prev._numune_degisti ? {...prev,_numune_durum:'yukleniyor'} : prev)
+    bigbagNumunesiniGetir(id).then(async ({data,error})=>{
+      if(iptal)return
+      if(error||!data)throw Error('Numune bilgisi alınamadı.')
+      const src=await numuneGoster(data.numune_gorsel)
+      if(!iptal)setDetayKayit(prev=>prev?.id===id&&!prev._numune_degisti?{...prev,numune_gorsel:data.numune_gorsel,_numune_src:src,_numune_durum:'hazir'}:prev)
+    }).catch(()=>{if(!iptal)setDetayKayit(prev=>prev?.id===id&&!prev._numune_degisti?{...prev,_numune_durum:'hata'}:prev)})
+    return ()=>{iptal=true}
+  }, [detayKayit?.id, numuneTekrar, operasyonAcik, gunlukIsEmriUid])
+
+  async function filtreleriIsEmrindenAl(emirler) {
+    const numaralar = [...new Set(emirler.map(x=>String(x.is_emri_no||'').trim()).filter(Boolean))]
+    if (!numaralar.length) return {mesh:'',lazer:''}
+    const sonGun = uretimTarihi || bigbagUretimGunu
+    const baslangic = new Date(sonGun + 'T00:00:00Z')
+    baslangic.setUTCDate(baslangic.getUTCDate() - 4)
+    const ilkGun = baslangic.toISOString().slice(0,10)
+    const {data,error} = await supabase.from('is_emirleri')
+      .select('is_emri_no,lazer_filtre_elek_tipi,mesh_filtre_elek_tipi,tarih,extruder_hatti,yikama_hatti')
+      .in('is_emri_no',numaralar).gte('tarih',ilkGun).lte('tarih',sonGun)
+    if (error) throw Error(error.message)
+    return emirFiltreleri(emirler,data||[])
+  }
+
+  useEffect(() => {
+    if (!operasyonAcik || !depoIzin.gunlukOku) return
+    let iptal = false
+    setFiltreMesaj('')
+    if (gunlukIsEmriYukleniyor || gunlukIsEmirleri.length) {
+      setBackFlushFiltre('');setLazerFiltre('')
     }
-    return () => { iptal = true }
-  }, [gunlukIsEmirleri, gunlukIsEmriYukleniyor, uretimTarihi, bigbagUretimGunu, kaynak, operasyonAcik, depoIzin.gunlukOku, oturum?.user?.id])
+    if (!gunlukIsEmriYukleniyor && gunlukIsEmirleri.length) {
+      filtreleriIsEmrindenAl(gunlukIsEmirleri).then(v=>{
+        if(!iptal){setBackFlushFiltre(v.mesh);setLazerFiltre(v.lazer)}
+      }).catch(e=>{if(!iptal)setFiltreMesaj(e.message)})
+    } else if (kaynak === 'HOMOJENİZASYON SİLOSU') {
+      setBackFlushFiltre('');setLazerFiltre('')
+    }
+    return ()=>{iptal=true}
+  }, [gunlukIsEmirleri,gunlukIsEmriYukleniyor,uretimTarihi,bigbagUretimGunu,kaynak,operasyonAcik,depoIzin.gunlukOku,gunlukIsEmriUid])
 
   async function yeniKayitEkle(e) {
     e.preventDefault()
+    if(yeniBigBagKilit.current)return
+    yeniBigBagKilit.current=true;setYeniBigBagKaydediliyor(true)
+    try {
     if (!depoIzin.ekle || (durum !== 'DEPO SEVK' && !depoDurumIzni(durum)) || (sayimDurumu === 'Sayıldı' && !depoIzin.sayim)) return
     if (!oturum) {
       setGirisModalAcik(true)
       return alert('Kayıt eklemek için önce operatör girişi yapmalısınız!')
     }
     if (!miktar) return alert('Net Miktar zorunludur!')
-    if (kaynak === 'HOMOJENİZASYON SİLOSU' && gunlukIsEmriYukleniyor) return alert('Günlük iş emri listesi henüz yükleniyor. Biraz bekleyip tekrar kaydedin.')
+    if (gunlukIsEmriYukleniyor) return alert('Günlük iş emri listesi henüz yükleniyor. Biraz bekleyip tekrar kaydedin.')
     if (kaynak === 'HOMOJENİZASYON SİLOSU' && gunlukIsEmirleri.length === 0) return alert('Homojenizasyon silosu BigBag kaydı için önce günlük ortak iş emri listesini oluşturun.')
     if (durum === 'SATILDI' && !musteri) return alert('Satıldı durumunda Müşteri seçimi zorunludur!')
 
@@ -1069,24 +1087,27 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       ]
     )
 
-    let kaydedilecekBackflush = backFlushFiltre
-
-    if (kaynak === 'HOMOJENİZASYON SİLOSU') {
+    let kaydedilecekMesh = backFlushFiltre
+    let kaydedilecekLazer = lazerFiltre
+    if (gunlukIsEmirleri.length) {
       try {
-        kaydedilecekBackflush = await backflushIsEmrindenAl(gunlukIsEmirleri)
-        setBackFlushFiltre(kaydedilecekBackflush)
-      } catch (error) {
-        return alert('Back-Flush: ' + error.message)
-      }
+        const v = await filtreleriIsEmrindenAl(gunlukIsEmirleri)
+        kaydedilecekMesh=v.mesh;kaydedilecekLazer=v.lazer
+        setBackFlushFiltre(v.mesh);setLazerFiltre(v.lazer)
+      } catch (error) { return alert('İş emri filtreleri: ' + error.message) }
     }
 
+    let numuneTokeni=null
+    try {if(numuneDosya)numuneTokeni=await numuneYukle(numuneDosya,gunlukIsEmriUid)} catch(error){return alert(error.message)}
+    if(numuneUidRef.current!==gunlukIsEmriUid)return
     const yeniVeri = {
       seri_no: siradakiCsrKimlik,
       bigbag_no: null,
       miktar: parseFloat(miktar),
       urun_kodu: kaydedilecekUrunKodu,
       uretim_tarihi: secilenUretimTarihi,
-      back_flush_filtre: kaydedilecekBackflush,
+      back_flush_filtre: kaydedilecekMesh,
+      lazer_filtre_elek: kaydedilecekLazer || null,
       hat_secimi: hatSecimi,
       durum: durum,
       musteri: musteri,
@@ -1095,7 +1116,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       bigbag_bolgesi: bigbagBolgesi,
       is_emri: (gunlukIsEmirleri.length ? gunlukIsEmirleri.map(x => x.is_emri_no).join('; ') : '').trim(),
       kaynak: kaynak,
-      numune_gorsel: numuneGorsel || null,
+      numune_gorsel: numuneTokeni,
       son_islem_yapan: ilkGecmis.kullanici,
       son_islem_zamani: ilkGecmis.zaman,
       islem_gecmisi: [ilkGecmis],
@@ -1117,7 +1138,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setMiktar('')
       setIsEmri('')
 
-      setNumuneGorsel('')
+      numuneTemizle()
       setReferansSeri('')
       if (labYetkisiVar) {
         setMeltFlowIndex('')
@@ -1127,6 +1148,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       verileriGetir()
       setSeciliEtiket(data ? { ...data[0], uretim_tarihi: data[0]?.uretim_tarihi || secilenUretimTarihi } : yeniVeri)
     }
+    } finally {yeniBigBagKilit.current=false;setYeniBigBagKaydediliyor(false)}
   }
 
   async function hizliSayimDegistir(kayit) {
@@ -1256,6 +1278,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
   async function detayGuncelle(e) {
     e.preventDefault()
+    if(detayBigBagKilit.current)return
+    detayBigBagKilit.current=true;setDetayBigBagKaydediliyor(true)
+    try {
     if (!depoIzin.detay) return
     if (!oturum) {
       setGirisModalAcik(true)
@@ -1319,6 +1344,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       urun_kodu: guncelUrunKodu,
       uretim_tarihi: detayKayit.uretim_tarihi || yerelTarihStr(detayKayit.created_at) || bugunTarih,
       back_flush_filtre: detayKayit.back_flush_filtre,
+      lazer_filtre_elek: detayKayit.lazer_filtre_elek || null,
       hat_secimi: detayKayit.hat_secimi,
       durum: detayKayit.durum,
       musteri: detayKayit.musteri,
@@ -1327,7 +1353,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       bigbag_bolgesi: detayKayit.bigbag_bolgesi,
       is_emri: detayKayit.is_emri,
       kaynak: detayKayit.kaynak,
-      numune_gorsel: detayKayit.numune_gorsel || null,
+
       son_islem_yapan: gecmisSatiri.kullanici,
       son_islem_zamani: gecmisSatiri.zaman,
       islem_gecmisi: guncelGecmis,
@@ -1341,7 +1367,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     }
 
     const izinliAlanlar = new Set(['son_islem_yapan','son_islem_zamani','islem_gecmisi'])
-    if (depoIzin.genel) ['bigbag_no','miktar','urun_kodu','uretim_tarihi','back_flush_filtre','hat_secimi','bigbag_bolgesi','is_emri','kaynak','numune_gorsel','musteri'].forEach(k => izinliAlanlar.add(k))
+    if (depoIzin.genel) ['bigbag_no','miktar','urun_kodu','uretim_tarihi','back_flush_filtre','lazer_filtre_elek','hat_secimi','bigbag_bolgesi','is_emri','kaynak','numune_gorsel','musteri'].forEach(k => izinliAlanlar.add(k))
     if (depoIzin.sinirli) ['miktar','urun_kodu','bigbag_bolgesi','numune_gorsel'].forEach(k => izinliAlanlar.add(k))
     if (depoIzin.foto) izinliAlanlar.add('numune_gorsel')
     if (depoIzin.sayim) izinliAlanlar.add('sayim_durumu')
@@ -1352,6 +1378,10 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       ['satis_tarihi','musteri'].forEach(k => izinliAlanlar.add(k))
     }
     for (const k of Object.keys(guncelAlanlar)) if (!izinliAlanlar.has(k)) delete guncelAlanlar[k]
+    if(detayKayit._numune_degisti && izinliAlanlar.has('numune_gorsel')){
+      try{guncelAlanlar.numune_gorsel=detayKayit._numune_dosya?await numuneYukle(detayKayit._numune_dosya,gunlukIsEmriUid):null}catch(error){return alert(error.message)}
+    }
+    if(numuneUidRef.current!==gunlukIsEmriUid)return
     const { error } = await bigbagDetayiniGuncelle(detayKayit.id, guncelAlanlar)
 
     if (error) {
@@ -1360,6 +1390,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setDetayKayit(null)
       verileriGetir()
     }
+    } finally {detayBigBagKilit.current=false;setDetayBigBagKaydediliyor(false)}
   }
 
   async function kayitSil(id) {
@@ -1955,7 +1986,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     )
   }
 
-  const depoPageContext = { arsiveGit, depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI,  URUN_KODLARI, aciklama, agromelStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaji: manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle }
+  const depoPageContext = { arsiveGit, depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI,  URUN_KODLARI, aciklama, agromelStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, lazerFiltre, setLazerFiltre, filtreMesaj, numuneTekrarYukle:()=>setNumuneTekrar(v=>v+1), yeniBigBagKaydediliyor, detayBigBagKaydediliyor, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaji: manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel:numuneTemizle, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle }
 
   return (
     <div
@@ -2443,7 +2474,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
             </div>
 
             <div>
-              <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#15803d', marginBottom: '4px' }}>BACK-FLUSH FİLTRE</div>
+              <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#15803d', marginBottom: '4px' }}>MESH / ESKİ FİLTRE</div>
               <input
                 type="text"
                 value={filtreFiltreMesh}

@@ -1,3 +1,4 @@
+import { planliBeslemeSecimi } from './beslemeKurallari.js'
 import { EXTRUDER_HATLARI, HAMMADDELER, HAMMADDE_CINSLERI, HAT_KOMBINSYONLARI, URETIM_URUN_KODLARI, VARDIYALAR, YIKAMA_HATLARI, ayniKayitMi, dakikayiSaatMetnineCevir, hatEtiketiOlustur, hatKombinasyonuEslestir, satirDoluMu, sayiCevir, tarihOtele, vardiyaSaatSatirlariOlustur, yeniSatir } from './uretimFormKurallari.js'
 import { uretimRaporHesap } from './uretimRaporHesap.js'
 import { jsonYaz, tarayiciDeposu } from '../../components/guvenliDepolama.js'
@@ -138,7 +139,6 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     uretim_kapasitesi: '',
     mesh_filtre_basinci: '',
     mesh_filtre_elek_tipi: '',
-    backflush_elek_no: '',
     lazer_filtre_basinci: '',
     lazer_filtre_elek_tipi: '',
     dolum_tipi: 'Big Bag',
@@ -218,8 +218,8 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     mesh_filtre_takoz_kg: '',
     lazer_filtre_takoz_kg: '',
     havuz_alti_kg: '',
-    lazer_filtre_elek: '200',
-    mesh_filtre_elek_tip: '20-30',
+    lazer_filtre_elek: '',
+    mesh_filtre_elek_tip: '',
     mesh_filtre_elek_adet: '24',
     kesintisiz_sure_saat: '',
     saatlik_kapasite: '',
@@ -301,28 +301,15 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   let gunlukHata = emirBaglaAktif && aktifTaslak ? emirHatasi(gunluk, gunlukEmir, emirBolum) : ''
   if (emirBaglaAktif && aktifTaslak && !gunlukHata && gunluk.gun !== formScope.gun) gunlukHata = 'Üretim günü değişti. Taslağı koruyup bölümü yeniden açın.'
   if (emirBaglaAktif && aktifForm==='uretim_kayit' && !gunlukHata && gunlukEmir?.urun_kodu && !URETIM_URUN_KODLARI.includes(gunlukEmir.urun_kodu)) gunlukHata = 'İş emrindeki ürün kodu geçersiz. Amire bildirin.'
+  if (emirBaglaAktif && aktifForm==='uretim_kayit' && !gunlukHata && (!String(gunlukEmir?.lazer_filtre_elek_tipi||'').trim() || !String(gunlukEmir?.mesh_filtre_elek_tipi||'').trim())) gunlukHata = 'İş emrindeki lazer veya mesh bilgisi eksik. Amire bildirin.'
   if (emirBaglaAktif && aktifForm==='uretim_kayit' && !gunlukHata && gunlukEmir?.dolum_tipi && !dolumTipi(gunlukEmir.dolum_tipi)) gunlukHata = 'İş emrindeki dolum tipi geçersiz. Amire bildirin.'
   if (emirBaglaAktif && aktifTaslak && !gunlukHata && !emirKimlikUyumlu(aktifVeri, gunlukEmir, emirBolum, olcumVar(aktifVeri), lotAlan)) gunlukHata = 'Bu taslak farklı bir iş emrine ait olabilir. Ölçümler korunuyor; amir kontrolü gerekli.'
-    function planliBeslemeSecimi(e) {
-      if (olcumVar(aktifVeri)) return {}
-      switch (String(e.besleme_sekli || '').trim()) {
-        case 'Ayr\u0131\u015Ft\u0131rma Hatt\u0131':
-        case 'Ayr\u0131\u015Ft\u0131rma Hatt\u0131ndan Besleme':
-          return {besleme_hat_secili:true,besleme_stok_secili:false}
-        case "Shredder'dan Besleme":
-          return {besleme_hat_secili:false,besleme_stok_secili:true}
-        case "Ayr\u0131\u015Ft\u0131rma Hatt\u0131 + Shredder'dan Besleme":
-          return {besleme_hat_secili:true,besleme_stok_secili:true}
-        default:
-          return {}
-      }
-    }
   function emirAlanlari(e, tab) {
     const base = {is_emri_id:e.id,is_emri_no:e.is_emri_no,tarih:e.tarih}
     if(tab==='ayristirma') return {...base,verilen_balya_no:emirLot(e,'ayristirma'),hat_1:hatNo(e.ayristirma_hatti)==='1',hat_2:hatNo(e.ayristirma_hatti)==='2',elle_ayristirma:!!e.manuel_ayristirma}
     const x=hatNo(e.extruder_hatti), y=hatNo(e.yikama_hatti)
     const lot={...base,hammadde_lot_no:emirLot(e,'uretim')}
-    if(tab==='uretim_kayit') return {...lot,...planliBeslemeSecimi(e),hat_kombinasyonu:emirHatti(e,'uretim'),...(e.urun_kodu?{uretilen_urun:e.urun_kodu}:{}),...(e.dolum_tipi && (!aktifVeri?.dolum_tipi || aktifVeri?.is_emri_id !== e.id)?{dolum_tipi:dolumTipi(e.dolum_tipi)}:{}),...(e.lazer_filtre_elek_tipi?{lazer_filtre_elek:e.lazer_filtre_elek_tipi}:{}),...(e.mesh_filtre_elek_tipi?{mesh_filtre_elek_tip:e.mesh_filtre_elek_tipi}:{})}
+    if(tab==='uretim_kayit') return {...lot,...(!olcumVar(aktifVeri)?planliBeslemeSecimi(e.besleme_sekli):{}),hat_kombinasyonu:emirHatti(e,'uretim'),...(e.urun_kodu?{uretilen_urun:e.urun_kodu}:{}),...(e.dolum_tipi && (!aktifVeri?.dolum_tipi || aktifVeri?.is_emri_id !== e.id)?{dolum_tipi:dolumTipi(e.dolum_tipi)}:{}),...(e.lazer_filtre_elek_tipi?{lazer_filtre_elek:e.lazer_filtre_elek_tipi}:{}),...(e.mesh_filtre_elek_tipi?{mesh_filtre_elek_tip:e.mesh_filtre_elek_tipi}:{})}
     if(tab==='makina_kullanim') return {...lot,secili_extruder:`${x}.EXTRUDER`,secili_yikama:`${y}.YIKAMA`}
     return {...lot,aktif_hatlar:{extruder1:x==='1',extruder2:x==='2',yikama1:y==='1',yikama2:y==='2'}}
   }
@@ -632,6 +619,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     try {
 
     if (!dolumTipi(ief.dolum_tipi)) {setMesaj('En az bir dolum tipi seçin.');return}
+    if ((String(ief.extruder_hatti||'').trim() || String(ief.yikama_hatti||'').trim()) && (!String(ief.lazer_filtre_elek_tipi||'').trim() || !String(ief.mesh_filtre_elek_tipi||'').trim())) {setMesaj('Üretim iş emrinde lazer ve mesh elek bilgileri zorunludur.');return}
     // Kaydetme stok düşümü yapmaz. Kaynakları sunucuda tekrar doğrulat.
     if (ekLot.trim()) {setMesaj('Ek LOT numarasını önce + LOT ekle ile listeye alın.');return}
     if (!hamSecim.length && !araSecim.length && !uretimLotlar.length) {setMesaj('En az bir stok bölgesi veya üretim LOT numarası girin.');return}
@@ -672,7 +660,6 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         uretim_kapasitesi: kayit.uretim_kapasitesi || null,
         mesh_filtre_basinci: kayit.mesh_filtre_basinci || null,
         mesh_filtre_elek_tipi: kayit.mesh_filtre_elek_tipi || null,
-        backflush_elek_no: kayit.backflush_elek_no?.trim() || null,
         lazer_filtre_basinci: kayit.lazer_filtre_basinci || null,
         lazer_filtre_elek_tipi: kayit.lazer_filtre_elek_tipi || null,
         dolum_tipi: dolumTipi(kayit.dolum_tipi),
@@ -1976,26 +1963,25 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <label style={etiketStil}>
-              MESH FİLTRE BASINCI (BAR) / ELEK
+              MESH FİLTRE BASINCI (BAR)
               <input type="text" value={ief.mesh_filtre_basinci} onChange={e => setIef({ ...ief, mesh_filtre_basinci: e.target.value })} placeholder="Örn: 120 bar" style={inputStil} />
             </label>
             <label style={etiketStil}>
-              LAZER FİLTRE BASINCI (BAR) / ELEK
+              LAZER FİLTRE BASINCI (BAR)
               <input type="text" value={ief.lazer_filtre_basinci} onChange={e => setIef({ ...ief, lazer_filtre_basinci: e.target.value })} placeholder="Örn: 140 bar" style={inputStil} />
             </label>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <label style={etiketStil}>
-  BACK-FLUSH ELEK NUMARASI
-  <input type="text"
-    value={ief.backflush_elek_no || ''}
-    onChange={e => setIef({...ief, backflush_elek_no:e.target.value})}
-    placeholder="Örn: 120"
-    style={inputStil}
-  />
-</label>
-<div style={etiketStil}>
+            <label style={etiketStil}>LAZER FİLTRE ELEK (µ)
+              <input type="text" value={ief.lazer_filtre_elek_tipi || ''} onChange={e=>setIef({...ief,lazer_filtre_elek_tipi:e.target.value})} placeholder="Örn: 200" style={inputStil}/>
+            </label>
+            <label style={etiketStil}>MESH FİLTRE ELEK TİP
+              <input type="text" value={ief.mesh_filtre_elek_tipi || ''} onChange={e=>setIef({...ief,mesh_filtre_elek_tipi:e.target.value})} placeholder="Örn: 20-30" style={inputStil}/>
+            </label>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div style={etiketStil}>
               DOLUM TİPİ
               <span style={{display:'flex',flexWrap:'wrap',gap:8}}>
                 {[BIG,SILO].map(t => <label key={t} style={{display:'flex',alignItems:'center',gap:4}}><input type="checkbox" checked={t===BIG?bigVar(ief.dolum_tipi):siloVar(ief.dolum_tipi)} onChange={() => setIef(prev=>({...prev,dolum_tipi:dolumToggle(prev.dolum_tipi,t)}))}/>{t}</label>)}
@@ -2353,6 +2339,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           </div>
 
           <div style={baslikStil}>BESLEME TİPİ</div>
+          {pilotEnabled && onay.session?.tab === 'uretim_kayit' && <div style={{padding:10,border:'1px solid #86efac',borderRadius:8,background:'#f0fdf4',color:'#14532d'}}>
+            <div>Planlanan besleme: <strong>{onay.session.planliBesleme ?? (ukf.planli_besleme_sekli || 'Belirtilmedi')}</strong></div>
+          </div>}
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: 10 }}>
             {[
               ['Ayrıştırma Hattı', 'besleme_hat_secili', 'besleme_hat_kg'],
@@ -2451,11 +2441,11 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
             <label style={etiketStil}>
               LAZER FİLTRE ELEK (µ)
-              <input type="text" value={ukf.lazer_filtre_elek} readOnly={emirBaglaAktif && !!gunlukEmir?.lazer_filtre_elek_tipi} onChange={e => setUkf({ ...ukf, lazer_filtre_elek: e.target.value })} placeholder="200" style={inputStil} />
+              <input type="text" value={ukf.lazer_filtre_elek} readOnly={pilotEnabled || emirBaglaAktif} onChange={e => setUkf({ ...ukf, lazer_filtre_elek: e.target.value })} placeholder="200" style={inputStil} />
             </label>
             <label style={etiketStil}>
               MESH FİLTRE ELEK TİP
-              <input type="text" value={ukf.mesh_filtre_elek_tip} readOnly={emirBaglaAktif && !!gunlukEmir?.mesh_filtre_elek_tipi} onChange={e => setUkf({ ...ukf, mesh_filtre_elek_tip: e.target.value })} placeholder="20-30" style={inputStil} />
+              <input type="text" value={ukf.mesh_filtre_elek_tip} readOnly={pilotEnabled || emirBaglaAktif} onChange={e => setUkf({ ...ukf, mesh_filtre_elek_tip: e.target.value })} placeholder="20-30" style={inputStil} />
             </label>
             <label style={etiketStil}>
               MESH FİLTRE ADET
@@ -2536,7 +2526,8 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                       {stock && !stock.iptal && !sameKg && stock.teslim_durumu==='TESLIM_BEKLIYOR' && <button type="button" disabled={onay.busy || onay.blocked || !!onay.session?.id} onClick={()=>onay.stockRow(b.form_satir_uid,'correct')}>KG düzelt</button>}
                       {stock && !stock.iptal && <BigBagNumune key={stock.bigbag_id} stock={stock} disabled={onay.busy || onay.blocked || !!onay.session?.id} onRefresh={async()=>{await onay.refreshBags();await onDepoVerileriYenile?.()}} />}
                     </div>}
-                    <div style={{ marginTop: 6, fontSize: 10, color: '#166534', fontWeight: 700 }}>İş emri: {ukf.is_emri_no || '-'}</div>
+                    <div style={{ marginTop: 6, fontSize: 10, color: '#166534', fontWeight: 700 }}>İş emri: {stock ? (stock.is_emri || '-') : (ukf.is_emri_no || '-')}</div>
+                    <div style={{fontSize:11,color:'#14532d'}}>Lazer: {stock ? (stock.lazer_filtre_elek || '—') : (ukf.lazer_filtre_elek || '—')} · {stock && !stock.lazer_filtre_elek ? 'Eski filtre' : 'Mesh'}: {stock ? (stock.back_flush_filtre || '—') : (ukf.mesh_filtre_elek_tip || '—')}</div>
                   </div>
                 )})}
               </div>

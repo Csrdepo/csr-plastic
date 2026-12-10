@@ -1,4 +1,5 @@
 import { bakimGorsel } from './bakimGorsel.js'
+import KameraCekim from '../../components/KameraCekim.jsx'
 import useFormTaslak from '../../components/useFormTaslak'
 import FormTaslakDurum from '../../components/FormTaslakDurum'
 import { useEffect, useMemo, useState } from 'react'
@@ -434,15 +435,15 @@ export default function BakimPage({ kullanici, geri, oturum, arsiveGit, yetkiOze
           </div>
 
           <div className="csr-bakim-photo" style={{ marginTop: 16, display: 'grid', gridTemplateColumns: '1fr auto', gap: 14, alignItems: 'stretch' }}>
-            <label style={{ display: 'grid', gap: 8, fontWeight: 700 }}>
+            <div style={{ display: 'grid', gap: 8, fontWeight: 700 }}>
               Arıza Fotoğrafı (isteğe bağlı)
               <div style={{ border: '2px dashed #cbd5e1', borderRadius: 14, background: '#fff', padding: 16 }}>
                 <div style={{ fontSize: 28, marginBottom: 6 }}>📷</div>
-                <div style={{ color: '#4b5563', marginBottom: 8 }}>Fotoğraf seçerek arızayı daha net gösterebilirsiniz.</div>
-                <input type="file" accept="image/*" onChange={e => setDosya(e.target.files?.[0] || null)} />
-                {dosya && <div style={{ marginTop: 8, color: '#166534', fontWeight: 700 }}>Seçilen görsel: {dosya.name}</div>}
+                <div style={{ color: '#4b5563', marginBottom: 8 }}>Kameradan fotoğraf çekerek arızayı daha net gösterebilirsiniz.</div>
+                <KameraCekim format="image/jpeg" onCapture={setDosya}/>
+                {dosya && <div style={{ marginTop: 8, color: '#166534', fontWeight: 700 }}>Çekilen görsel: {dosya.name}</div>}
               </div>
-            </label>
+            </div>
             <div style={{ ...kartStil, padding: 16, minWidth: 0, background: '#fff' }}>
               <div style={{ fontWeight: 800, color: '#166534', marginBottom: 8 }}>Bildirim Özeti</div>
               <div style={{ fontSize: 14, lineHeight: 1.6, color: '#475569' }}>
@@ -581,7 +582,7 @@ export default function BakimPage({ kullanici, geri, oturum, arsiveGit, yetkiOze
                         </form>}
                         {kapanis?.id === a.id && <form onSubmit={e=>kapanisiKaydet(e,a)} style={{display:'grid',gap:10,marginTop:14,padding:12,background:'#f0fdf4',borderRadius:12}}>
                           <label>Çözüm açıklaması *<textarea required rows={3} style={inputStil} value={kapanis.cozum} disabled={islemSuruyor} onChange={e=>setKapanis(k=>({...k,cozum:e.target.value}))}/></label>
-                          <label>Kapanış fotoğrafı (isteğe bağlı)<input type="file" accept="image/jpeg,image/png,image/webp" disabled={islemSuruyor} onChange={e=>setKapanis(k=>({...k,foto:e.target.files?.[0]||null}))}/></label>
+                          <div>Kapanış fotoğrafı (isteğe bağlı)<KameraCekim format="image/jpeg" disabled={islemSuruyor} onCapture={f=>setKapanis(k=>({...k,foto:f}))}/>{kapanis.foto && <small>Fotoğraf hazır</small>}</div>
                           <button type="submit" disabled={islemSuruyor||!kapanis.cozum.trim()}>{islemSuruyor?'Kaydediliyor…':'Kapanışı onayla'}</button>
                           <button type="button" disabled={islemSuruyor} onClick={()=>setKapanis(null)}>Vazgeç</button>
                         </form>}

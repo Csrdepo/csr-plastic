@@ -25,7 +25,7 @@ export function useArizaBildirimleri(uid) {
         if (guncel()) setSonuc(v => ({ kapsam, veri: { ...kapsamaAit(v,kapsam,bos),uid:kapsam.uid,hata:'Bildirimler yüklenemedi. Yenilemeyi deneyin.',yukleniyor:false } }))
       }
     }
-    const stop = gorunurYenileme(getir,15000)
+    const stop = gorunurYenileme(getir,30000)
     return () => { nesil.kapat(); stop() }
   }, [kapsam,surum])
   return { ...(uid ? kapsamaAit(sonuc,kapsam,bos) : {...bos,yukleniyor:false}),yenile }

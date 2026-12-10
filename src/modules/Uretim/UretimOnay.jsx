@@ -1,3 +1,4 @@
+import { yeniBeslemeAlanlari, beslemeKgHatasi } from './beslemeKurallari.js'
 import { normalizeAraMamul, araMamulHata } from '../../components/araUrunKurallari.js'
 import { makinaSureleri, granulSaat, saatNormal } from './uretimSure.mjs'
 import { BIG, dolumTipi, bigVar, siloVar, siloDegeri, dolumToplam, kgDolu } from './dolum.js'
@@ -193,8 +194,9 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
         merged = { ...merged, is_emri_id:order.id, is_emri_no:order.is_emri_no, hammadde_lot_no:lot }
         if (tab === 'uretim_kayit') {
           if (!order.urun_kodu) throw new Error('İş emrinde ürün kodu eksik.')
+          if (!String(order.lazer_filtre_elek_tipi||'').trim() || !String(order.mesh_filtre_elek_tipi||'').trim()) throw new Error('İş emrinde lazer veya mesh elek bilgisi eksik. Amire bildirin.')
           if (!dolumTipi(order.dolum_tipi)) throw new Error('İş emrinde dolum tipi eksik veya geçersiz. Amire bildirin.')
-          merged = { ...merged, hat_kombinasyonu:hat, uretilen_urun:order.urun_kodu,
+          merged = { ...merged, ...yeniBeslemeAlanlari(order), hat_kombinasyonu:hat, uretilen_urun:order.urun_kodu,
             ...(order.dolum_tipi ? {dolum_tipi:dolumTipi(order.dolum_tipi)} : {}),
             ...(order.lazer_filtre_elek_tipi ? {lazer_filtre_elek:order.lazer_filtre_elek_tipi} : {}),
             ...(order.mesh_filtre_elek_tipi ? {mesh_filtre_elek_tip:order.mesh_filtre_elek_tipi} : {}) }
@@ -229,6 +231,18 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
           if (!valid()) return
           if (hours!==null) merged={...merged,kesintisiz_sure_saat:String(hours),sure_kaynagi:'MAKINE',saatlik_kapasite:''}
         } catch { /* preserve entered value if source unavailable */ }
+      }
+      if (tab === 'uretim_kayit' && source && !correction) {
+        // Eski taslağın seçimleri ve KG değerleri değişmez; yalnızca güncel plan gösterilir.
+        try {
+          const daily = await gunlukIsEmriOku('uretim')
+          if (!valid()) return
+          const matches = daily.emirler.filter(e => String(e.id) === String(merged.is_emri_id) && String(e.is_emri_no) === String(merged.is_emri_no))
+          if (daily.gun === s.gun && matches.length === 1) {
+            s.planliBesleme = matches[0].besleme_sekli || ''
+            if (plan.aktif && String(matches[0].lazer_filtre_elek_tipi||'').trim() && String(matches[0].mesh_filtre_elek_tipi||'').trim()) merged={...merged,lazer_filtre_elek:matches[0].lazer_filtre_elek_tipi,mesh_filtre_elek_tip:matches[0].mesh_filtre_elek_tipi}
+          }
+        } catch { if (!valid()) return }
       }
       const f = normalized(merged, s)
       if (BIGBAG_LIVE && tab === 'uretim_kayit') {
@@ -342,6 +356,8 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     const filled = v => v != null && String(v).trim() !== ''
     const num = v => Number(String(v ?? '').trim().replace(',', '.'))
     if (s.form === 'uretim_kayit') {
+      const beslemeHata = beslemeKgHatasi(f)
+      if (beslemeHata) return fail(beslemeHata)
       if (BIGBAG_LIVE) { const hata=araMamulHata(f.ara_mamul); if(hata) return fail(hata) }
       if (!dolumTipi(f.dolum_tipi)) return fail('Geçerli bir dolum tipi seçin.')
       const net = num(f.uretilen_kg)

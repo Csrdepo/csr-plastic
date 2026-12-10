@@ -1,3 +1,4 @@
+import KameraCekim from '../../components/KameraCekim.jsx'
 import AraSiloDepo from '../../components/AraSiloDepo.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
 import { QRCodeSVG } from 'qrcode.react'
@@ -28,7 +29,7 @@ export default function DepoPage({ context, onStockRefresh }) {
     aktifKullaniciAdi,
     aktifListeBasligi,
     arama,
-    backFlushFiltre,
+    backFlushFiltre, lazerFiltre, setLazerFiltre, filtreMesaj, numuneTekrarYukle, yeniBigBagKaydediliyor, detayBigBagKaydediliyor,
     bigbagBolgesi,
     bosSevkiyatFormuOlustur,
     bugunTarih,
@@ -619,10 +620,10 @@ export default function DepoPage({ context, onStockRefresh }) {
                   </label>
                 </div>
 
-                <label style={labelStil}>
-                  <AlanEtiketi ikon="🧪" baslik="BACK-FLUSH FİLTRE" />
-                  <input disabled={!(depoIzin.genel)} type="text" value={detayKayit.back_flush_filtre || ''} onChange={e => setDetayKayit({ ...detayKayit, back_flush_filtre: e.target.value })} placeholder="Filtre bilgisi / mesh" style={inputStil} />
-                </label>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+                  <label style={labelStil}>LAZER FİLTRE ELEK (µ)<input disabled={!depoIzin.genel} value={detayKayit.lazer_filtre_elek || ''} onChange={e=>setDetayKayit({...detayKayit,lazer_filtre_elek:e.target.value})} style={inputStil}/></label>
+                  <label style={labelStil}>{detayKayit.lazer_filtre_elek ? 'MESH FİLTRE ELEK TİP' : 'KAYITLI FİLTRE (ESKİ / MESH)'}<input disabled={!depoIzin.genel} value={detayKayit.back_flush_filtre || ''} onChange={e=>setDetayKayit({...detayKayit,back_flush_filtre:e.target.value})} style={inputStil}/></label>
+                </div>
 
                 <label style={labelStil}>
                   <AlanEtiketi ikon="⚙️" baslik="HAT SEÇİMİ" />
@@ -754,35 +755,13 @@ export default function DepoPage({ context, onStockRefresh }) {
                 <div>
                   <span style={labelStil}>NUMUNE ÜRÜN GÖRSELİ</span>
                   <div style={{ marginTop: '6px', padding: '12px', border: '1px solid #86efac', borderRadius: '8px', backgroundColor: '#f0fdf4', textAlign: 'center' }}>
-                    {detayKayit.numune_gorsel ? (
-                      <div>
-                        <img
-                          src={detayKayit.numune_gorsel}
-                          alt="Numune"
-                          onClick={() => setBuyukGorsel(detayKayit.numune_gorsel)}
-                          style={{ width: '100%', maxHeight: '200px', objectFit: 'cover', borderRadius: '8px', cursor: 'pointer', border: '1px solid #4ade80' }}
-                        />
-                        <div style={{ fontSize: '11px', color: '#15803d', marginTop: '4px' }}>Büyütmek için fotoğrafın üzerine dokunun</div>
-                        <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-                          <label style={{ flex: 1, padding: '8px', backgroundColor: '#16a34a', color: 'white', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}>
-                            Fotoğrafı Değiştir
-                            <input disabled={!(depoIzin.genel || depoIzin.sinirli || depoIzin.foto)} type="file" accept="image/*" capture="environment" onChange={detayGorselSecildi} style={{ display: 'none' }} />
-                          </label>
-                          {(depoIzin.genel || depoIzin.sinirli || depoIzin.foto) && (<button
-                            type="button"
-                            onClick={() => setDetayKayit({ ...detayKayit, numune_gorsel: '' })}
-                            style={{ padding: '8px 12px', backgroundColor: '#fee2e2', color: '#991b1b', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }}
-                          >
-                            Kaldır
-                          </button>)}
-                        </div>
-                      </div>
-                    ) : (
-                      <label style={{ display: 'block', padding: '14px', border: '2px dashed #4ade80', borderRadius: '8px', cursor: 'pointer', color: '#15803d', fontWeight: 'bold', fontSize: '13px' }}>
-                        + Numune Fotoğrafı Çek / Ekle
-                        <input disabled={!(depoIzin.genel || depoIzin.sinirli || depoIzin.foto)} type="file" accept="image/*" capture="environment" onChange={detayGorselSecildi} style={{ display: 'none' }} />
-                      </label>
-                    )}
+                    {detayKayit._numune_durum === 'hata' ? <div role="alert">Fotoğraf yüklenemedi. <button type="button" onClick={numuneTekrarYukle}>Tekrar dene</button></div> : detayKayit._numune_durum !== 'hazir' ? <div role="status">Numune fotoğrafı yükleniyor…</div> : <>
+                      {detayKayit._numune_src && <><img src={detayKayit._numune_src} alt="Numune" onClick={()=>setBuyukGorsel(detayKayit._numune_src)} style={{width:'100%',maxHeight:240,objectFit:'contain',cursor:'zoom-in'}}/><small>Fotoğrafa dokunarak büyütün.</small></>}
+                      {(depoIzin.genel || depoIzin.sinirli || depoIzin.foto) && <>
+                        <KameraCekim disabled={detayBigBagKaydediliyor} onCapture={detayGorselSecildi} label={detayKayit._numune_src?'Fotoğrafı değiştir':'Numune fotoğrafı çek'}/>
+                        {detayKayit._numune_src && <button type="button" disabled={detayBigBagKaydediliyor} onClick={()=>setDetayKayit(prev=>({...prev,numune_gorsel:null,_numune_src:null,_numune_dosya:null,_numune_degisti:true}))}>Fotoğrafı kaldır</button>}
+                      </>}
+                    </>}
                   </div>
                 </div>
 
@@ -798,7 +777,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                 </div>
 
                 <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                  {depoIzin.detay && (<button type="submit" style={{ flex: 2, padding: '14px', backgroundColor: '#16a34a', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>
+                  {depoIzin.detay && (<button type="submit" disabled={detayBigBagKaydediliyor} style={{ flex: 2, padding: '14px', backgroundColor: '#16a34a', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>
                     Değişiklikleri Kaydet
                   </button>)}
                   {depoIzin.etiket && (<button type="button" onClick={() => { const k = { ...detayKayit }; setDetayKayit(null); setSeciliEtiket(k) }} style={{ flex: 1, padding: '14px', backgroundColor: '#14532d', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>
@@ -1148,10 +1127,12 @@ export default function DepoPage({ context, onStockRefresh }) {
                   </label>
                 </div>
 
-                <label style={labelStil}>
-                  <AlanEtiketi ikon="🧪" baslik="BACK-FLUSH FİLTRE" />
-                  <input type="text" value={backFlushFiltre} readOnly={kaynak === 'HOMOJENİZASYON SİLOSU'} onChange={e => setBackFlushFiltre(e.target.value)} placeholder={kaynak === 'HOMOJENİZASYON SİLOSU' ? 'Is emirlerinden otomatik' : 'Filtre bilgisi / mesh'} style={kaynak === 'HOMOJENİZASYON SİLOSU' ? kilitliInputStil : inputStil} />
-                </label>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
+                  <label style={labelStil}>LAZER FİLTRE ELEK (µ)<input value={lazerFiltre} readOnly={kaynak==='HOMOJENİZASYON SİLOSU'||gunlukIsEmirleri.length>0||gunlukIsEmriYukleniyor} onChange={e=>setLazerFiltre(e.target.value)} placeholder="İş emrinden otomatik" style={inputStil}/></label>
+                  <label style={labelStil}>MESH FİLTRE ELEK TİP<input value={backFlushFiltre} readOnly={kaynak==='HOMOJENİZASYON SİLOSU'||gunlukIsEmirleri.length>0||gunlukIsEmriYukleniyor} onChange={e=>setBackFlushFiltre(e.target.value)} placeholder="İş emrinden otomatik" style={inputStil}/></label>
+                </div>
+                {filtreMesaj && <small role="alert" style={{color:'#991b1b'}}>{filtreMesaj}</small>}
+                {!gunlukIsEmirleri.length && kaynak==='DOLUM İSTASYONU' && <small>İş emri olmayan eski stok girişi: varsa kayıtlı filtreleri manuel girin.</small>}
 
                 <label style={labelStil}>
                   <AlanEtiketi ikon="⚙️" baslik="HAT SEÇİMİ" />
@@ -1319,39 +1300,8 @@ export default function DepoPage({ context, onStockRefresh }) {
               <div>
                 <span style={labelStil}><AlanEtiketi ikon="📷" baslik="NUMUNE ÜRÜN GÖRSELİ (FOTOĞRAF)" /></span>
                 <div style={{ marginTop: '7px', padding: '14px', border: '2px dashed #4ade80', borderRadius: '12px', backgroundColor: '#f0fdf4', textAlign: 'center' }}>
-                  {numuneGorsel ? (
-                    <div>
-                      <img
-                        src={numuneGorsel}
-                        alt="Numune Önizleme"
-                        onClick={() => setBuyukGorsel(numuneGorsel)}
-                        style={{ width: '100%', maxHeight: '220px', objectFit: 'cover', borderRadius: '8px', cursor: 'pointer', border: '1px solid #4ade80' }}
-                      />
-                      <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
-                        <label style={{ flex: 1, padding: '10px', backgroundColor: '#16a34a', color: 'white', borderRadius: '8px', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer' }}>
-                          Yeniden Çek / Seç
-                          <input type="file" accept="image/*" capture="environment" onChange={yeniGorselSecildi} style={{ display: 'none' }} />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => setNumuneGorsel('')}
-                          style={{ padding: '10px 14px', backgroundColor: '#dc2626', color: 'white', border: 'none', borderRadius: '8px', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer' }}
-                        >
-                          Sil
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <label style={{ display: 'block', padding: '14px 8px', cursor: 'pointer' }}>
-                      <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#14532d' }}>
-                        Numune Fotoğrafı Çek veya Yükle
-                      </div>
-                      <div style={{ fontSize: '12px', color: '#15803d', marginTop: '4px' }}>
-                        Telefondan dokunduğunuzda doğrudan arka kamera açılır
-                      </div>
-                      <input type="file" accept="image/*" capture="environment" onChange={yeniGorselSecildi} style={{ display: 'none' }} />
-                    </label>
-                  )}
+                  {numuneGorsel && <><img src={numuneGorsel} alt="Numune önizleme" onClick={()=>setBuyukGorsel(numuneGorsel)} style={{width:'100%',maxHeight:240,objectFit:'contain',cursor:'zoom-in'}}/><button type="button" disabled={yeniBigBagKaydediliyor} onClick={()=>setNumuneGorsel('')}>Fotoğrafı kaldır</button></>}
+                  <KameraCekim disabled={yeniBigBagKaydediliyor} onCapture={yeniGorselSecildi} label={numuneGorsel?'Yeniden çek':'Numune fotoğrafı çek'}/>
                 </div>
               </div>
 
@@ -1370,6 +1320,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
               <button
                 type="submit"
+                disabled={yeniBigBagKaydediliyor}
                 style={{
                   padding: '16px',
                   background: 'linear-gradient(135deg, #15803d 0%, #16a34a 100%)',

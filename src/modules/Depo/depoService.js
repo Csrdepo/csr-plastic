@@ -2,6 +2,7 @@
 import { supabase } from '../../supabaseClient'
 
 const BIGBAG_TABLOSU = 'bigbag_kayitlari'
+const BIGBAG_LISTE_ALANLARI = 'id,created_at,seri_no,bigbag_no,uretim_tarihi,miktar,urun_kodu,is_emri,hat_secimi,kaynak,durum,back_flush_filtre,lazer_filtre_elek,musteri,sayim_durumu,bigbag_bolgesi,satis_tarihi,melt_flow_index,kul_orani,aciklama,son_islem_yapan,son_islem_zamani,islem_gecmisi'
 
 const MUKERRER_KAYIT_MESAJI =
   'Bu tarihte, bu kaynaktan aynı BigBag numarası zaten kayıtlı!'
@@ -11,7 +12,7 @@ export async function bigbagKayitlariniGetir() {
   const all = []
   let cursor = null
   for (;;) {
-    let query = supabase.from(BIGBAG_TABLOSU).select('*').order('id', { ascending: false }).limit(500)
+    let query = supabase.from(BIGBAG_TABLOSU).select(BIGBAG_LISTE_ALANLARI).order('id', { ascending: false }).limit(500)
     if (cursor !== null) query = query.lt('id', cursor)
     const {data,error} = await query
     if (error || !Array.isArray(data)) return {data:null,error:error || new Error('Stok sayfası okunamadı')}
@@ -21,6 +22,10 @@ export async function bigbagKayitlariniGetir() {
     all.push(...data)
     cursor = next
   }
+}
+
+export async function bigbagNumunesiniGetir(id) {
+  return supabase.from(BIGBAG_TABLOSU).select('numune_gorsel').eq('id',id).single()
 }
 
 /** Yeni BigBag kaydı ekler. CSR numarasını veritabanından alır. */
@@ -40,33 +45,12 @@ export async function bigbagKaydiEkle(kayit) {
     seri_no: csrNo
   }
 
-  let sonuc = await supabase
+  const sonuc = await supabase
     .from(BIGBAG_TABLOSU)
     .insert([csrliKayit])
-    .select()
+    .select(BIGBAG_LISTE_ALANLARI)
 
-  // Eski veritabanı şemasıyla uyumluluk
-  if (
-    sonuc.error &&
-    (sonuc.error.message?.toLowerCase().includes('uretim_tarihi') ||
-      sonuc.error.message?.toLowerCase().includes('column'))
-  ) {
-    const {
-      uretim_tarihi: _uretimTarihi,
-      melt_flow_index: _mfi,
-      kul_orani: _kul,
-      aciklama: _aciklama,
-      son_islem_yapan: _islemYapan,
-      son_islem_zamani: _islemZamani,
-      islem_gecmisi: _gecmis,
-      ...eskiSemayaUygunKayit
-    } = csrliKayit
-
-    sonuc = await supabase
-      .from(BIGBAG_TABLOSU)
-      .insert([eskiSemayaUygunKayit])
-      .select()
-  }
+  // Güncel şemada tüm alanlar var. Hata halinde eksik veriyle tekrar INSERT yapılmaz.
 
   // Veritabanının benzersiz indeksinden gelen son kontrol.
   if (sonuc.error?.code === '23505') {
@@ -75,6 +59,10 @@ export async function bigbagKaydiEkle(kayit) {
       sonuc.error.details,
       sonuc.error.hint
     ].filter(Boolean).join(' ')
+
+    if (hataDetayi.includes('csr_v8d_numune_dosya_tek')) {
+      return {data:null,error:{...sonuc.error,message:'Bu numune dosyası bir BigBag kaydına bağlı. Önce depo listesini yenileyin; aynı kaydı tekrar oluşturmayın.'}}
+    }
 
     if (
       hataDetayi.includes('uq_bigbag_tarih_kaynak_no') ||
@@ -101,30 +89,9 @@ export async function bigbagKaydiGuncelle(id, alanlar) {
     .eq('id', id)
 }
 
-/** Detay formu güncellemesinde eski veritabanı şemasıyla uyumluluk sağlar. */
+/** Current schema: never retry an update with a reduced payload. */
 export async function bigbagDetayiniGuncelle(id, alanlar) {
-  let sonuc = await bigbagKaydiGuncelle(id, alanlar)
-
-  if (
-    sonuc.error &&
-    (sonuc.error.message?.toLowerCase().includes('uretim_tarihi') ||
-      sonuc.error.message?.toLowerCase().includes('column'))
-  ) {
-    const {
-      uretim_tarihi: _uretimTarihi,
-      melt_flow_index: _mfi,
-      kul_orani: _kul,
-      aciklama: _aciklama,
-      son_islem_yapan: _islemYapan,
-      son_islem_zamani: _islemZamani,
-      islem_gecmisi: _gecmis,
-      ...eskiSemayaUygunAlanlar
-    } = alanlar
-
-    sonuc = await bigbagKaydiGuncelle(id, eskiSemayaUygunAlanlar)
-  }
-
-  return sonuc
+  return bigbagKaydiGuncelle(id, alanlar)
 }
 
 /** BigBag kaydını siler. */

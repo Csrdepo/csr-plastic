@@ -9,8 +9,7 @@ export function GunlukEmirBilgisi({ g, emir, bolum, hat, setHat, hata, locked = 
     {emir && <div>{emirHatti(emir,bolum) || '—'} · Stok: {(bolum==='ayristirma'?emir.stok_bolgesi_ayristirma:emir.stok_bolgesi_uretim) || '—'}{(bolum==='ayristirma'?emir.ayristirma_kapasitesi:emir.uretim_kapasitesi) ? ` · Hedef kapasite: ${bolum==='ayristirma'?emir.ayristirma_kapasitesi:emir.uretim_kapasitesi}` : ''}</div>}
     {emir && bolum === 'uretim' && (
       <div>
-        Back-Flush elek numarasi:
-        <strong> {emir.backflush_elek_no || 'Belirtilmedi'}</strong>
+        Lazer: <strong>{emir.lazer_filtre_elek_tipi || '—'}</strong> · Mesh: <strong>{emir.mesh_filtre_elek_tipi || '—'}</strong>
       </div>
     )}
     {hata && <p role="alert" style={{margin:0,color:'#9b1c1c'}}>{hata}</p>}

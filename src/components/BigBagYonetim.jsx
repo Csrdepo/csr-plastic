@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { B5_AKTIF, b5Rpc } from './bigbagB5.js'
+import KameraCekim from './KameraCekim.jsx'
+import { numuneYukle } from './numuneStorage.js'
 const fmt = v => Number.isFinite(Number(v)) && v != null ? Number(v).toLocaleString('tr-TR',{maximumFractionDigits:3}) : '—'
 const dt = v => v ? new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}) : '—'
 const card={border:'1px solid #bbf7d0',borderRadius:12,padding:12,background:'#fff',color:'#14532d',display:'grid',gap:10,marginBottom:10}
@@ -12,34 +14,20 @@ const yes=(r)=>{if(r?.basarili!==true)throw Error('İşlem sunucuda doğrulanama
 function notice(message,error){return message?<div role={error?'alert':'status'} style={{padding:9,borderRadius:6,background:error?'#fef2f2':'#f0fdf4',color:error?'#991b1b':'#166534',overflowWrap:'anywhere'}}>{message}</div>:null}
 
 // Photo is linked to the persisted BigBag, never to an index or a draft position.
-async function jpeg(file){
-  if(!file || !file.type.startsWith('image/') || file.size>20*1024*1024) throw Error('20 MB altında bir fotoğraf seçin.')
-  const url=URL.createObjectURL(file)
-  try {
-    const img=await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('Fotoğraf açılamadı.'));i.src=url})
-    const canvas=document.createElement('canvas')
-    let scale=Math.min(1,900/Math.max(img.width,img.height))
-    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale))
-    const ctx=canvas.getContext('2d');if(!ctx)throw Error('Fotoğraf dönüştürülemedi.')
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height)
-    for(const q of [.78,.6,.4,.22]){const result=canvas.toDataURL('image/jpeg',q);if(result.length<=600000)return result}
-    throw Error('Fotoğraf sıkıştırılamadı. Daha küçük bir fotoğraf seçin.')
-  } finally {URL.revokeObjectURL(url)}
-}
 export function BigBagNumune({stock,onRefresh,disabled=false}){
   const [has,setHas]=useState(null),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[error,setError]=useState(false)
   const lock=useRef(false)
   const id=stock.bigbag_id
   useEffect(()=>{let active=true;setHas(null);b5Rpc('csr_b5_numune_oku',{p_bigbag_id:id}).then(r=>{if(active)setHas(r.numune_var===true)}).catch(e=>{if(active){setError(true);setMsg(e.message)}});return()=>{active=false}},[id,stock.surum])
   async function save(file){
-    if(lock.current||!file)return
+    if(lock.current||!file)return false
     lock.current=true;setBusy(true);setMsg('');setError(false)
-    try{const data=await jpeg(file);yes(await b5Rpc('csr_b5_numune_kaydet',{p_bigbag_id:id,p_surum:stock.surum,p_gorsel:data}));setHas(true);setMsg('Numune fotoğrafı kaydedildi.');await onRefresh?.()}
-    catch(e){setError(true);setMsg(e.message)}finally{lock.current=false;setBusy(false)}
+    try{const data=await numuneYukle(file);yes(await b5Rpc('csr_b5_numune_kaydet',{p_bigbag_id:id,p_surum:stock.surum,p_gorsel:data}));setHas(true);setMsg('Numune fotoğrafı kaydedildi.');try{await onRefresh?.()}catch{setMsg('Fotoğraf kaydedildi; stok ekranını yenileyin.')}return true}
+    catch(e){setError(true);setMsg(e.message);return false}finally{lock.current=false;setBusy(false)}
   }
   return <div style={{display:'grid',gap:5,borderTop:'1px solid #dcfce7',paddingTop:6}}>
     <small>Numune: {has===true?'Kaydedildi':has===false?'Henüz yok':'Kontrol ediliyor'}</small>
-    {stock.teslim_durumu==='TESLIM_BEKLIYOR'&&!stock.iptal&&<label style={{fontSize:12,fontWeight:700}}>{busy?'Fotoğraf yükleniyor…':has?'Numuneyi değiştir':'Numune fotoğrafı ekle'}<input type="file" accept="image/*" capture="environment" disabled={disabled||busy} onChange={e=>{const f=e.target.files?.[0];e.target.value='';void save(f)}} style={{display:'block',width:'100%',fontSize:11}}/></label>}
+    {stock.teslim_durumu==='TESLIM_BEKLIYOR'&&!stock.iptal&&<KameraCekim onCapture={save} disabled={disabled||busy} label={has?'Numuneyi değiştir':'Numune fotoğrafı çek'}/>}
     {notice(msg,error)}
   </div>
 }
