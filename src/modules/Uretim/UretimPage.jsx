@@ -303,12 +303,26 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   if (emirBaglaAktif && aktifForm==='uretim_kayit' && !gunlukHata && gunlukEmir?.urun_kodu && !URETIM_URUN_KODLARI.includes(gunlukEmir.urun_kodu)) gunlukHata = 'İş emrindeki ürün kodu geçersiz. Amire bildirin.'
   if (emirBaglaAktif && aktifForm==='uretim_kayit' && !gunlukHata && gunlukEmir?.dolum_tipi && !dolumTipi(gunlukEmir.dolum_tipi)) gunlukHata = 'İş emrindeki dolum tipi geçersiz. Amire bildirin.'
   if (emirBaglaAktif && aktifTaslak && !gunlukHata && !emirKimlikUyumlu(aktifVeri, gunlukEmir, emirBolum, olcumVar(aktifVeri), lotAlan)) gunlukHata = 'Bu taslak farklı bir iş emrine ait olabilir. Ölçümler korunuyor; amir kontrolü gerekli.'
+    function planliBeslemeSecimi(e) {
+      if (olcumVar(aktifVeri)) return {}
+      switch (String(e.besleme_sekli || '').trim()) {
+        case 'Ayr\u0131\u015Ft\u0131rma Hatt\u0131':
+        case 'Ayr\u0131\u015Ft\u0131rma Hatt\u0131ndan Besleme':
+          return {besleme_hat_secili:true,besleme_stok_secili:false}
+        case "Shredder'dan Besleme":
+          return {besleme_hat_secili:false,besleme_stok_secili:true}
+        case "Ayr\u0131\u015Ft\u0131rma Hatt\u0131 + Shredder'dan Besleme":
+          return {besleme_hat_secili:true,besleme_stok_secili:true}
+        default:
+          return {}
+      }
+    }
   function emirAlanlari(e, tab) {
     const base = {is_emri_id:e.id,is_emri_no:e.is_emri_no,tarih:e.tarih}
     if(tab==='ayristirma') return {...base,verilen_balya_no:emirLot(e,'ayristirma'),hat_1:hatNo(e.ayristirma_hatti)==='1',hat_2:hatNo(e.ayristirma_hatti)==='2',elle_ayristirma:!!e.manuel_ayristirma}
     const x=hatNo(e.extruder_hatti), y=hatNo(e.yikama_hatti)
     const lot={...base,hammadde_lot_no:emirLot(e,'uretim')}
-    if(tab==='uretim_kayit') return {...lot,hat_kombinasyonu:emirHatti(e,'uretim'),...(e.urun_kodu?{uretilen_urun:e.urun_kodu}:{}),...(e.dolum_tipi && (!aktifVeri?.dolum_tipi || aktifVeri?.is_emri_id !== e.id)?{dolum_tipi:dolumTipi(e.dolum_tipi)}:{}),...(e.lazer_filtre_elek_tipi?{lazer_filtre_elek:e.lazer_filtre_elek_tipi}:{}),...(e.mesh_filtre_elek_tipi?{mesh_filtre_elek_tip:e.mesh_filtre_elek_tipi}:{})}
+    if(tab==='uretim_kayit') return {...lot,...planliBeslemeSecimi(e),hat_kombinasyonu:emirHatti(e,'uretim'),...(e.urun_kodu?{uretilen_urun:e.urun_kodu}:{}),...(e.dolum_tipi && (!aktifVeri?.dolum_tipi || aktifVeri?.is_emri_id !== e.id)?{dolum_tipi:dolumTipi(e.dolum_tipi)}:{}),...(e.lazer_filtre_elek_tipi?{lazer_filtre_elek:e.lazer_filtre_elek_tipi}:{}),...(e.mesh_filtre_elek_tipi?{mesh_filtre_elek_tip:e.mesh_filtre_elek_tipi}:{})}
     if(tab==='makina_kullanim') return {...lot,secili_extruder:`${x}.EXTRUDER`,secili_yikama:`${y}.YIKAMA`}
     return {...lot,aktif_hatlar:{extruder1:x==='1',extruder2:x==='2',yikama1:y==='1',yikama2:y==='2'}}
   }
