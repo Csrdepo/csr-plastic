@@ -1,4 +1,5 @@
 import { planliBeslemeSecimi } from './beslemeKurallari.js'
+import IsEmriDuzenle from './IsEmriDuzenle.jsx'
 import { EXTRUDER_HATLARI, HAMMADDELER, HAMMADDE_CINSLERI, HAT_KOMBINSYONLARI, URETIM_URUN_KODLARI, VARDIYALAR, YIKAMA_HATLARI, ayniKayitMi, dakikayiSaatMetnineCevir, hatEtiketiOlustur, hatKombinasyonuEslestir, satirDoluMu, sayiCevir, tarihOtele, vardiyaSaatSatirlariOlustur, yeniSatir } from './uretimFormKurallari.js'
 import { uretimRaporHesap } from './uretimRaporHesap.js'
 import { jsonYaz, tarayiciDeposu } from '../../components/guvenliDepolama.js'
@@ -1853,6 +1854,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             {kaydediliyor ? 'Kaydediliyor...' : pilotEnabled ? 'Amir onayına gönder' : 'Hat Kontrol Formunu Kaydet'}
           </button>
         </fieldset></form>
+      )}
+
+      {!arsivModu && emirGiris && aktifForm === 'is_emri' && uid && (
+        <IsEmriDuzenle key={uid} uid={uid} kartStil={kartStil} inputStil={inputStil} etiketStil={etiketStil} onSaved={async()=>{await gunluk.yenile();await gecmisiYukle()}}/>
       )}
 
       {!arsivModu && emirGiris && aktifForm === 'is_emri' && (

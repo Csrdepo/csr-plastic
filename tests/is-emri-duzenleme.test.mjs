@@ -1,0 +1,11 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {emirDuzenlenebilir,emirDuzenlemeDegerleri,emirDuzenlemePatch,emirDuzenlemeKosullari,EMIR_DUZENLE_KIMLIK,EMIR_DUZENLE_ALANLARI} from '../src/modules/Uretim/isEmriDuzenlemeKurallari.js'
+const gun='2026-12-10'
+const e={id:5,is_emri_no:'L-5-2026',tarih:gun,uretim_aktif:true,ayristirma_aktif:false,urun_kodu:'r-LDPE 3000',lazer_filtre_elek_tipi:null,mesh_filtre_elek_tipi:null,not_aciklama:'Mevcut not',uretim_lot_no:'LOT-1'}
+test('yayımlanmış güncel emir filtreleri düzeltilebilir, kimlik ve LOT değişmez',()=>assert.deepEqual(emirDuzenlemePatch(e,{...emirDuzenlemeDegerleri(e),lazer_filtre_elek_tipi:'200',mesh_filtre_elek_tipi:'20-30',id:7,is_emri_no:'X',uretim_lot_no:'Y'},gun),{lazer_filtre_elek_tipi:'200',mesh_filtre_elek_tipi:'20-30'}))
+test('eksik filtreyle aktif üretim emri kaydedilmez',()=>assert.throws(()=>emirDuzenlemePatch(e,{lazer_filtre_elek_tipi:'200'},gun),/lazer ve mesh/))
+test('eski gün ve kapalı emir reddedilir',()=>{assert.equal(emirDuzenlenebilir(e,'2026-12-11'),false);assert.throws(()=>emirDuzenlemePatch({...e,uretim_aktif:false},{},gun));assert.throws(()=>emirDuzenlemePatch(e,{},'2026-12-11'))})
+test('sadece değişen plan alanı gönderilir; mevcut not korunur',()=>{const old={...e,lazer_filtre_elek_tipi:'200',mesh_filtre_elek_tipi:'20-30'};assert.deepEqual(emirDuzenlemePatch(old,{...emirDuzenlemeDegerleri(old),uretim_kapasitesi:' 700 '},gun),{uretim_kapasitesi:'700'});assert.deepEqual(emirDuzenlemePatch(old,emirDuzenlemeDegerleri(old),gun),{})})
+test('güncel ayrıştırma emrinde üretim filtresi zorunlu değildir',()=>assert.deepEqual(emirDuzenlemePatch({...e,uretim_aktif:false,ayristirma_aktif:true},{not_aciklama:'Yeni not'},gun),{not_aciklama:'Yeni not'}))
+test('eşzamanlı değişiklikleri önlemek için önceki kimlik ve alanlar karşılaştırılır',()=>{const calls=[];const q={eq(k,v){calls.push([k,v]);return this},is(k,v){calls.push([k,v]);return this}};assert.equal(emirDuzenlemeKosullari(q,e),q);assert.equal(calls.length,EMIR_DUZENLE_KIMLIK.length+EMIR_DUZENLE_ALANLARI.length);assert.ok(calls.some(x=>x[0]==='id'&&x[1]===5));assert.ok(calls.some(x=>x[0]==='mesh_filtre_elek_tipi'&&x[1]===null))})
