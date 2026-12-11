@@ -1,10 +1,11 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import { gorunurYenileme } from '../../components/gorunurYenileme.js'
 import {useState,useEffect,useRef,useCallback} from 'react'
 import {stokRpc,sayi} from './hammaddeService'
 const durumlar={BEKLIYOR:'Onay bekliyor',TESLIM_ALINDI:'Teslim alındı',DUZELTME_BEKLIYOR:'Düzeltme bekliyor',IPTAL:'İptal'}
 export const tahminiKg=v=>v==null?'Belirsiz':`${sayi(v)} kg (tahmini)`
 export default function TeslimPanel({mod,emirler=[],onChange}){
- const [rows,R]=useState([]),[ozet,O]=useState([]),[hata,H]=useState(''),[busy,B]=useState(false),[form,F]=useState({}),[loaded,L]=useState(false)
+ const [rows,R]=useState([]),[ozet,O]=useState([]),[hata,H]=useBildirimState(''),[busy,B]=useState(false),[form,F]=useState({}),[loaded,L]=useState(false)
  const lock=useRef(false), seq=useRef(0)
  const emirIds=JSON.stringify(emirler.map(e=>e.id).filter(x=>x!=null))
  const yenile=useCallback(async()=>{const n=++seq.current;try{const r=await stokRpc(mod==='amir'?'ayr_teslim_amir_liste':'ayr_teslim_liste');const ids=JSON.parse(emirIds);const o=mod==='ayr'?await Promise.allSettled(ids.map(id=>stokRpc('ayr_teslim_kg',{p_is_emri_id:id}))):[];if(n!==seq.current)return;R(Array.isArray(r)?r:[]);O(o.map((x,i)=>x.status==='fulfilled'?x.value:{is_emri_id:ids[i],hata:x.reason.message}));H('');L(true)}catch(e){if(n===seq.current){H(e.message);L(false);R([]);O([])}}},[mod,emirIds])

@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../../supabaseClient'
 import { GunlukEmirBilgisi } from '../../components/GunlukIsEmri.jsx'
@@ -18,7 +19,7 @@ export default function MakinaKullanim({yaz,personel,operator=false,vardiya,gunl
  const f=eskiKatman?{...ham,...eskiKatman,taslak:undefined}:ham;
  const S=fn=>taslak.change(o=>{const {taslak:eski,...kok}=o;const mevcut=o.f||initial().f;const {taslak:ic,...alan}=mevcut;const birlesik={...alan,...(ic||eski||{})};return {...kok,f:typeof fn==='function'?fn(birlesik):fn}});
  useEffect(()=>{if(eskiKatman&&taslak.ready&&!taslak.expired&&!taslak.conflict)S(o=>o)},[eskiKatman,taslak.ready,taslak.expired,taslak.conflict]);const E=id=>taslak.change(o=>({...o,edit:id}));
- const [arsiv,A]=useState([]),[mesaj,M]=useState(''),[hata,H]=useState(''),[busy,B]=useState(false),[detay,D]=useState(null);const kilit=useRef(false)
+ const [arsiv,A]=useState([]),[mesaj,M]=useBildirimState(''),[hata,H]=useBildirimState(''),[busy,B]=useState(false),[detay,D]=useState(null);const kilit=useRef(false)
  const g=(k,v)=>S(o=>({...o,[k]:v}));const sat=(i,k,v)=>S(o=>({...o,satirlar:o.satirlar.map((r,j)=>i===j?{...r,[k]:v,...(['baslangic','durus'].includes(k)?{calismaManuel:null}: {})}:r)}))
  const {hesap,cal,dur,hata:sureHatasi}=sureHesapla(f.satirlar,f.vardiya)
  const kapasite=f.kg!==''&&cal>0&&Number.isFinite(Number(f.kg))?Math.round(Number(f.kg)*60/cal*100)/100:null

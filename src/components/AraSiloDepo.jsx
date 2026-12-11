@@ -1,3 +1,4 @@
+import { useBildirimState } from './csrBildirim.js'
 import { useEffect,useRef,useState } from 'react'
 import { b5Rpc } from './bigbagB5.js'
 import { DEPO_URUN_KODLARI } from './urunKodlari.js'
@@ -24,7 +25,7 @@ function Silo({data,history}){
  </div><details><summary>Önceki üretim formları / silo geçmişi</summary><small>Bu geçmiş miktarlar mevcut fiziksel stok değildir. Önceden alınan ürünler tekrar stok sayılmaz. Kayıtlı D hareketleri ayrıca gösterilir.</small>{history?.length?history.map(r=><div key={r.kod} style={{borderBottom:'1px solid #dcfce7',padding:6}}><b>{r.kod}</b> · Önceki form girişleri: {fmt(r.giris_kg)} kg · Eski BigBag çıkışları (iptal hariç): {fmt(r.cikis_kg)} kg · Form sayısı: {r.form_sayisi}</div>):<small> Önceki kayıt bulunamadı.</small>}</details></div>
 }
 export default function AraSiloDepo({onStockRefresh,onBag,onSiloBag,section}){
- const [data,setData]=useState(null),[allowed,setAllowed]=useState(null),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false),[open,setOpen]=useState({}),[silo,setSilo]=useState({}),[start,setStart]=useState({});
+ const [data,setData]=useState(null),[allowed,setAllowed]=useState(null),[err,setErr]=useBildirimState(''),[msg,setMsg]=useBildirimState(''),[busy,setBusy]=useState(false),[open,setOpen]=useState({}),[silo,setSilo]=useState({}),[start,setStart]=useState({});
  const lock=useRef(false),pending=useRef(null),alive=useRef(true);
  const load=async()=>{const r=await b5Rpc('csr_d_depo_oku');if(r?.basarili!==true)throw Error('Depo D verileri okunamadı.');if(alive.current)setData(r);return r};
  useEffect(()=>{alive.current=true;b5Rpc('csr_b5_yetki').then(p=>{if(!alive.current)return;const ok=p?.aktif&&(p?.rapor||p?.teslim);setAllowed(Boolean(ok));if(ok)return load()}).catch(e=>{if(alive.current)setErr(e.message)});return()=>{alive.current=false}},[]);

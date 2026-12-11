@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+import { useBildirimState } from '../../../components/csrBildirim.js'
+import { useEffect, useState } from 'react'
 import {
   bildirimleriGetirService,
   bildirimGonderService,
@@ -14,7 +15,7 @@ export default function useIstek({ kullanici, oturum, yetkiler, arsivModu = fals
   const [durumFiltre, setDurumFiltre] = useState('Tümü')
   const [bildirimler, setBildirimler] = useState([])
   const [cevapTaslaklari, setCevapTaslaklari] = useState({})
-  const [mesaj, setMesaj] = useState('')
+  const [mesaj, setMesaj] = useBildirimState('')
   const [yukleniyor, setYukleniyor] = useState(true)
   const [yenileme, setYenileme] = useState(0)
   const [gonderiliyor, setGonderiliyor] = useState(false)

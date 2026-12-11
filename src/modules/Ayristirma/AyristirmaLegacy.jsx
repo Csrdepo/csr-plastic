@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import useFormTaslak from '../../components/useFormTaslak'
 import FormTaslakDurum from '../../components/FormTaslakDurum'
 import {useState} from 'react'
@@ -10,7 +11,7 @@ import { useGunlukIsEmri } from '../../components/useGunlukIsEmri.js'
 import { emirLot } from '../../components/gunlukEmirKurallari.js'
 const operators=['dcf69dd6-e850-40f5-99a3-e30b702ef68d','3d542009-660f-40c7-8efa-d89eeb729d19']
 export default function AyristirmaPage(props){
- const [sekme,S]=useState('cizelge'),[vardiya,V]=useState(null),[rows,R]=useState([]),[msg,M]=useState(''),[busy,B]=useState(false)
+ const [sekme,S]=useState('cizelge'),[vardiya,V]=useState(null),[rows,R]=useState([]),[msg,M]=useBildirimState(''),[busy,B]=useState(false)
  const op=operators.includes(props.uid), izin=props.yetkiOzeti?.['Ayrıştırma'], yaz=['Tüm yetkiler','Tüm kayıtları gör/düzelt'].includes(izin), oku=yaz||izin==='Görüntüleme'
  const gunluk=useGunlukIsEmri('ayristirma',!!props.uid&&!props.arsivHedef&&(op?!!vardiya:yaz),props.uid)
  const kgTaslak=useFormTaslak({uid:props.uid,form:'ayristirma_kg',enabled:op&&!!vardiya,initial:()=>({})});const kg=kgTaslak.data||{},K=kgTaslak.set

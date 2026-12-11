@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 
@@ -9,7 +10,7 @@ export default function YetkiPage({ geri }) {
   const [uid, setUid] = useState('')
   const [isim, setIsim] = useState('')
   const [rol, setRol] = useState('')
-  const [mesaj, setMesaj] = useState('')
+  const [mesaj, setMesaj] = useBildirimState('')
   const [kaydediliyor, setKaydediliyor] = useState(false)
 
   useEffect(() => {

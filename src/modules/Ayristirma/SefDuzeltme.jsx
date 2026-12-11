@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../../supabaseClient'
 import {sureHesapla} from './makinaSure'
@@ -5,7 +6,7 @@ const kgAlan=[['verilen_toplam_kg','Giriş kg'],['bal_kopugu_kg','Bal köpüğü
 const makAlan=[['verilen_kg','Makineye verilen kg'],['konveyor_hz','Konveyör Hz'],['balya_adedi','Balya adedi'],['kirici_sikisma','Kırıcı sıkışma']]
 const bos=()=>({baslangic:'',durus:'',calismaManuel:null,durmaManuel:null,durma:'',sebep:''})
 export default function SefDuzeltme(){
- const [tip,T]=useState('cizelge'),[liste,L]=useState([]),[eski,E]=useState(null),[f,F]=useState(null),[gerekce,G]=useState(''),[msg,M]=useState(''),[busy,B]=useState(false),[sayfa,P]=useState(0),[rev,R]=useState(0);const lock=useRef(false)
+ const [tip,T]=useState('cizelge'),[liste,L]=useState([]),[eski,E]=useState(null),[f,F]=useState(null),[gerekce,G]=useState(''),[msg,M]=useBildirimState(''),[busy,B]=useState(false),[sayfa,P]=useState(0),[rev,R]=useState(0);const lock=useRef(false)
  const makina=tip==='makina',tablo=makina?'ayristirma_makina_kullanim':'ayristirma_cizelgeleri',alan=makina?makAlan:kgAlan
  useEffect(()=>{let active=true;L([]);M('');B(true);supabase.from(tablo).select('*').order('id',{ascending:false}).range(sayfa*25,sayfa*25+24).then(({data,error})=>{if(active){L(data||[]);M(error?.message||'');B(false)}}).catch(e=>{if(active){M(e.message);B(false)}});return()=>{active=false}},[tablo,sayfa,rev])
  const degis=(k,v)=>F(o=>({...o,[k]:v}));const ac=r=>{E(r);F({...r,satirlar:Array.isArray(r.satirlar)?r.satirlar.map(s=>({...s})):[bos()]});G('');M('')}

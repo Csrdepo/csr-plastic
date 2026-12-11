@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import {useEffect,useState,useRef} from 'react'
 import {supabase} from '../../supabaseClient'
 import './vardiya.css'
@@ -10,7 +11,7 @@ function buHafta(){const parca=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe
 const tarih=d=>d.split('-').reverse().join('.')
 async function rpc(ad,p){const {data,error}=await supabase.rpc('csr_15_vardiya_plan_'+ad,p);if(error)throw Error(error.message);return data}
 export default function VardiyaPage({uid}){
- const [hafta,setHafta]=useState(buHafta),[veri,setVeri]=useState(null),[plan,setPlan]=useState([]),[gerekce,setGerekce]=useState(''),[hata,setHata]=useState(''),[mesaj,setMesaj]=useState(''),[mesgul,setMesgul]=useState(false),[kirli,setKirli]=useState(false),[yenile,setYenile]=useState(0);const kilit=useRef(false)
+ const [hafta,setHafta]=useState(buHafta),[veri,setVeri]=useState(null),[plan,setPlan]=useState([]),[gerekce,setGerekce]=useState(''),[hata,setHata]=useBildirimState(''),[mesaj,setMesaj]=useBildirimState(''),[mesgul,setMesgul]=useState(false),[kirli,setKirli]=useState(false),[yenile,setYenile]=useState(0);const kilit=useRef(false)
  useEffect(()=>{let aktif=true;setVeri(null);setPlan([]);setGerekce('');setKirli(false);setHata('');setMesaj('');rpc('oku',{p_hafta:hafta}).then(v=>{if(aktif){setVeri(v);setPlan(v.plan||[])}}).catch(e=>{if(aktif)setHata(e.message)});return()=>{aktif=false}},[hafta,yenile,uid])
  const yonet=Number.isInteger(veri?.surum), yaz=yonet&&hafta>=buHafta(), tarihList=gunler.map((_,i)=>ekle(hafta,i)), personel=veri?.personel||[{uid,ad:'Vardiyam'}]
  const deger=(u,d)=>plan.find(x=>x.uid===u&&x.gun===d)?.kod||''
@@ -26,7 +27,7 @@ export default function VardiyaPage({uid}){
 }
 
 function FazlaMesai({hafta,personel,yaz,uid}){
- const [liste,L]=useState([]),[hata,H]=useState(''),[busy,B]=useState(false),[p,P]=useState(''),[bas,S]=useState(hafta+'T18:00'),[bit,E]=useState(hafta+'T20:00'),[not,N]=useState(''),[rev,R]=useState(0);
+ const [liste,L]=useState([]),[hata,H]=useBildirimState(''),[busy,B]=useState(false),[p,P]=useState(''),[bas,S]=useState(hafta+'T18:00'),[bit,E]=useState(hafta+'T20:00'),[not,N]=useState(''),[rev,R]=useState(0);
  useEffect(()=>{let active=true;L([]);H('');rpc('mesai_oku',{p_hafta:hafta}).then(v=>{if(active)L(v||[])}).catch(e=>{if(active)H(e.message)});return()=>{active=false}},[hafta,rev,uid]);
  useEffect(()=>{S(hafta+'T18:00');E(hafta+'T20:00');P('');N('')},[hafta]);
  async function islem(ad,args){if(busy)return;B(true);H('');try{await rpc(ad,args);R(v=>v+1);N('')}catch(e){H(e.message)}finally{B(false)}}

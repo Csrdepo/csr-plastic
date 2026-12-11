@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import { gorunurYenileme } from '../../components/gorunurYenileme.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { stokRpc, sayi } from '../Hammadde/hammaddeService'
@@ -7,9 +8,9 @@ import TeslimPanel,{tahminiKg} from '../Hammadde/TeslimPanel.jsx'
 const etiket = v => ({HAM:'HAM MADDE',KULLANIM_DISI:'KULLANIM DIŞI',KULLANIMA_ACIK:'KULLANIMA AÇIK',DURUM_KAYDI_YOK:'DURUM KAYDI YOK',BAKIM_ZAMANI_GELDI:'BAKIM ZAMANI GELDİ',BAKIM_ZAMANI_GELMEDI:'BAKIM ZAMANI GELMEDİ',BELIRSIZ:'BELİRSİZ'}[v] || v || '—')
 export default function ForkliftPage({yetki}) {
  const [bilgi,setBilgi]=useState(yetki), [araclar,setAraclar]=useState([]), [bolgeler,setBolgeler]=useState([]), [gorevler,setGorevler]=useState([]), [uretimGorevler,setUretimGorevler]=useState([])
- const [arac,setArac]=useState(''), [sekme,setSekme]=useState('durum'), [hata,setHata]=useState(''), [yuk,setYuk]=useState(true), [yaz,setYaz]=useState(false)
+ const [arac,setArac]=useState(''), [sekme,setSekme]=useState('durum'), [hata,setHata]=useBildirimState(''), [yuk,setYuk]=useState(true), [yaz,setYaz]=useState(false)
  const nesil=useRef(0), kilit=useRef(false)
- const [indirme,setIndirme]=useState(null), [indirmeMesaj,setIndirmeMesaj]=useState(''), bekleyen=useRef(null)
+ const [indirme,setIndirme]=useState(null), [indirmeMesaj,setIndirmeMesaj]=useBildirimState(''), bekleyen=useRef(null)
  const [tekrar,setTekrar]=useState(false)
  const yenile=useCallback(async()=>{const n=++nesil.current;setYuk(true);setHata('');try{
   const b=await stokRpc('forklift_menu_yetkisi'); if(n!==nesil.current)return;setBilgi(b); if(!b?.menu)throw Error('Forklift erişimi yok.')
@@ -36,7 +37,7 @@ export default function ForkliftPage({yetki}) {
   catch(e){setTekrar(true);setIndirmeMesaj('Kayıt doğrulanamadı: '+e.message+' — Aynı işlem kimliğiyle tekrar deneyin. Yeni kayıt açmayın.')}
   finally{kilit.current=false;setYaz(false)}
  }
- const [pres,setPres]=useState({tur:'BALKÖPÜĞÜ',bolge:'',arac:'',balya:'',kg:''}), [presMesaj,setPresMesaj]=useState(''), [presTekrar,setPresTekrar]=useState(false)
+ const [pres,setPres]=useState({tur:'BALKÖPÜĞÜ',bolge:'',arac:'',balya:'',kg:''}), [presMesaj,setPresMesaj]=useBildirimState(''), [presTekrar,setPresTekrar]=useState(false)
  const presBekleyen=useRef(null)
  const presBolgeler=bolgeler.filter(b=>b.aktif&&b.sabit_tur===pres.tur&&(pres.tur==='BALKÖPÜĞÜ'?['G','H'].includes(b.bolge_adi):pres.tur==='ARAŞEFFAF'?['E','F'].includes(b.bolge_adi):!['E','F','G','H'].includes(b.bolge_adi))&&(b.durum==='BOŞ'||(b.durum==='DOLU'&&b.malzeme_turu===pres.tur)))
  async function presKaydet(){
@@ -51,7 +52,7 @@ export default function ForkliftPage({yetki}) {
   }
   kilit.current=true;setYaz(true);setPresMesaj('');try{const id=await stokRpc('ayrismis_hareket',p);if(id==null)throw Error('Hareket numarası alınamadı');presBekleyen.current=null;setPresTekrar(false);setPres(v=>({...v,balya:'',kg:''}));setPresMesaj(`Hareket #${id} kaydedildi.`);await yenile()}catch(e){setPresTekrar(true);setPresMesaj('Kayıt doğrulanamadı: '+e.message+' — Aynı işlemi tekrar deneyin; sayfayı kapatmayın.')}finally{kilit.current=false;setYaz(false)}
  }
- const [cekim,setCekim]=useState(null), [cekimMesaj,setCekimMesaj]=useState(''), [cekimTekrar,setCekimTekrar]=useState(false)
+ const [cekim,setCekim]=useState(null), [cekimMesaj,setCekimMesaj]=useBildirimState(''), [cekimTekrar,setCekimTekrar]=useState(false)
  const cekimBekleyen=useRef(null)
  const kaynakBul=g=>bolgeler.find(b=>b.aktif&&b.durum==='DOLU'&&b.malzeme_turu==='HAM'&&b.mal_kabul_durumu==='TAMAMLANDI'&&b.bolge_adi===g.bolge_adi&&b.lot_no===g.lot_no&&b.kullanim_id!=null&&g.stok_dogrulandi!==false&&(g.bolge_kullanim_id==null||String(b.kullanim_id)===String(g.bolge_kullanim_id)))
  const emirGecerli=g=>Number.isSafeInteger(Number(g.is_emri_id))&&Number(g.is_emri_id)>0&&Number(g.baglanti_id)>0
@@ -80,7 +81,7 @@ export default function ForkliftPage({yetki}) {
    try { await yenile() } catch {setHata('Kayıt başarılı; stok listesini Yenile ile güncelleyin.')}
   } finally {kilit.current=false;setYaz(false)}
  }
- const [uretimCekim,setUretimCekim]=useState(null),[uretimCekimMesaj,setUretimCekimMesaj]=useState(''),[uretimCekimTekrar,setUretimCekimTekrar]=useState(false)
+ const [uretimCekim,setUretimCekim]=useState(null),[uretimCekimMesaj,setUretimCekimMesaj]=useBildirimState(''),[uretimCekimTekrar,setUretimCekimTekrar]=useState(false)
  const uretimBekleyen=useRef(null)
  const uretimKaynakBul=g=>g?.stok_dogrulandi===true&&bolgeler.find(b=>b.aktif&&b.durum==='DOLU'&&String(b.kullanim_id)===String(g.kullanim_id)&&b.malzeme_turu===g.malzeme_turu&&(b.sabit_tur===b.malzeme_turu||(b.malzeme_turu==='RENKLİ'&&!b.sabit_tur))&&Number(b.balya_adedi)>0&&Number(b.kg)>0&&((['E','F'].includes(b.bolge_adi)&&b.malzeme_turu==='ARAŞEFFAF')||(['G','H'].includes(b.bolge_adi)&&b.malzeme_turu==='BALKÖPÜĞÜ')||(b.malzeme_turu==='RENKLİ'&&!['E','F','G','H'].includes(b.bolge_adi))))
  const uretimKaynak=uretimCekim?uretimKaynakBul(uretimGorevler.find(g=>String(g.is_emri_id)===String(uretimCekim.emir)&&String(g.kullanim_id)===String(uretimCekim.kaynak))):null

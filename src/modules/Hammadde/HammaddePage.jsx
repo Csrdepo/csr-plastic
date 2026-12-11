@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { stokRpc, bugun, sayi, TUR, CINS, ORAN } from './hammaddeService'
 import './HammaddePage.css'
@@ -54,7 +55,7 @@ export default function HammaddePage({yetki}) {
   const [filtre,setFiltre] = useState({p_baslangic:bugun().slice(0,7)+'-01',p_bitis:bugun()})
   const [sorgu,setSorgu] = useState(filtre), [arama,setArama] = useState(''), [durum,setDurum] = useState('')
   const [ted,setTed] = useState(bosTedarikci), [kabul,setKabul] = useState(bosKabul), [bolge,setBolge] = useState({p_ad:'',p_sabit_tur:''})
-  const [detay,setDetay] = useState(null), [yukleniyor,setYukleniyor] = useState(true), [mesaj,setMesaj] = useState(''), [hata,setHata] = useState(''), [yaziyor,setYaziyor] = useState(false)
+  const [detay,setDetay] = useState(null), [yukleniyor,setYukleniyor] = useState(true), [mesaj,setMesaj] = useBildirimState(''), [hata,setHata] = useBildirimState(''), [yaziyor,setYaziyor] = useState(false)
   const kilit = useRef(false), nesil = useRef(0), mounted = useRef(true)
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;nesil.current++}},[])
   const yenile = useCallback(async()=>{

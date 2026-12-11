@@ -1,9 +1,10 @@
+import {useBildirimState} from './csrBildirim.js'
 import { useEffect, useRef, useState } from 'react'
 import { kameraDosyasi } from '../modules/Depo/gorselUtils.js'
 const button={padding:'8px 12px',border:'1px solid #86efac',borderRadius:8,background:'#f0fdf4',color:'#14532d',fontWeight:700,cursor:'pointer'}
 export default function KameraCekim({onCapture,disabled=false,label='Fotoğraf çek',format='image/webp'}) {
   const video=useRef(null),media=useRef(null),seq=useRef(0),lock=useRef(false)
-  const [mode,setMode]=useState('idle'),[stream,setStream]=useState(null),[file,setFile]=useState(null),[preview,setPreview]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[ready,setReady]=useState(false)
+  const [mode,setMode]=useState('idle'),[stream,setStream]=useState(null),[file,setFile]=useState(null),[preview,setPreview]=useState(''),[error,setError]=useBildirimState(''),[busy,setBusy]=useState(false),[ready,setReady]=useState(false)
   function stop(){media.current?.getTracks().forEach(t=>t.stop());media.current=null}
   useEffect(()=>()=>{seq.current++;stop()},[])
   useEffect(()=>{if(stream&&video.current){video.current.srcObject=stream;video.current.play().catch(()=>{})}},[stream,mode])

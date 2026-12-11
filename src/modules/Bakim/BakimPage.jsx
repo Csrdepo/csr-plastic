@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import { bakimGorsel } from './bakimGorsel.js'
 import KameraCekim from '../../components/KameraCekim.jsx'
 import useFormTaslak from '../../components/useFormTaslak'
@@ -102,7 +103,7 @@ export default function BakimPage({ kullanici, geri, oturum, arsiveGit, yetkiOze
   useEffect(() => { kendiBildirimlerimiGetir() }, [uid])
   const [rutinler, setRutinler] = useState([])
   const [yukleniyor, setYukleniyor] = useState(false)
-  const [mesaj, setMesaj] = useState('')
+  const [mesaj, setMesaj] = useBildirimState('')
   const [dosya, setDosya] = useState(null)
   const [atama, setAtama] = useState(null)
   const [notForm, setNotForm] = useState(null)

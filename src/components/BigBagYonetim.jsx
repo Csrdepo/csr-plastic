@@ -1,3 +1,4 @@
+import { useBildirimState } from './csrBildirim.js'
 import { useEffect, useRef, useState } from 'react'
 import { B5_AKTIF, b5Rpc } from './bigbagB5.js'
 import KameraCekim from './KameraCekim.jsx'
@@ -15,7 +16,7 @@ function notice(message,error){return message?<div role={error?'alert':'status'}
 
 // Photo is linked to the persisted BigBag, never to an index or a draft position.
 export function BigBagNumune({stock,onRefresh,disabled=false}){
-  const [has,setHas]=useState(null),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[error,setError]=useState(false)
+  const [has,setHas]=useState(null),[busy,setBusy]=useState(false),[msg,setMsg]=useBildirimState(''),[error,setError]=useState(false)
   const lock=useRef(false)
   const id=stock.bigbag_id
   useEffect(()=>{let active=true;setHas(null);b5Rpc('csr_b5_numune_oku',{p_bigbag_id:id}).then(r=>{if(active)setHas(r.numune_var===true)}).catch(e=>{if(active){setError(true);setMsg(e.message)}});return()=>{active=false}},[id,stock.surum])
@@ -43,7 +44,7 @@ function ReportGrid({report}){
   </>
 }
 export default function BigBagYonetim({mode,onStockRefresh,onLabel,refreshKey,section}){
-  const [perm,setPerm]=useState(null),[rows,setRows]=useState([]),[cursor,setCursor]=useState(null),[loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[error,setError]=useState(false),[report,setReport]=useState(null),[date,setDate]=useState(''),[form,setForm]=useState({}),[search,setSearch]=useState(''),[filter,setFilter]=useState('all')
+  const [perm,setPerm]=useState(null),[rows,setRows]=useState([]),[cursor,setCursor]=useState(null),[loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[msg,setMsg]=useBildirimState(''),[error,setError]=useState(false),[report,setReport]=useState(null),[date,setDate]=useState(''),[form,setForm]=useState({}),[search,setSearch]=useState(''),[filter,setFilter]=useState('all')
   const lock=useRef(false)
   const canList=mode==='amir'?perm?.amir:mode==='depo'?perm?.teslim:false
   async function refreshPerm(){const p=await b5Rpc('csr_b5_yetki');setPerm(p);return p}

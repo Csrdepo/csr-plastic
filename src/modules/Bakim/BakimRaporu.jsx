@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import { useEffect, useState } from 'react'
 import { tumArsivKayitlariniGetir } from '../../components/arsivVerileri.js'
 import { bakimBugun, bakimGunlukTarih, bakimYapanAdi, BAKIM_FURKAN_UID, BAKIM_ADMIN_UID } from './bakimYetki.js'
@@ -30,7 +31,7 @@ export default function BakimRaporu({tur,user}) {
   const [secim,setSecim]=useState(bakimBugun())
   const [yenile,setYenile]=useState(0)
   const [sonuc,setSonuc]=useState({key:'',busy:true,error:'',arizalar:[],rutinler:[]})
-  const [printError,setPrintError]=useState('')
+  const [printError,setPrintError]=useBildirimState('')
   const donem=raporDonemi(secim,tur)
   const key=`${user?.id}:${tur}:${donem.bas}:${donem.son}:${yenile}`
   useEffect(()=>{

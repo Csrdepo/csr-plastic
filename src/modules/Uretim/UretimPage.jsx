@@ -1,3 +1,4 @@
+import { useBildirimState, csrBildirim } from '../../components/csrBildirim.js'
 import { planliBeslemeSecimi } from './beslemeKurallari.js'
 import IsEmriDuzenle from './IsEmriDuzenle.jsx'
 import { EXTRUDER_HATLARI, HAMMADDELER, HAMMADDE_CINSLERI, HAT_KOMBINSYONLARI, URETIM_URUN_KODLARI, VARDIYALAR, YIKAMA_HATLARI, ayniKayitMi, dakikayiSaatMetnineCevir, hatEtiketiOlustur, hatKombinasyonuEslestir, satirDoluMu, sayiCevir, tarihOtele, vardiyaSaatSatirlariOlustur, yeniSatir } from './uretimFormKurallari.js'
@@ -29,10 +30,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const [formScope] = useState(vardiyaAnahtari)
   const [aktifForm, setAktifFormRaw] = useState(arsivHedef || (sadeceAyristirma ? 'ayristirma' : 'uretim_kayit'))
   const arsivModu = Boolean(arsivHedef)
-  const [arsivHatasi, setArsivHatasi] = useState('')
+  const [arsivHatasi, setArsivHatasi] = useBildirimState('')
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [gecmisYuklendi, setGecmisYuklendi] = useState(false)
-  const [mesaj, setMesaj] = useState('')
+  const [mesaj, setMesaj] = useBildirimState('')
   const [oturumEmail, setOturumEmail] = useState(aktifEmail || '')
   const uretimKayitKilidi = useRef(false)
   const taslakKayitKilidi = useRef(false)
@@ -161,7 +162,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   },[arsivModu,emirGiris,aktifForm,ief.tarih,numaraYenile])
   const [emirStoklari, setEmirStoklari] = useState([])
   const [emirStokYukleniyor, setEmirStokYukleniyor] = useState(false)
-  const [emirStokHata, setEmirStokHata] = useState('')
+  const [emirStokHata, setEmirStokHata] = useBildirimState('')
   useEffect(() => {
     if (arsivModu || !emirGiris || aktifForm !== 'is_emri') return
     let iptal = false
@@ -387,7 +388,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     }
     setAktifFormRaw(next)
   }
-  const pilotFormDisabled = tab => pilotEnabled && (onay.busy || onay.blocked || onay.session?.tab !== tab)
+  const pilotFormDisabled = (tab, editing = false) => pilotEnabled && ((onay.busy && !(editing && onay.autoSaving)) || onay.blocked || onay.session?.tab !== tab)
 
   useEffect(() => {
     gecmisiYukle()
@@ -971,12 +972,12 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
         if (error) {
           if (import.meta.env.DEV) console.error('Kayıt silme hatası:', error)
-          alert('Kayıt silinemedi: ' + hataMesaji(error))
+          csrBildirim('Kayıt silinemedi: ' + hataMesaji(error))
           return
         }
 
         if (!data) {
-          alert('Kayıt veritabanında bulunamadı veya silme yetkiniz yok. Kayıt korunmuştur.')
+          csrBildirim('Kayıt veritabanında bulunamadı veya silme yetkiniz yok. Kayıt korunmuştur.')
           return
         }
       }
@@ -989,10 +990,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       const onbellekOk = jsonYaz(tarayiciDeposu(), secilen.localKey, guncel)
 
       setDetayModal(null)
-      alert(onbellekOk ? 'Kayıt başarıyla silindi.' : 'Kayıt silindi. Cihaz önbelleği güncellenemedi; arşivi yenileyin.')
+      csrBildirim(onbellekOk ? 'Kayıt başarıyla silindi.' : 'Kayıt silindi. Cihaz önbelleği güncellenemedi; arşivi yenileyin.')
     } catch (error) {
       if (import.meta.env.DEV) console.error('Kayıt silme işlemi başarısız:', error)
-      alert('Silme işleminin sonucu doğrulanamadı. Tekrar denemeden arşivi kontrol edin. ' + hataMesaji(error))
+      csrBildirim('Silme işleminin sonucu doğrulanamadı. Tekrar denemeden arşivi kontrol edin. ' + hataMesaji(error))
     }
   }
   const { raporUretimKayitlari, raporToplamUretimKg, raporMeshTakozKg, raporLazerTakozKg, raporHavuzAltiKg, raporToplamTakozKg, raporToplamFireVeTakozKg, raporAraMamulToplamKg, raporToplamCalismaSaati, urunBazliRapor, yikamaDurusDk, granulDurusDk, durusSebepListesi, toplamDurusDk, toplamMakinaCalismaDk } = useMemo(() => uretimRaporHesap({uretimGecmisi, makinaGecmisi, raporBaslangic, raporBitis, raporVardiya, raporHat}), [uretimGecmisi, makinaGecmisi, raporBaslangic, raporBitis, raporVardiya, raporHat])
@@ -1670,7 +1671,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       {!arsivModu && formGiris && aktifForm === 'hat_kontrol' && (!pilotEnabled || onay.session?.tab === 'hat_kontrol') && (
         <form onSubmit={kontrolFormuKaydet} style={kartStil}>
           {gunlukBilgi}
-          {!pilotEnabled && <FormTaslakDurum taslak={khfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('hat_kontrol') : khfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
+          {!pilotEnabled && <FormTaslakDurum taslak={khfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('hat_kontrol', true) : khfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #15803d', paddingBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
             <div>
               <div style={{ fontSize: '11px', fontWeight: 800, color: '#15803d' }}>CSR PLASTIC • ÜRETİM HATTI KONTROL FORMU</div>
@@ -1850,7 +1851,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </label>
           </div>
 
-          <button type="submit" disabled={kaydediliyor} style={{ padding: '13px', borderRadius: '10px', border: 'none', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 800, fontSize: '13px', cursor: 'pointer' }}>
+          <button type="submit" disabled={kaydediliyor || (pilotEnabled && onay.busy)} style={{ padding: '13px', borderRadius: '10px', border: 'none', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 800, fontSize: '13px', cursor: 'pointer' }}>
             {kaydediliyor ? 'Kaydediliyor...' : pilotEnabled ? 'Amir onayına gönder' : 'Hat Kontrol Formunu Kaydet'}
           </button>
         </fieldset></form>
@@ -2239,7 +2240,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       {!arsivModu && formGiris && aktifForm === 'uretim_kayit' && (!pilotEnabled || onay.session?.tab === 'uretim_kayit') && (
         <form onSubmit={uretimFormuKaydet} style={kartStil}>
           {gunlukBilgi}
-          {!pilotEnabled && <FormTaslakDurum taslak={ukfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('uretim_kayit') : ukfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
+          {!pilotEnabled && <FormTaslakDurum taslak={ukfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('uretim_kayit', true) : ukfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #15803d', paddingBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
             <div>
               <div style={{ fontSize: '11px', fontWeight: 800, color: '#15803d' }}>CSR PLASTIC • ÜRETİM KAYIT FORMU</div>
@@ -2556,7 +2557,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </label>
           </div>
 
-          <button type="submit" disabled={kaydediliyor} style={{ padding: '13px', borderRadius: '10px', border: 'none', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 800, fontSize: '13px', cursor: 'pointer' }}>
+          <button type="submit" disabled={kaydediliyor || (pilotEnabled && onay.busy)} style={{ padding: '13px', borderRadius: '10px', border: 'none', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 800, fontSize: '13px', cursor: 'pointer' }}>
             {kaydediliyor ? 'Kaydediliyor...' : pilotEnabled ? 'Amir onayına gönder' : 'Üretim Kayıt Formunu Kaydet'}
           </button>
         </fieldset></form>
@@ -2565,7 +2566,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       {!arsivModu && formGiris && aktifForm === 'makina_kullanim' && (!pilotEnabled || onay.session?.tab === 'makina_kullanim') && (
         <form onSubmit={makinaFormuKaydet} style={kartStil}>
           {gunlukBilgi}
-          {!pilotEnabled && <FormTaslakDurum taslak={mkfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('makina_kullanim') : mkfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
+          {!pilotEnabled && <FormTaslakDurum taslak={mkfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('makina_kullanim', true) : mkfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #15803d', paddingBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
             <div>
               <div style={{ fontSize: '11px', fontWeight: 800, color: '#15803d' }}>CSR PLASTIC • ÜRETİM HATTI MAKİNA KULLANIM FORMU</div>
@@ -2748,7 +2749,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </label>
           </div>
 
-          <button type="submit" disabled={kaydediliyor} style={{ padding: '13px', borderRadius: '10px', border: 'none', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 800, fontSize: '13px', cursor: 'pointer' }}>
+          <button type="submit" disabled={kaydediliyor || (pilotEnabled && onay.busy)} style={{ padding: '13px', borderRadius: '10px', border: 'none', backgroundColor: '#16a34a', color: '#ffffff', fontWeight: 800, fontSize: '13px', cursor: 'pointer' }}>
             {kaydediliyor ? 'Kaydediliyor...' : pilotEnabled ? 'Amir onayına gönder' : 'Makina Kullanım Formunu Kaydet'}
           </button>
         </fieldset></form>

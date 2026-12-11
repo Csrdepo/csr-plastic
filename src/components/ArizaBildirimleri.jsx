@@ -1,3 +1,4 @@
+import { useBildirimState } from './csrBildirim.js'
 import TelefonBildirimleri from './TelefonBildirimleri.jsx'
 import { useState } from 'react'
 import { supabase } from '../supabaseClient'
@@ -11,7 +12,7 @@ export default function ArizaBildirimleri({uid,bildirimler,geri,bakimAc}){
   const [filtre,setFiltre]=useState('all')
   const [ayar,setAyar]=useState(false)
   const [busy,setBusy]=useState(false)
-  const [mesaj,setMesaj]=useState('')
+  const [mesaj,setMesaj]=useBildirimState('')
   const [okunan,setOkunan]=useState([])
   const gorunen=liste.filter(n=>filtre==='all'||(!n.okundu_at&&!okunan.includes(n.id)))
   const okunmamis=liste.filter(n=>!n.okundu_at&&!okunan.includes(n.id))

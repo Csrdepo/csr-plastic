@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import KameraCekim from '../../components/KameraCekim.jsx'
 import AraSiloDepo from '../../components/AraSiloDepo.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
@@ -13,7 +14,7 @@ import { B5_AKTIF, b5Rpc } from '../../components/bigbagB5.js'
 export default function DepoPage({ context, onStockRefresh }) {
   const printLock=useRef(false)
   const [printBusy,setPrintBusy]=useState(false)
-  const [printError,setPrintError]=useState('')
+  const [printError,setPrintError]=useBildirimState('')
   const [labelRefresh,setLabelRefresh]=useState(0)
   const {
     depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet,
@@ -174,7 +175,7 @@ export default function DepoPage({ context, onStockRefresh }) {
   } = context
 
   const [depoB5Yetki,setDepoB5Yetki]=useState(null)
-  const [depoB5Hata,setDepoB5Hata]=useState('')
+  const [depoB5Hata,setDepoB5Hata]=useBildirimState('')
   useEffect(()=>{if(!B5_AKTIF)return;let alive=true;const load=()=>b5Rpc('csr_b5_yetki').then(p=>{if(alive){setDepoB5Yetki(p);setDepoB5Hata('')}}).catch(e=>{if(alive)setDepoB5Hata(e.message)});const stop=gorunurYenileme(load,30000);return()=>{alive=false;stop()}},[])
   const siloYetki=Boolean(depoIzin.liste&&depoB5Yetki?.aktif&&(depoB5Yetki.rapor||depoB5Yetki.teslim))
   const teslimYetki=Boolean(depoB5Yetki?.aktif&&depoB5Yetki.teslim)

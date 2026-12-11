@@ -1,3 +1,4 @@
+import { useBildirimState, csrBildirim } from './components/csrBildirim.js'
 import { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, MUSTERI_LISTESI, DURUM_RENKLERI } from './components/depoSabitleri.js'
 import { bakimEkipUyesi } from './modules/Bakim/bakimYetki.js'
 import './csr-responsive.css'
@@ -86,7 +87,7 @@ export default function App() {
   const [girisEmail, setGirisEmail] = useState('')
   const [girisSifre, setGirisSifre] = useState('')
   const [girisYukleniyor, setGirisYukleniyor] = useState(false)
-  const [girisHatasi, setGirisHatasi] = useState('')
+  const [girisHatasi, setGirisHatasi] = useBildirimState('')
   const [sifreDegistirModu, setSifreDegistirModu] = useState(false)
   const [yeniSifre, setYeniSifre] = useState('')
   const [yeniSifreTekrar, setYeniSifreTekrar] = useState('')
@@ -105,7 +106,7 @@ export default function App() {
 
   const [hizliSayimModu, setHizliSayimModu] = useState(false)
   const [qrSayimModu, setQrSayimModu] = useState(false)
-  const [sonSayimBildirimi, setSonSayimBildirimi] = useState('')
+  const [sonSayimBildirimi, setSonSayimBildirimi] = useBildirimState('')
 
   const [seciliSevkiyatIdler, setSeciliSevkiyatIdler] = useState([])
   const [sevkiyatModalAcik, setSevkiyatModalAcik] = useState(false)
@@ -119,7 +120,7 @@ export default function App() {
 
   const [sevkiyatFormu, setSevkiyatFormu] = useState(() => bosSevkiyatFormuOlustur(bugunTarih))
   const [sevkiyatKaydediliyor, setSevkiyatKaydediliyor] = useState(false)
-  const [sevkiyatMesaji, setSevkiyatMesaji] = useState('')
+  const [sevkiyatMesaji, setSevkiyatMesaji] = useBildirimState('')
   const [seciliHazirListeId, setSeciliHazirListeId] = useState('')
   const [formTekliCsrEkle, setFormTekliCsrEkle] = useState('')
 
@@ -166,7 +167,7 @@ export default function App() {
   const [sayimDurumu, setSayimDurumu] = useState('Sayılmadı')
   const [bigbagBolgesi, setBigbagBolgesi] = useState('')
   const [isEmri, setIsEmri] = useState('')
-  const [manuelIsEmriMesaj, setManuelIsEmriMesaj] = useState('')
+  const [manuelIsEmriMesaj, setManuelIsEmriMesaj] = useBildirimState('')
   const [gunlukIsEmirleri, setGunlukIsEmirleri] = useState([])
   const [gunlukIsEmriYukleniyor, setGunlukIsEmriYukleniyor] = useState(false)
   const gunlukIsEmriIstekNo = useRef(0)
@@ -398,7 +399,11 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     return () => { gunlukIsEmriIstekNo.current++ }
   }, [bigbagUretimGunu, operasyonAcik, gunlukIsEmriUid, depoIzin.gunlukOku])
 
+  const gunlukEkleKilidi = useRef(false)
   async function gunlukIsEmriEkle() {
+    if (gunlukEkleKilidi.current) return
+    gunlukEkleKilidi.current = true
+    try {
     if (!operasyonAcik || !depoIzin.gunlukEkle) { setManuelIsEmriMesaj('İş emri ekleme yetkiniz yok.'); return }
     const girilen = String(isEmri || '').trim().toUpperCase().replace(/[–—]/g, '-').replace(/\s+/g, '')
     const normalize = v => String(v || '').trim().toUpperCase().replace(/[–—]/g, '-').replace(/\s+/g, '')
@@ -406,31 +411,37 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     let eslesen = (uretimIsEmirleri || []).find(ie => normalize(ie.is_emri_no) === girilen)
     if (!eslesen) {
       const { data, error } = await uretimIsEmriAra(girilen)
+      if (error) {
+        setManuelIsEmriMesaj(`Kaydedilemedi: ${error.code || ''} - ${error.message}`)
+        return
+      }
       if (!error && Array.isArray(data) && data.length) eslesen = data[0]
     }
     if (!eslesen) { setManuelIsEmriMesaj('Bu iş emri üretim kayıtlarında bulunamadı. Doğrulanmadığı için günlük listeye eklenmedi.'); return }
     const dogruNo = String(eslesen.is_emri_no || '').trim()
     if (gunlukIsEmirleri.some(x => normalize(x.is_emri_no) === normalize(dogruNo))) { setManuelIsEmriMesaj(`${dogruNo} zaten günlük listede.`); setIsEmri(''); return }
     const { error } = await gunlukIsEmriEkleServis(bigbagUretimGunu, dogruNo, aktifEmail)
-    if (error) { setManuelIsEmriMesaj(`Kaydedilemedi: ${error.message}`); return }
+    if (error) { setManuelIsEmriMesaj(`Kaydedilemedi: ${error.code || ''} ${error.message}`); return }
     setIsEmri('')
     setManuelIsEmriMesaj(`${dogruNo} doğrulandı ve günlük listeye eklendi.`)
     await gunlukIsEmirleriniGetir()
+    } catch (e) { setManuelIsEmriMesaj(`Kaydedilemedi: ${e?.message || e}`) }
+    finally { gunlukEkleKilidi.current = false }
   }
 
   async function gunlukIsEmriSil(id) {
-    if (!operasyonAcik || !depoIzin.gunlukSil) { alert('Satır çıkarma yetkiniz yok.'); return }
+    if (!operasyonAcik || !depoIzin.gunlukSil) { csrBildirim('Satır çıkarma yetkiniz yok.'); return }
     const { data, error } = await gunlukIsEmriSilServis(id, bigbagUretimGunu)
-    if (error) { alert('İş emri silinemedi: ' + error.message); return }
-    if (!data?.length) { alert('İş emri bulunamadı veya silme yetkiniz yok.'); await gunlukIsEmirleriniGetir(); return }
+    if (error) { csrBildirim('İş emri silinemedi: ' + error.message); return }
+    if (!data?.length) { csrBildirim('İş emri bulunamadı veya silme yetkiniz yok.'); await gunlukIsEmirleriniGetir(); return }
     await gunlukIsEmirleriniGetir()
   }
 
   async function gunlukIsEmirleriniTemizle() {
-    if (!operasyonAcik || !depoIzin.gunlukTemizle) { alert('Liste temizleme yetkiniz yok.'); return }
+    if (!operasyonAcik || !depoIzin.gunlukTemizle) { csrBildirim('Liste temizleme yetkiniz yok.'); return }
     if (!window.confirm(`${bugunTarih} tarihli ortak iş emri listesi temizlensin mi? Bu işlem bugünün listesinde bulunan iş emirlerini kaldırır.`)) return
     const { error } = await gunlukIsEmirleriniTemizleServis(bigbagUretimGunu)
-    if (error) { alert('Günlük liste temizlenemedi: ' + error.message); return }
+    if (error) { csrBildirim('Günlük liste temizlenemedi: ' + error.message); return }
 
     await gunlukIsEmirleriniGetir()
     setManuelIsEmriMesaj('Günlük iş emri listesi temizlendi. Yeni iş emirleri ekleyebilirsiniz.')
@@ -523,7 +534,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     const normSeri = csrKoduNormalizeEt(formTekliCsrEkle)
     const bulunan = sadeceRLdpeKayitlar.find(k => k.seri_no?.toUpperCase() === normSeri)
     if (!bulunan) {
-      alert(`${normSeri} kimlik numaralı BigBag kaydı bulunamadı!`)
+      csrBildirim(`${normSeri} kimlik numaralı BigBag kaydı bulunamadı!`)
       return
     }
 
@@ -531,7 +542,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       s => !s.lotNo && !s.urun && !s.bigBagNo && !s.miktar
     )
     if (bosIndex === -1) {
-      alert('Formdaki 22 satırın tamamı dolu!')
+      csrBildirim('Formdaki 22 satırın tamamı dolu!')
       return
     }
 
@@ -745,7 +756,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     try {
       const sonuc = await cikisiDogrula(telefonBildiriminiKapat, () => supabase.auth.signOut())
       if (!sonuc.basarili) {
-        window.alert('Çıkış doğrulanamadı. Bağlantınızı kontrol edip tekrar deneyin. Ortak cihazı bu durumda açık bırakmayın.')
+        csrBildirim('Çıkış doğrulanamadı. Bağlantınızı kontrol edip tekrar deneyin. Ortak cihazı bu durumda açık bırakmayın.')
         return
       }
       setOturum(null)
@@ -765,7 +776,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setArsivMenu(false)
       setArsivHedef(null)
       setGirisModalAcik(false)
-      if (sonuc.bildirimHatasi) window.alert('Çıkış yapıldı. Telefon bildirimini kapatmak için cihaz ayarlarını kontrol edin.')
+      if (sonuc.bildirimHatasi) csrBildirim('Çıkış yapıldı. Telefon bildirimini kapatmak için cihaz ayarlarını kontrol edin.')
     } finally {
       cikisKilidi.current = false
       setCikisBekliyor(false)
@@ -818,7 +829,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     if (!depoIzin.qrSayim) return
     if (!oturum) {
       setGirisModalAcik(true)
-      alert('QR ile sayım yapmak için önce operatör girişi yapmalısınız!')
+      csrBildirim('QR ile sayım yapmak için önce operatör girişi yapmalısınız!')
       if (onResetScanner) onResetScanner()
       return
     }
@@ -863,7 +874,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     const bulunan = sadeceRLdpeKayitlar.find(k => k.seri_no?.toUpperCase() === arananKod)
     if (!depoIzin.ekle) {
       if (bulunan) setDetayKayit({ ...bulunan, urun_kodu: rLdpeKodNormalizeEt(bulunan.urun_kodu) })
-      else alert('BigBag bulunamadı.')
+      else csrBildirim('BigBag bulunamadı.')
       return
     }
     setReferansSeri(arananKod)
@@ -890,12 +901,12 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
   function manuelCsrSorgula(mod) {
     if (!depoIzin.qr || (mod === 'sayim' && !depoIzin.sayim) || (mod === 'kopyala' && !depoIzin.ekle)) return
-    if (!manuelCsrArama.trim()) return alert('Lütfen CSR Kimlik Numarası giriniz (Örn: CSR0001 veya 1)')
+    if (!manuelCsrArama.trim()) return csrBildirim('Lütfen CSR Kimlik Numarası giriniz (Örn: CSR0001 veya 1)')
     const arananKod = csrKoduNormalizeEt(manuelCsrArama)
     const bulunan = sadeceRLdpeKayitlar.find(k => k.seri_no?.toUpperCase() === arananKod)
 
     if (!bulunan) {
-      return alert(`${arananKod} numaralı r-LDPE BigBag kaydı bulunamadı!`)
+      return csrBildirim(`${arananKod} numaralı r-LDPE BigBag kaydı bulunamadı!`)
     }
 
     setManuelCsrArama('')
@@ -1062,15 +1073,15 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     if(yeniBigBagKilit.current)return
     yeniBigBagKilit.current=true;setYeniBigBagKaydediliyor(true)
     try {
-    if (!depoIzin.ekle || (durum !== 'DEPO SEVK' && !depoDurumIzni(durum)) || (sayimDurumu === 'Sayıldı' && !depoIzin.sayim)) return
+    if (!depoIzin.ekle || (durum !== 'DEPO SEVK' && !depoDurumIzni(durum)) || (sayimDurumu === 'Sayıldı' && !depoIzin.sayim)) return csrBildirim('Bu BigBag işlemi için gerekli yetkiniz yok.')
     if (!oturum) {
       setGirisModalAcik(true)
-      return alert('Kayıt eklemek için önce operatör girişi yapmalısınız!')
+      return csrBildirim('Kayıt eklemek için önce operatör girişi yapmalısınız!')
     }
-    if (!miktar) return alert('Net Miktar zorunludur!')
-    if (gunlukIsEmriYukleniyor) return alert('Günlük iş emri listesi henüz yükleniyor. Biraz bekleyip tekrar kaydedin.')
-    if (kaynak === 'HOMOJENİZASYON SİLOSU' && gunlukIsEmirleri.length === 0) return alert('Homojenizasyon silosu BigBag kaydı için önce günlük ortak iş emri listesini oluşturun.')
-    if (durum === 'SATILDI' && !musteri) return alert('Satıldı durumunda Müşteri seçimi zorunludur!')
+    if (!miktar) return csrBildirim('Net Miktar zorunludur!')
+    if (gunlukIsEmriYukleniyor) return csrBildirim('Günlük iş emri listesi henüz yükleniyor. Biraz bekleyip tekrar kaydedin.')
+    if (kaynak === 'HOMOJENİZASYON SİLOSU' && gunlukIsEmirleri.length === 0) return csrBildirim('Homojenizasyon silosu BigBag kaydı için önce günlük ortak iş emri listesini oluşturun.')
+    if (durum === 'SATILDI' && !musteri) return csrBildirim('Satıldı durumunda Müşteri seçimi zorunludur!')
 
     const secilenUretimTarihi = uretimTarihi || bigbagUretimGunu
     const kaydedilecekUrunKodu = rLdpeKodNormalizeEt(urunKodu) || 'r-LDPE 1000'
@@ -1094,11 +1105,11 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
         const v = await filtreleriIsEmrindenAl(gunlukIsEmirleri)
         kaydedilecekMesh=v.mesh;kaydedilecekLazer=v.lazer
         setBackFlushFiltre(v.mesh);setLazerFiltre(v.lazer)
-      } catch (error) { return alert('İş emri filtreleri: ' + error.message) }
+      } catch (error) { return csrBildirim('İş emri filtreleri: ' + error.message) }
     }
 
     let numuneTokeni=null
-    try {if(numuneDosya)numuneTokeni=await numuneYukle(numuneDosya,gunlukIsEmriUid)} catch(error){return alert(error.message)}
+    try {if(numuneDosya)numuneTokeni=await numuneYukle(numuneDosya,gunlukIsEmriUid)} catch(error){return csrBildirim(error.message)}
     if(numuneUidRef.current!==gunlukIsEmriUid)return
     const yeniVeri = {
       seri_no: siradakiCsrKimlik,
@@ -1132,7 +1143,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     const { data, error } = await bigbagKaydiEkle(yeniVeri)
 
     if (error) {
-      alert('Hata: ' + error.message)
+      csrBildirim('Hata: ' + error.message)
     } else {
       setBigbagNo('')
       setMiktar('')
@@ -1147,8 +1158,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       }
       verileriGetir()
       setSeciliEtiket(data ? { ...data[0], uretim_tarihi: data[0]?.uretim_tarihi || secilenUretimTarihi } : yeniVeri)
+      csrBildirim('BigBag kaydedildi.')
     }
-    } finally {yeniBigBagKilit.current=false;setYeniBigBagKaydediliyor(false)}
+    } catch(e) { csrBildirim('Kayıt sonucu doğrulanamadı. Tekrar göndermeden önce depo listesini kontrol edin. '+(e?.message || '')) } finally {yeniBigBagKilit.current=false;setYeniBigBagKaydediliyor(false)}
   }
 
   async function hizliSayimDegistir(kayit) {
@@ -1182,7 +1194,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
   function geriAlmaAc(kayit) {
     const orijinal = kayitlar.find(k => k.id === kayit.id)
-    if (!orijinal || !depoGeriAlmaIzni(orijinal)) return alert('Stok geri alma yetkiniz yok.')
+    if (!orijinal || !depoGeriAlmaIzni(orijinal)) return csrBildirim('Stok geri alma yetkiniz yok.')
     setGeriAlmaGerekce('')
     setGeriAlmaKayit(orijinal)
   }
@@ -1191,7 +1203,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     e.preventDefault()
     if (geriAlmaKilit.current || !geriAlmaKayit || !depoGeriAlmaIzni(geriAlmaKayit)) return
     const gerekce = geriAlmaGerekce.trim()
-    if (!gerekce || gerekce.length > 1000) return alert('1–1000 karakter arasında gerekçe giriniz.')
+    if (!gerekce || gerekce.length > 1000) return csrBildirim('1–1000 karakter arasında gerekçe giriniz.')
     geriAlmaKilit.current = true
     setGeriAlmaBekliyor(true)
     try {
@@ -1204,7 +1216,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setDetayKayit(null)
       await verileriGetir()
     } catch (error) {
-      alert('Geri alma hatası: ' + error.message)
+      csrBildirim('Geri alma hatası: ' + error.message)
     } finally {
       geriAlmaKilit.current = false
       setGeriAlmaBekliyor(false)
@@ -1247,7 +1259,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   async function satisBilgisiKaydet(e) {
     e.preventDefault()
     if (!depoIzin.sat) return
-    if (!modalMusteri) return alert('Lütfen müşteri seçiniz!')
+    if (!modalMusteri) return csrBildirim('Lütfen müşteri seçiniz!')
 
     const gecmisSatiri = yeniGecmisKaydiOlustur(
       oturum,
@@ -1269,7 +1281,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     })
 
     if (error) {
-      alert('Hata: ' + error.message)
+      csrBildirim('Hata: ' + error.message)
     } else {
       setSatisModaliKayit(null)
       verileriGetir()
@@ -1287,7 +1299,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       return
     }
     if (detayKayit.durum === 'SATILDI' && !detayKayit.musteri) {
-      return alert('Satıldı durumunda Müşteri seçimi zorunludur!')
+      return csrBildirim('Satıldı durumunda Müşteri seçimi zorunludur!')
     }
 
     const orijinalKayit = kayitlar.find(item => item.id === detayKayit.id) || detayKayit
@@ -1379,13 +1391,13 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     }
     for (const k of Object.keys(guncelAlanlar)) if (!izinliAlanlar.has(k)) delete guncelAlanlar[k]
     if(detayKayit._numune_degisti && izinliAlanlar.has('numune_gorsel')){
-      try{guncelAlanlar.numune_gorsel=detayKayit._numune_dosya?await numuneYukle(detayKayit._numune_dosya,gunlukIsEmriUid):null}catch(error){return alert(error.message)}
+      try{guncelAlanlar.numune_gorsel=detayKayit._numune_dosya?await numuneYukle(detayKayit._numune_dosya,gunlukIsEmriUid):null}catch(error){return csrBildirim(error.message)}
     }
     if(numuneUidRef.current!==gunlukIsEmriUid)return
     const { error } = await bigbagDetayiniGuncelle(detayKayit.id, guncelAlanlar)
 
     if (error) {
-      alert('Hata: ' + error.message)
+      csrBildirim('Hata: ' + error.message)
     } else {
       setDetayKayit(null)
       verileriGetir()
@@ -2079,7 +2091,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
                     new Promise(resolve => setTimeout(() => resolve(false), 8000))
                   ])))
                   if (results.some(ok => ok !== true)) {
-                    window.alert('Kaydedilmemiş veri veya devam eden işlem var. Kaydı kontrol edip tekrar deneyin.')
+                    csrBildirim('Kaydedilmemiş veri veya devam eden işlem var. Kaydı kontrol edip tekrar deneyin.')
                     return
                   }
                   const visibleDraft = checks.length > 0 && ['uretim','bakim','ayristirma'].includes(anaBolum) && Array.from(document.querySelectorAll('[role="status"]')).some(el => el.getClientRects().length > 0 && /^(OTOMATİK TASLAK|TASLAK)\b/.test(el.textContent.trim()))

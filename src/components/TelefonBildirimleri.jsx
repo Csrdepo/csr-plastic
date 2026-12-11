@@ -1,3 +1,4 @@
+import { useBildirimState } from './csrBildirim.js'
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 const key=import.meta.env.VITE_VAPID_PUBLIC_KEY
@@ -10,7 +11,7 @@ export async function telefonBildiriminiKapat(){
  try{await supabase.from('csr_push_cihazlar').delete().eq('endpoint',sub.endpoint)}finally{await sub.unsubscribe()}
 }
 export default function TelefonBildirimleri({uid}){
- const [aktif,setAktif]=useState(false),[busy,setBusy]=useState(false),[mesaj,setMesaj]=useState('')
+ const [aktif,setAktif]=useState(false),[busy,setBusy]=useState(false),[mesaj,setMesaj]=useBildirimState('')
  const destek=typeof window!=='undefined' && window.isSecureContext && 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator
  useEffect(()=>{let alive=true; if(destek) (async()=>{try{const reg=await navigator.serviceWorker.getRegistration('/');const sub=await reg?.pushManager?.getSubscription();if(!sub)return;const {data,error}=await supabase.from('csr_push_cihazlar').select('endpoint').eq('endpoint',sub.endpoint).eq('alici',uid).maybeSingle();if(alive)setAktif(!error&&!!data)}catch{}})();return()=>{alive=false}},[uid,destek])
  async function ac(){setBusy(true);setMesaj('');try{

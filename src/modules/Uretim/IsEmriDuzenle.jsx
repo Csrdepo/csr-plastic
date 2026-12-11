@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 import { vardiyaAnahtari } from '../../components/vardiyaZamani.js'
@@ -8,7 +9,7 @@ export default function IsEmriDuzenle({ uid, onSaved, kartStil, inputStil, etike
   const [liste,setListe]=useState([])
   const [eski,setEski]=useState(null)
   const [deger,setDeger]=useState({})
-  const [mesaj,setMesaj]=useState('')
+  const [mesaj,setMesaj]=useBildirimState('')
   const [yukleniyor,setYukleniyor]=useState(false)
   const [kaydediliyor,setKaydediliyor]=useState(false)
   const [yenile,setYenile]=useState(0)

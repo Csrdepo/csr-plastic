@@ -1,6 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './components/csrBildirim.css'
+import CsrBildirimMerkezi from './components/CsrBildirimMerkezi.jsx'
+import {csrBildirim} from './components/csrBildirim.js'
+import {veriGiriliyor} from './components/csrBildirimKurallari.js'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 
@@ -8,6 +12,10 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault()
 
+  if (veriGiriliyor(document.activeElement)) {
+    csrBildirim('Uygulama güncellemesi mevcut. Formu kaydettikten sonra sayfayı yenileyin.')
+    return
+  }
   const anahtar = 'csr-vite-preload-reload'
   const simdi = Date.now()
 
@@ -29,6 +37,7 @@ window.addEventListener('vite:preloadError', (event) => {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary><App /></ErrorBoundary>
+    <CsrBildirimMerkezi />
   </StrictMode>,
 )
 

@@ -1,3 +1,4 @@
+import { useBildirimState } from '../../components/csrBildirim.js'
 import { yeniBeslemeAlanlari, beslemeKgHatasi } from './beslemeKurallari.js'
 import { normalizeAraMamul, araMamulHata } from '../../components/araUrunKurallari.js'
 import { makinaSureleri, granulSaat, saatNormal } from './uretimSure.mjs'
@@ -52,8 +53,9 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
   const [rows, setRows] = useState([])
   const [detail, setDetail] = useState(null)
   const [reason, setReason] = useState('')
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useBildirimState('')
   const [busy, setBusy] = useState(false)
+  const [autoSaving, setAutoSaving] = useState(false)
   const [session, setSession] = useState(null)
   const [blocked, setBlocked] = useState(false)
   const [bags, setBags] = useState(null)
@@ -72,15 +74,16 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
   latest.current = forms
   accountRef.current = account
 
-  async function run(fn) {
+  async function run(fn, background = false) {
     if (!enabled || lock.current) return false
     const currentAccount = accountRef.current
     lock.current = true
+    setAutoSaving(background)
     setBusy(true)
     setMessage('')
     try { await fn(() => alive.current && accountRef.current === currentAccount); return true }
     catch (e) { if (alive.current && accountRef.current === currentAccount) setMessage('İşlem tamamlanmadı: ' + e.message); return false }
-    finally { lock.current = false; if (alive.current) setBusy(false) }
+    finally { lock.current = false; if (alive.current) { setBusy(false); setAutoSaving(false) } }
   }
   async function refresh(valid = () => alive.current) {
     const p = await api('durum')
@@ -280,17 +283,18 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     if (r.cakisma) { setBlocked(true); throw new Error('Taslak başka oturumda değişmiş. Yerel düzenlemeler korunuyor; yeniden açmadan önce kopyalayın.') }
     if (!Number.isSafeInteger(Number(r.surum)) || Number(r.surum) <= 0) throw new Error('Taslak sürümü doğrulanamadı.')
     s.version = Number(r.surum); s.saved = serialized; s.hasDraft = true; s.needsCanonicalSave = false
-    if (edit.current === s && alive.current) { setSession({ ...s }); setMessage('Taslak sunucuda kaydedildi.') }
+    if (edit.current === s && alive.current) { setSession({ ...s }); setMessage('Taslak sunucuda kaydedildi.', true) }
   }
-  async function save(force = false) {
+  async function save(force = false, background = false) {
     const s = edit.current
-    const ok = await run(async () => { await saveInternal(s,force); setBlocked(false) })
+    const ok = await run(async () => { await saveInternal(s,force); setBlocked(false) }, background)
     if (!ok && !lock.current) setBlocked(true)
+    if (ok && !background && edit.current === s && alive.current) setMessage('Taslak sunucuda kaydedildi.')
     return ok
   }
   useEffect(() => {
     if (!enabled || !dirty || blocked || busy || !session) return
-    const timer = setInterval(() => { if (!document.activeElement?.matches('[data-csr-time="true"]')) void save() }, 1200)
+    const timer = setInterval(() => { if (!document.activeElement?.matches('[data-csr-time="true"]')) void save(false,true) }, 1200)
     return () => clearInterval(timer)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, currentPayload, dirty, blocked, busy, session?.tab])
@@ -421,7 +425,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
       try { await refresh(valid); if (karar === 'ONAYLA') await onApproved?.() } catch(e) { setMessage('Karar kaydedildi. Yenileme hatası: '+e.message) }
     })
   }
-  return { bags, stockRow, refreshBags, refreshMachineTime, profile, orders, orderId, setOrderId, identity:session ? forms[session.tab] : null, rows, detail, reason, setReason, message, busy, session, blocked, dirty, open, save, submit, close, show, decide, refresh:()=>run(refresh), dismiss:()=>setDetail(null), activeTab, isForm:!!tabs[activeTab] }
+  return { bags, stockRow, refreshBags, refreshMachineTime, profile, orders, orderId, setOrderId, identity:session ? forms[session.tab] : null, rows, detail, reason, setReason, message, busy, autoSaving, session, blocked, dirty, open, save, submit, close, show, decide, refresh:()=>run(refresh), dismiss:()=>setDetail(null), activeTab, isForm:!!tabs[activeTab] }
 }
 
 function OnayFormDetay({ detail }) {

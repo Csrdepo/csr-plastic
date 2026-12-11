@@ -1,3 +1,4 @@
+import { useBildirimState } from './csrBildirim.js'
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import KayitArsivi from './KayitArsivi.jsx'
@@ -21,8 +22,8 @@ function SevkiyatFormDetayi({r}) {
 export default function MerkeziArsivKayitlari({hedef,sevkForm,admin,formaAktar,user,onSevkiyatTamamlandi}) {
   const [records,setRecords]=useState([])
   const [busy,setBusy]=useState(true)
-  const [hata,setHata]=useState('')
-  const [mesaj,setMesaj]=useState('')
+  const [hata,setHata]=useBildirimState('')
+  const [mesaj,setMesaj]=useBildirimState('')
   const [detay,setDetay]=useState(null)
   const [yenile,setYenile]=useState(0)
   const [sevkiyatBekliyor,setSevkiyatBekliyor]=useState(false)
