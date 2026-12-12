@@ -26,7 +26,7 @@ async function rpc(ad, args) {
   return data
 }
 
-// 100 x 50 mm termal etiket. Yalnız yazdırma sırasında görünür.
+// A4 kagida 100 x 50 mm etiketler (sayfada 2 x 5 = 10 adet, makasla kesilir). Yalnız yazdırma sırasında görünür.
 function EtiketBaski({ liste, onBitti }) {
   useEffect(() => {
     if (!liste.length) return
@@ -41,10 +41,10 @@ function EtiketBaski({ liste, onBitti }) {
     <style>{`
       .csr-qr-etiketler{display:none}
       @media print{
-        @page{size:100mm 50mm;margin:0}
+        @page{size:A4 portrait;margin:10mm 5mm}
         html.csr-qr-etiket-baski body>*:not(.csr-qr-etiketler){display:none!important}
-        html.csr-qr-etiket-baski .csr-qr-etiketler{display:block}
-        .csr-qr-etiket{width:100mm;height:50mm;box-sizing:border-box;padding:3mm;display:flex;gap:3mm;align-items:center;page-break-after:always;break-after:page;font-family:Arial,sans-serif;color:#000}
+        html.csr-qr-etiket-baski .csr-qr-etiketler{display:grid;grid-template-columns:100mm 100mm;grid-auto-rows:50mm;gap:0}
+        .csr-qr-etiket{width:100mm;height:50mm;box-sizing:border-box;padding:3mm;display:flex;gap:3mm;align-items:center;border:.2mm dashed #888;break-inside:avoid;page-break-inside:avoid;font-family:Arial,sans-serif;color:#000}
         .csr-qr-etiket svg{width:42mm;height:42mm;flex:none}
         .csr-qr-etiket b{display:block;font-size:20pt;letter-spacing:.5pt}
         .csr-qr-etiket small{display:block;font-size:9pt}
@@ -89,7 +89,7 @@ export default function QrCuval() {
   const [form, setForm] = useState({ kod: '', sebep: '', kg: '' })
   const [mesgul, setMesgul] = useState(false)
   const [mesaj, setMesaj] = useBildirimState('')
-  const [adet, setAdet] = useState(100)
+  const [adet, setAdet] = useState(1)
   const [baski, setBaski] = useState([])
   const kilit = useRef(false)
 
@@ -248,7 +248,7 @@ export default function QrCuval() {
 
     {amir && <section style={kart}>
       <strong>Yeni QR etiketi</strong>
-      <small>Kullanılmamış etiket: {ozet.bos_cuval_adedi}. Etiketler 100 × 50 mm termal etikete basılır.</small>
+      <small>Kullanılmamış etiket: {ozet.bos_cuval_adedi}. Etiketler normal A4 kağıda basılır (sayfada 10 adet, kesik çizgiden kesin).</small>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 8 }}>
         <select style={alan} aria-label="Etiket adedi" value={adet} onChange={e => setAdet(Number(e.target.value))}>{QR_OLUSTURMA_ADETLERI.map(a => <option key={a} value={a}>{a} adet</option>)}</select>
         <button type="button" style={anaBtn} disabled={mesgul} onClick={olustur}>Oluştur ve yazdır</button>

@@ -16,4 +16,6 @@ $P -f "$(dirname "$0")/01_seed.sql"
 $P -f "$KOK/supabase/migrations/20261212150000_csr_v8e0_qr_cuval_sema.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261212160000_csr_v8e1_qr_cuval_akis.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261212160000_csr_v8e1_qr_cuval_akis.sql" >/dev/null   # tekrar calistirma guvenli mi
+$P -f "$KOK/supabase/migrations/20261212170000_csr_v8e2_qr_tek_etiket.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261212170000_csr_v8e2_qr_tek_etiket.sql" >/dev/null   # tekrar calistirma guvenli mi
 $P -f "$(dirname "$0")/10_v8e_qr_cuval_senaryo.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

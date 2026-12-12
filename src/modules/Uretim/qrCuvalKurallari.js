@@ -5,7 +5,7 @@ export const QR_SEBEPLER = Object.freeze([
   { key: 'gaz', ad: 'Gaz' }, { key: 'renk', ad: 'Renk' }, { key: 'koku', ad: 'Koku' },
   { key: 'yanik', ad: 'Yanık' }, { key: 'kirlilik', ad: 'Kirlilik' }
 ])
-export const QR_OLUSTURMA_ADETLERI = Object.freeze([100, 500, 1000])
+export const QR_OLUSTURMA_ADETLERI = Object.freeze([1, 10, 50, 100])
 export const QR_DURUM_ETIKET = Object.freeze({
   BOS: 'Boş (henüz kullanılmadı)', ACIK: 'Açık (dolduruluyor)', DOLDU: 'Doldu (onay bekliyor)', KAPANDI: 'Kapandı (BigBag oldu)'
 })

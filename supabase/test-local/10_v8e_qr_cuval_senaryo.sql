@@ -23,6 +23,7 @@ GRANT USAGE ON SCHEMA test_yardim TO authenticated;
 -- a=operator, d=operator2, b=amir, c=depo, genel=bolge yazabilen depo
 SELECT test_yardim.kim('b');
 SELECT test_yardim.bekle('amir 100 QR uretir', (public.csr_qr_cuval_olustur(100)->>'olusturulan_adet')::int=100);
+SELECT test_yardim.bekle('amir tek QR uretir (V8E2)', (public.csr_qr_cuval_olustur(1)->>'olusturulan_adet')::int=1);
 SELECT test_yardim.kim('c');
 SELECT test_yardim.bekle('eski usul acik ara urun 40 kg', (public.csr_d_acilis('ARA','ARA-GAZ',40)->>'basarili')::boolean);
 SELECT test_yardim.kim('a');
