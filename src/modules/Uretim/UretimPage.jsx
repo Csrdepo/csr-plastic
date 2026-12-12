@@ -92,6 +92,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const [uretimGecmisi, setUretimGecmisi] = useState([])
   const [makinaGecmisi, setMakinaGecmisi] = useState([])
   const [isEmirleri, setIsEmirleri] = useState([])
+  // V8E4: bu formun gun + vardiya + is emrine eklenen QR ara urun kg'i (bekleyen + onayli) ve rapor icin onayli QR kg
+  const [qrForm, setQrForm] = useState(null)
+  const [qrAraRapor, setQrAraRapor] = useState([])
+  const qrAraKg = QR_CUVAL_AKTIF ? (Number(qrForm?.toplam) || 0) : 0
   const [kontrolGecmisi, setKontrolGecmisi] = useState([])
   const [ayristirmaGecmisi, setAyristirmaGecmisi] = useState([])
   const [detayModal, setDetayModal] = useState(null)
@@ -382,8 +386,27 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     forms: { uretim_kayit: ukf, makina_kullanim: mkf, hat_kontrol: khf },
     setters: { uretim_kayit: setUkf, makina_kullanim: setMkf, hat_kontrol: f => { setKhf(f); setAktifSaatIndex(0) } },
     initialForms: initialForms.current, username: aktifKullaniciAdi,
-    account: uid, onApproved: async () => { await gecmisiYukle(); await onDepoVerileriYenile?.() }
+    account: uid, onApproved: async () => { await gecmisiYukle(); await onDepoVerileriYenile?.() },
+    qrAraKg
   })
+  const qrOturum = QR_CUVAL_AKTIF && onay.session?.tab === 'uretim_kayit' ? onay.session : null
+  const qrEmir = String(ukf.is_emri_no || '').trim()
+  useEffect(() => {
+    if (!qrOturum?.gun || !qrEmir) { setQrForm(null); return }
+    let canli = true
+    const yukle = () => supabase.rpc('csr_qr_form_ara', { p_gun: qrOturum.gun, p_vardiya: qrOturum.vardiya, p_is_emri_no: qrEmir })
+      .then(({ data, error }) => { if (canli && !error) setQrForm(data) })
+    void yukle()
+    const t = setInterval(yukle, 30000)
+    return () => { canli = false; clearInterval(t) }
+  }, [qrOturum?.gun, qrOturum?.vardiya, qrEmir])
+  useEffect(() => {
+    if (!QR_CUVAL_AKTIF || !raporBaslangic || !raporBitis) { setQrAraRapor([]); return }
+    let canli = true
+    supabase.rpc('csr_qr_ara_rapor', { p_bas: raporBaslangic, p_bit: raporBitis })
+      .then(({ data, error }) => { if (canli) setQrAraRapor(!error && Array.isArray(data) ? data : []) })
+    return () => { canli = false }
+  }, [raporBaslangic, raporBitis])
   function setAktifForm(next) {
     if (pilotEnabled && (onay.busy || (onay.session && next !== onay.session.tab))) {
       setMesaj('Önce açık taslağı kaydedip kapatın.'); return
@@ -704,7 +727,8 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     sayiCevir(ukf.ara_mamul?.renk) +
     sayiCevir(ukf.ara_mamul?.koku) +
     sayiCevir(ukf.ara_mamul?.yanik) +
-    sayiCevir(ukf.ara_mamul?.kirlilik)
+    sayiCevir(ukf.ara_mamul?.kirlilik) +
+    qrAraKg
   const toplamAlinanUrunKg = netUretimKg + araMamulToplamKg
   const kesintisizSaat = sayiCevir(ukf.kesintisiz_sure_saat)
   const sureDk = Math.round(kesintisizSaat * 60)
@@ -998,7 +1022,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       csrBildirim('Silme işleminin sonucu doğrulanamadı. Tekrar denemeden arşivi kontrol edin. ' + hataMesaji(error))
     }
   }
-  const { raporUretimKayitlari, raporToplamUretimKg, raporMeshTakozKg, raporLazerTakozKg, raporHavuzAltiKg, raporToplamTakozKg, raporToplamFireVeTakozKg, raporAraMamulToplamKg, raporToplamCalismaSaati, urunBazliRapor, yikamaDurusDk, granulDurusDk, durusSebepListesi, toplamDurusDk, toplamMakinaCalismaDk } = useMemo(() => uretimRaporHesap({uretimGecmisi, makinaGecmisi, raporBaslangic, raporBitis, raporVardiya, raporHat}), [uretimGecmisi, makinaGecmisi, raporBaslangic, raporBitis, raporVardiya, raporHat])
+  const { raporUretimKayitlari, raporToplamUretimKg, raporMeshTakozKg, raporLazerTakozKg, raporHavuzAltiKg, raporToplamTakozKg, raporToplamFireVeTakozKg, raporAraMamulToplamKg, raporToplamCalismaSaati, urunBazliRapor, yikamaDurusDk, granulDurusDk, durusSebepListesi, toplamDurusDk, toplamMakinaCalismaDk } = useMemo(() => uretimRaporHesap({uretimGecmisi, makinaGecmisi, raporBaslangic, raporBitis, raporVardiya, raporHat, qrAraRapor}), [uretimGecmisi, makinaGecmisi, raporBaslangic, raporBitis, raporVardiya, raporHat, qrAraRapor])
 
   const aktifSaatSatir = khf.satirlar[aktifSaatIndex] || khf.satirlar[0]
   const doluSaatSayisi = khf.satirlar.filter(satirDoluMu).length
@@ -2399,7 +2423,15 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </label>
           </div>
 
-          {bigbagLive ? (QR_CUVAL_AKTIF ? <div style={{padding:10,border:'1px solid #86efac',borderRadius:8,background:'#f0fdf4',color:'#14532d'}}><b>ARA ÜRÜN</b><br/><small>Ara ürün artık QR çuval ile girilir: <b>QR Çuval</b> sekmesinde çuvalı okutup kg ekleyin.</small></div> : <AraUrunGiris value={ukf.ara_mamul} onChange={value=>setUkf(prev=>({...prev,ara_mamul:value}))}/>) : (
+          {bigbagLive ? (QR_CUVAL_AKTIF ? <div style={{padding:10,border:'1px solid #86efac',borderRadius:8,background:'#f0fdf4',color:'#14532d',display:'grid',gap:6}}>
+            <b>ARA ÜRÜN (QR çuvallardan)</b>
+            {!qrEmir ? <small>Önce iş emrini seçin; bu vardiyada bu iş emrine QR ile eklenen ara ürün burada görünür.</small> : <>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:6,textAlign:'center',fontSize:12}}>
+                {[['gaz','Gaz'],['renk','Renk'],['koku','Koku'],['yanik','Yanık'],['kirlilik','Kirlilik']].map(([k,ad])=><div key={k}><small>{ad}</small><br/><b>{(Number(qrForm?.[k])||0).toLocaleString('tr-TR')} kg</b></div>)}
+              </div>
+              <small>Toplam {qrAraKg.toLocaleString('tr-TR')} kg{Number(qrForm?.bekleyen)>0?` · ${Number(qrForm.bekleyen).toLocaleString('tr-TR')} kg form onayıyla stoğa girecek`:''}. Değişiklik <b>QR Çuval</b> sekmesinden yapılır.</small>
+            </>}
+          </div> : <AraUrunGiris value={ukf.ara_mamul} onChange={value=>setUkf(prev=>({...prev,ara_mamul:value}))}/>) : (
           <div>
             <span style={etiketStil}>ARA MAMUL (KG)</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px', marginTop: '6px' }}>

@@ -20,4 +20,6 @@ $P -f "$KOK/supabase/migrations/20261212170000_csr_v8e2_qr_tek_etiket.sql" >/dev
 $P -f "$KOK/supabase/migrations/20261212170000_csr_v8e2_qr_tek_etiket.sql" >/dev/null   # tekrar calistirma guvenli mi
 $P -f "$KOK/supabase/migrations/20261212180000_csr_v8e3_eski_cuval_uretim_kapatir.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261212180000_csr_v8e3_eski_cuval_uretim_kapatir.sql" >/dev/null   # tekrar
+$P -f "$KOK/supabase/migrations/20261212190000_csr_v8e4_qr_form_tek_onay.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261212190000_csr_v8e4_qr_form_tek_onay.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/10_v8e_qr_cuval_senaryo.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

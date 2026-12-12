@@ -29,3 +29,20 @@ test('V8E3: eski QR\'siz cuvali uretim kapatir, depo sekmesi QR acikken gizli', 
   assert.match(d, /QR_CUVAL_ACIK\?\[\]:\[\{id:'ara'/)
   assert.match(m, /'TESLIM_BEKLIYOR'/); assert.match(m, /d_qr_yetki\(ARRAY\['uretim_operatoru'\],'uretim_yaz'\)/)
 })
+
+test('V8E4: QR kg forma gun + vardiya + is emri ile baglanir, raporda bir kez sayilir', async () => {
+  const { qrFormAnahtari, qrRaporAraToplami } = await import('../src/modules/Uretim/qrCuvalKurallari.js')
+  assert.equal(qrFormAnahtari('2026-12-12', 'GECE', ' L-1 '), qrFormAnahtari('2026-12-12', 2, 'L-1'))
+  assert.notEqual(qrFormAnahtari('2026-12-12', 'SABAH', 'L-1'), qrFormAnahtari('2026-12-12', 'GECE', 'L-1'))
+  const formlar = [{ tarih: '2026-12-12', vardiya: 'SABAH', is_emri_no: 'L-1' }, { tarih: '2026-12-12', vardiya: 'GECE', is_emri_no: 'L-2' }]
+  const qr = [
+    { uretim_gunu: '2026-12-12', vardiya: 1, is_emri_no: 'L-1', gaz: 50, kirlilik: 0 },
+    { uretim_gunu: '2026-12-12', vardiya: 2, is_emri_no: 'L-2', renk: 70 },
+    { uretim_gunu: '2026-12-12', vardiya: 2, is_emri_no: 'L-9', renk: 999 } // filtrede olmayan form: sayilmaz
+  ]
+  assert.equal(qrRaporAraToplami(formlar, qr), 120)
+  assert.equal(qrRaporAraToplami([], qr), 0)
+  const p = read('src/modules/Uretim/UretimPage.jsx'), o = read('src/modules/Uretim/UretimOnay.jsx'), q = read('src/modules/Uretim/QrCuval.jsx')
+  assert.match(p, /csr_qr_form_ara/); assert.match(p, /csr_qr_ara_rapor/); assert.match(o, /\+\(Number\(qrAraKg\)\|\|0\)/)
+  assert.match(q, /p_is_emri_no: emir/)
+})

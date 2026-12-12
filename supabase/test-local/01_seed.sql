@@ -25,3 +25,10 @@ INSERT INTO csr_yetki.atamalar(kullanici_uid,gorunen_isim,rol) VALUES('f64098e8-
 UPDATE csr_yetki_plan.plan_v1 SET icerik=jsonb_set(icerik,'{profiller}',icerik->'profiller'||'[{"uid":"f64098e8-ab1a-4500-9b50-e867b80567ea"}]'::jsonb);
 INSERT INTO csr_hammadde.vardiya_fazla_mesai(personel_uid,baslangic,bitis,gerekce,yapan_uid) VALUES('f64098e8-ab1a-4500-9b50-e867b80567ea',now()-interval '1 hour',now()+interval '20 hours','test','f64098e8-ab1a-4500-9b50-e867b80567ea');
 INSERT INTO csr_hammadde.bigbag_teslim_yetkileri(kullanici_uid) VALUES('f64098e8-ab1a-4500-9b50-e867b80567ea');
+
+-- V8E4: aktif vardiya gunu icin iki uretim is emri (yalniz yerel test; tetikleyiciler atlanir)
+SET session_replication_role = replica;
+INSERT INTO public.is_emirleri(is_emri_no,tarih,uretim_aktif,urun_kodu,extruder_hatti)
+ SELECT x.no, s.uretim_gunu, true, 'CSR-100', x.hat FROM csr_hammadde.vardiya_saatleri(clock_timestamp()) s,
+  (VALUES ('TEST-1','1.EXTRUDER'),('TEST-2','2.EXTRUDER')) x(no,hat);
+SET session_replication_role = origin;

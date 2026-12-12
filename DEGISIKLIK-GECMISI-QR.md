@@ -1,0 +1,21 @@
+# QR Çuval – Değişiklik Geçmişi
+
+Her satır: ne yapıldı, nerede test edildi, canlı durumu.
+
+| Adım | Ne | Test | Canlı |
+|---|---|---|---|
+| V8E0 | QR tabloları/fonksiyonları (canlıda zaten vardı, değişiklik yok) | Yerel: canlı şema kopyası, fonksiyon özeti birebir aynı | Yüklendi `CSR_V8E0_QR_SEMA_OK` (12.12.2026) |
+| V8E1 | QR kg onayla stoğa, DOLDU, otomatik BigBag; eski toplu kapatma QR kg'ını kapsamaz | Yerel senaryo + geri alma testi (622 fonksiyon/yetki birebir) | Yüklendi `CSR_V8E1_QR_AKIS_OK` (12.12.2026) |
+| V8E1 geri alma | `supabase/rollback/20261212160000_csr_v8e1_geri_al.sql` | Yerel | Gerekmedi |
+| V8E2 | QR etiketi 1–1000 adet (tek tek); A4 baskı | İlk sürüm canlıda metin farkı yüzünden durdu (değişiklik yok); boşluk toleranslı sürüm yerelde test edildi | Yüklendi `CSR_V8E2_QR_TEK_ETIKET_OK` (12.12.2026) |
+| V8E3 | Eski (QR'sız) açık çuvalı üretim personeli kapatır → BigBag depoda teslim bekler | Yerel senaryo | Yüklendi `CSR_V8E3_ESKI_CUVAL_OK` (12.12.2026). CSR000083 (320 kg), CSR000084 (100 kg) kapatıldı |
+| V8E4 | QR kg iş emrine bağlı; vardiya formunda görünür, toplam/kapasite/rapora girer; form onayı QR kg'ını onaylar (tek onay); onaylı forma sonradan kg eklenmez | Yerel senaryo (iş emri zorunlu, yanlış forma sayılmaz, tek kez stoğa, rapor, defter mutabakatı) + birim testleri | **Henüz yüklenmedi** |
+
+## Canlı durum notları (12.12.2026)
+- QR'a yazılmış kg yok; 102 boş QR etiketi var.
+- QR ekranı canlı uygulamada kapalı (`VITE_CSR_QR_CUVAL` yayında yok).
+- Ana dal (main): V8E0–V8E3 ekran kodu gönderildi (QR bayrağı kapalı olduğu için kullanıcı görmez). V8E4 yalnız çalışma dalında.
+
+## Korunanlar
+`d_bakiye()`, `d_ara_dogrula()`, eski BigBag kayıtları, stok geçmişi, RLS politikaları değiştirilmedi.
+Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`, `/*V8E4*/`).

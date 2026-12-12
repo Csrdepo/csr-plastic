@@ -27,19 +27,19 @@ SELECT test_yardim.bekle('amir tek QR uretir (V8E2)', (public.csr_qr_cuval_olust
 SELECT test_yardim.kim('c');
 SELECT test_yardim.bekle('eski usul acik ara urun 40 kg', (public.csr_d_acilis('ARA','ARA-GAZ',40)->>'basarili')::boolean);
 SELECT test_yardim.kim('a');
-SELECT test_yardim.bekle('operator 120 kg', public.csr_qr_kg_ekle('aru000001','ARA-GAZ','gaz',120)->>'durum'='BEKLIYOR');
-SELECT test_yardim.bekle('operator 80 kg', public.csr_qr_kg_ekle('ARU000001','ARA-GAZ','gaz',80)->>'durum'='BEKLIYOR');
+SELECT test_yardim.bekle('operator 120 kg', public.csr_qr_kg_ekle('aru000001','ARA-GAZ','gaz',120,'TEST-1')->>'durum'='BEKLIYOR');
+SELECT test_yardim.bekle('operator 80 kg', public.csr_qr_kg_ekle('ARU000001','ARA-GAZ','gaz',80,'TEST-1')->>'durum'='BEKLIYOR');
 SELECT test_yardim.hata('operator onaylayamaz', $$SELECT public.csr_qr_hareket_onayla(1,'ONAYLANDI')$$, 'onay yetkiniz yok');
-SELECT test_yardim.hata('farkli urun kodu', $$SELECT public.csr_qr_kg_ekle('ARU000001','ARA-RENK','gaz',5)$$, 'farklı bir ürün');
+SELECT test_yardim.hata('farkli urun kodu', $$SELECT public.csr_qr_kg_ekle('ARU000001','ARA-RENK','gaz',5,'TEST-1')$$, 'farklı bir ürün');
 SELECT test_yardim.kim('d');
-SELECT test_yardim.bekle('ikinci operator 50 kg', public.csr_qr_kg_ekle('ARU000001','ARA-GAZ','gaz',50)->>'durum'='BEKLIYOR');
+SELECT test_yardim.bekle('ikinci operator 50 kg', public.csr_qr_kg_ekle('ARU000001','ARA-GAZ','gaz',50,'TEST-1')->>'durum'='BEKLIYOR');
 SELECT test_yardim.kim('b');
 SELECT test_yardim.bekle('amir 1 onaylar', public.csr_qr_hareket_onayla(1,'ONAYLANDI')->>'durum'='ONAYLANDI');
 SELECT test_yardim.bekle('amir 2 onaylar', public.csr_qr_hareket_onayla(2,'ONAYLANDI')->>'durum'='ONAYLANDI');
 SELECT test_yardim.kim('a');
 SELECT test_yardim.bekle('DOLDU, 1 bekleyen oldugu icin BigBag yok',
   (SELECT r->>'cuval_durum'='DOLDU' AND (r->>'bigbag_olustu')::boolean=false FROM public.csr_qr_cuval_doldu('ARU000001') r));
-SELECT test_yardim.hata('DOLDU cuvala kg eklenmez', $$SELECT public.csr_qr_kg_ekle('ARU000001','ARA-GAZ','gaz',5)$$, 'doldu olarak');
+SELECT test_yardim.hata('DOLDU cuvala kg eklenmez', $$SELECT public.csr_qr_kg_ekle('ARU000001','ARA-GAZ','gaz',5,'TEST-1')$$, 'doldu olarak');
 SELECT test_yardim.kim('c');
 SELECT test_yardim.bekle('depo ozeti: eski 40, QR 200, toplam 240',
   (SELECT x->>'kg'='40' AND x->>'qr_acik_kg'='200' AND x->>'toplam_kg'='240' FROM jsonb_array_elements(public.csr_d_depo_oku()->'ara') x WHERE x->>'kod'='ARA-GAZ'));
@@ -56,17 +56,17 @@ SELECT test_yardim.bekle('depo bolge vererek teslim alir',
 SELECT test_yardim.bekle('cuval KAPANDI, BigBag bolgede',
   (SELECT r->>'durum'='KAPANDI' AND r->'bigbag'->>'bigbag_bolgesi'='ARA-RAF-3' FROM public.csr_qr_cuval_oku('ARU000001') r));
 SELECT test_yardim.kim('a');
-SELECT test_yardim.hata('kapanmis cuval tekrar kullanilmaz', $$SELECT public.csr_qr_kg_ekle('ARU000001','ARA-GAZ','gaz',5)$$, 'kapatılmış');
+SELECT test_yardim.hata('kapanmis cuval tekrar kullanilmaz', $$SELECT public.csr_qr_kg_ekle('ARU000001','ARA-GAZ','gaz',5,'TEST-1')$$, 'kapatılmış');
 SELECT test_yardim.hata('bos cuval DOLDU olmaz', $$SELECT public.csr_qr_cuval_doldu('ARU000050')$$, 'Boş çuval');
 -- Operator, bekleyen yokken DOLDU der: BigBag'i operator olusturur (kimlik kontrolu).
-SELECT test_yardim.bekle('operator 300 kg renk', public.csr_qr_kg_ekle('ARU000002','ARA-RENK','renk',300)->>'durum'='BEKLIYOR');
+SELECT test_yardim.bekle('operator 300 kg renk', public.csr_qr_kg_ekle('ARU000002','ARA-RENK','renk',300,'TEST-1')->>'durum'='BEKLIYOR');
 SELECT test_yardim.kim('b');
 SELECT test_yardim.bekle('amir onaylar', public.csr_qr_hareket_onayla(4,'ONAYLANDI')->>'durum'='ONAYLANDI');
 SELECT test_yardim.kim('a');
 SELECT test_yardim.bekle('operator DOLDU -> hemen BigBag', (public.csr_qr_cuval_doldu('ARU000002')->>'bigbag_olustu')::boolean);
 -- Tum kg reddedilirse cuval tekrar acilir.
 SELECT test_yardim.kim('d');
-SELECT test_yardim.bekle('operator2 70 kg', public.csr_qr_kg_ekle('ARU000003','ARA-GAZ','koku',70)->>'durum'='BEKLIYOR');
+SELECT test_yardim.bekle('operator2 70 kg', public.csr_qr_kg_ekle('ARU000003','ARA-GAZ','koku',70,'TEST-1')->>'durum'='BEKLIYOR');
 SELECT test_yardim.bekle('operator2 DOLDU', public.csr_qr_cuval_doldu('ARU000003')->>'cuval_durum'='DOLDU');
 SELECT test_yardim.kim('b');
 SELECT test_yardim.hata('ret gerekcesiz olmaz', $$SELECT public.csr_qr_hareket_onayla(5,'REDDEDILDI')$$, 'gerekçe zorunlu');
@@ -102,6 +102,53 @@ SELECT test_yardim.bekle('BigBag depoda teslim bekliyor (bolgesiz)',
   EXISTS (SELECT 1 FROM public.bigbag_kayitlari b JOIN csr_hammadde.bigbag_uretim_teslimleri t ON t.bigbag_id=b.id
           WHERE b.urun_kodu='ARA-RENK' AND b.miktar=54 AND b.bigbag_bolgesi IS NULL AND t.teslim_durumu='TESLIM_BEKLIYOR'));
 SELECT test_yardim.bekle('defter mutabakati V8E3 sonrasi',
+  NOT EXISTS (SELECT 1 FROM csr_hammadde.d_urun_kodlari u WHERE u.ara AND csr_hammadde.d_bakiye('ARA',u.kod)
+    <> coalesce((SELECT sum(kg) FROM csr_hammadde.d_girisler g WHERE g.tur='ARA' AND g.kod=u.kod AND g.kapatan_bigbag_id IS NULL),0)));
+RESET ROLE;
+CREATE FUNCTION test_yardim.gun() RETURNS date LANGUAGE sql SECURITY DEFINER AS $$ SELECT uretim_gunu FROM csr_hammadde.vardiya_saatleri(clock_timestamp()) $$;
+CREATE FUNCTION test_yardim.vardiya() RETURNS smallint LANGUAGE sql SECURITY DEFINER AS $$ SELECT vardiya FROM csr_hammadde.vardiya_saatleri(clock_timestamp()) $$;
+GRANT EXECUTE ON FUNCTION test_yardim.gun(), test_yardim.vardiya() TO authenticated;
+-- V8E4: QR kg vardiya formuna baglanir, form onayi QR kg'ini onaylar (tek onay)
+SELECT test_yardim.kim('a');
+SELECT test_yardim.hata('is emri secilmeden kg eklenmez', $$SELECT public.csr_qr_kg_ekle('ARU000010','ARA-GAZ','gaz',5,'')$$, 'İş emri seçin');
+SELECT test_yardim.hata('olmayan is emrine kg eklenmez', $$SELECT public.csr_qr_kg_ekle('ARU000010','ARA-GAZ','gaz',5,'YOK-9')$$, 'aktif üretim iş emri bulunamadı');
+SELECT test_yardim.bekle('QR ekraninda vardiyanin is emirleri', jsonb_array_length(public.csr_qr_is_emirleri())=2);
+SELECT test_yardim.bekle('vardiya 1: TEST-2 icin 50 kg', public.csr_qr_kg_ekle('ARU000010','ARA-GAZ','gaz',50,'TEST-2')->>'is_emri_no'='TEST-2');
+SELECT test_yardim.bekle('formda TEST-2 gaz 50 kg (bekleyen)',
+  (SELECT r->>'gaz'='50' AND r->>'bekleyen'='50' FROM public.csr_qr_form_ara(test_yardim.gun(),test_yardim.vardiya(),'TEST-2') r));
+RESET ROLE;
+SELECT test_yardim.bekle('TEST-1 formuna TEST-2 kg sayilmaz',
+  (SELECT (r->>'toplam')::numeric FROM public.csr_qr_form_ara(test_yardim.gun(),test_yardim.vardiya(),'TEST-1') r)
+   = (SELECT coalesce(sum(kg),0) FROM csr_hammadde.d_qr_hareketler WHERE is_emri_no='TEST-1' AND durum IN ('BEKLIYOR','ONAYLANDI')));
+SELECT test_yardim.bekle('onaysiz 50 kg henuz stokta degil', csr_hammadde.d_qr_acik_kg((SELECT id FROM csr_hammadde.d_qr_cuvallar WHERE qr_no='ARU000010'))=0);
+-- Amir TEST-2 formunu onaylar (yerel taklit: yalniz d_onay_aktar tetikleyicisi acik)
+RESET ROLE;
+ALTER TABLE csr_hammadde.form_onay_kayitlari DISABLE TRIGGER USER;
+ALTER TABLE csr_hammadde.form_onay_kayitlari ENABLE TRIGGER csr_d_onay_aktar;
+SET session_replication_role = replica;
+INSERT INTO public.uretim_kayit_formlari(id,is_emri_no,tarih,vardiya,ara_mamul,silo_kg,kayit_istek_id,kayit_istek_kullanici) OVERRIDING SYSTEM VALUE
+ SELECT 9001,'TEST-2',s.uretim_gunu,CASE WHEN s.vardiya=1 THEN 'SABAH' ELSE 'GECE' END,'{}'::jsonb,0,'22222222-2222-2222-2222-222222222222','00000000-0000-0000-0000-00000000000a'
+ FROM csr_hammadde.vardiya_saatleri(clock_timestamp()) s;
+SET session_replication_role = origin;
+INSERT INTO csr_hammadde.form_onay_kayitlari(id,kullanici_uid,form_kodu,uretim_gunu,vardiya,taslak_surumu,veri,aktarim_istek_id) OVERRIDING SYSTEM VALUE
+ SELECT 9001,'00000000-0000-0000-0000-00000000000a','uretim_kayit',s.uretim_gunu,s.vardiya,1,'{"f":{"is_emri_no":"TEST-2","ara_mamul":{}}}','22222222-2222-2222-2222-222222222222'
+ FROM csr_hammadde.vardiya_saatleri(clock_timestamp()) s;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-00000000000b',false);
+UPDATE csr_hammadde.form_onay_kayitlari SET durum='ONAYLANDI',onaylayan_uid='00000000-0000-0000-0000-00000000000b',karar_zamani=clock_timestamp(),
+  nihai_kayit_tablosu='public.uretim_kayit_formlari',nihai_kayit_id=9001 WHERE id=9001;
+ALTER TABLE csr_hammadde.form_onay_kayitlari ENABLE TRIGGER USER;
+SELECT test_yardim.bekle('form onayi QR 50 kg onayladi', (SELECT durum FROM csr_hammadde.d_qr_hareketler WHERE is_emri_no='TEST-2' ORDER BY id DESC LIMIT 1)='ONAYLANDI');
+RESET ROLE;
+SELECT test_yardim.bekle('50 kg stoga girdi (bir kez)', csr_hammadde.d_qr_acik_kg((SELECT id FROM csr_hammadde.d_qr_cuvallar WHERE qr_no='ARU000010'))=50
+  AND (SELECT count(*) FROM csr_hammadde.d_girisler g JOIN csr_hammadde.d_qr_hareketler h ON h.id=g.qr_hareket_id WHERE h.is_emri_no='TEST-2')=1);
+SELECT test_yardim.bekle('stok girisi is emri ile', (SELECT is_emri FROM csr_hammadde.d_girisler WHERE qr_cuval_id=(SELECT id FROM csr_hammadde.d_qr_cuvallar WHERE qr_no='ARU000010'))='TEST-2');
+SELECT test_yardim.kim('a');
+SELECT test_yardim.hata('onayli forma sonradan kg eklenmez', $$SELECT public.csr_qr_kg_ekle('ARU000010','ARA-GAZ','gaz',5,'TEST-2')$$, 'formu onaylanmış');
+SELECT test_yardim.bekle('rapor: onayli TEST-2 gaz 50',
+  public.csr_qr_ara_rapor(current_date-2,current_date+2) @> '[{"is_emri_no":"TEST-2","gaz":50}]'::jsonb);
+SELECT test_yardim.bekle('ayni cuvala TEST-1 ile 70 kg daha (sonraki is emri)', public.csr_qr_kg_ekle('ARU000010','ARA-GAZ','gaz',70,'TEST-1')->>'durum'='BEKLIYOR');
+RESET ROLE;
+SELECT test_yardim.bekle('defter mutabakati V8E4 sonrasi',
   NOT EXISTS (SELECT 1 FROM csr_hammadde.d_urun_kodlari u WHERE u.ara AND csr_hammadde.d_bakiye('ARA',u.kod)
     <> coalesce((SELECT sum(kg) FROM csr_hammadde.d_girisler g WHERE g.tur='ARA' AND g.kod=u.kod AND g.kapatan_bigbag_id IS NULL),0)));
 SELECT 'V8E_SENARYO_TAMAM' AS sonuc;

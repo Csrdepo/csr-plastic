@@ -1,6 +1,7 @@
+import { qrRaporAraToplami } from './qrCuvalKurallari.js'
 import { sayiCevir, sureyiDakikayaCevir, dakikayiSaatMetnineCevir, hatEtiketiOlustur } from './uretimFormKurallari.js'
 
-export function uretimRaporHesap({uretimGecmisi, makinaGecmisi, raporBaslangic, raporBitis, raporVardiya, raporHat}) {
+export function uretimRaporHesap({uretimGecmisi, makinaGecmisi, raporBaslangic, raporBitis, raporVardiya, raporHat, qrAraRapor = []}) {
   const tarihAraligindaMi = tarihDegeri => {
     const t = String(tarihDegeri || '').slice(0, 10)
     if (!t) return false
@@ -35,7 +36,7 @@ export function uretimRaporHesap({uretimGecmisi, makinaGecmisi, raporBaslangic, 
   const raporAraMamulToplamKg = raporUretimKayitlari.reduce((acc, k) => {
     const am = k.ara_mamul || {}
     return acc + sayiCevir(am.gaz) + sayiCevir(am.renk) + sayiCevir(am.koku) + sayiCevir(am.yanik) + sayiCevir(am.kirlilik)
-  }, 0)
+  }, 0) + qrRaporAraToplami(raporUretimKayitlari, qrAraRapor) // V8E4: formun is emrine eklenen onayli QR kg
 
   const raporToplamCalismaSaati = raporUretimKayitlari.reduce((acc, k) => acc + sayiCevir(k.kesintisiz_sure_saat), 0)
 

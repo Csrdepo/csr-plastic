@@ -145,6 +145,18 @@ export default function QrCuval() {
     try { setOzet(await rpc('csr_qr_ozet')); setOzetHata('') } catch (e) { setOzetHata(qrHata(e)) }
   }, [])
   useEffect(() => { void ozetYukle() }, [ozetYukle])
+  // V8E4: kg, secilen is emrinin bu vardiya formuna sayilir. Secim cuvallar arasinda korunur.
+  const [emirler, setEmirler] = useState([])
+  const [emir, setEmir] = useState('')
+  const emirYukle = useCallback(async () => {
+    try {
+      const l = await rpc('csr_qr_is_emirleri'); const liste = Array.isArray(l) ? l : []
+      setEmirler(liste)
+      const acik = liste.filter(e => !e.form_onayli)
+      setEmir(e => acik.some(x => x.is_emri_no === e) ? e : (acik.length === 1 ? acik[0].is_emri_no : ''))
+    } catch { setEmirler([]) }
+  }, [])
+  useEffect(() => { void emirYukle() }, [emirYukle])
 
   const cuvalAc = useCallback(async ham => {
     const qr = qrNoAyikla(ham)
@@ -173,10 +185,11 @@ export default function QrCuval() {
 
   const kgEkle = () => {
     const kg = kgCoz(form.kg)
+    if (!emir) { setMesaj('Önce iş emrini seçin.'); return }
     if (!form.kod || !form.sebep) { setMesaj('Ürün kodu ve sebep seçin.'); return }
     if (kg == null) { setMesaj('Geçerli bir KG girin (örnek: 12,5).'); return }
-    return islem(() => rpc('csr_qr_kg_ekle', { p_qr_no: cuval.qr_no, p_kod: form.kod, p_sebep: form.sebep, p_kg: kg }),
-      s => `${s.qr_no} çuvalına ${kgMetni(s.kg)} eklendi. Amir onayından sonra stoğa işlenecek.`)
+    return islem(() => rpc('csr_qr_kg_ekle', { p_qr_no: cuval.qr_no, p_kod: form.kod, p_sebep: form.sebep, p_kg: kg, p_is_emri_no: emir }),
+      s => `${s.qr_no} çuvalına ${kgMetni(s.kg)} eklendi (iş emri ${s.is_emri_no}). Vardiya formu onaylanınca stoğa işlenecek.`)
   }
   const doldu = () => {
     if (!window.confirm(`${cuval.qr_no} çuvalı DOLDU olarak işaretlensin mi? Bu çuvala artık kg eklenemez.`)) return
@@ -232,6 +245,11 @@ export default function QrCuval() {
 
       {kgAcik && <div style={{ display: 'grid', gap: 8, borderTop: '1px solid #dcfce7', paddingTop: 10 }}>
         <b>KG ekle</b>
+        <select style={alan} aria-label="İş emri" value={emir} onChange={e => setEmir(e.target.value)} onFocus={() => void emirYukle()}>
+          <option value="">İş emri seçin (hangi formun üretimi)</option>
+          {emirler.map(e => <option key={e.is_emri_no} value={e.is_emri_no} disabled={e.form_onayli}>{e.is_emri_no} · {e.urun_kodu || '—'} · {e.extruder_hatti || '—'}{e.form_onayli ? ' (form onaylandı)' : ''}</option>)}
+        </select>
+        {!emirler.length && <small>Bu vardiya için aktif üretim iş emri bulunamadı.</small>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 8 }}>
           <select style={alan} aria-label="Ürün kodu" value={form.kod} disabled={cuval.durum !== 'BOS'} onChange={e => setForm(f => ({ ...f, kod: e.target.value }))}>
             <option value="">Ürün kodu seçin</option>{kodlar.map(k => <option key={k} value={k}>{k}</option>)}
@@ -266,7 +284,8 @@ export default function QrCuval() {
     </section>}
 
     {amir && <section style={kart}>
-      <strong>Onay bekleyen KG kayıtları ({ozet.bekleyenler.length})</strong>
+      <strong>Form onayı bekleyen KG kayıtları ({ozet.bekleyenler.length})</strong>
+      <small>Bu kg, iş emrinin vardiya formu onaylanınca otomatik onaylanır ve stoğa girer. Buradaki onay/ret yalnız istisnalar içindir (ör. yanlış giriş).</small>
       {ozet.bekleyenler.length === 0 && <small>Bekleyen kayıt yok.</small>}
       {ozet.bekleyenler.map(h => <div key={h.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 8, alignItems: 'center', borderTop: '1px solid #dcfce7', paddingTop: 8 }}>
         <div><b>{h.qr_no}</b> · {h.kod} · {sebepAdi(h.sebep)} · <b>{kgMetni(h.kg)}</b><br /><small>{h.personel || '—'} · {h.uretim_gunu} vardiya {h.vardiya} · {tarihSaat(h.zaman)}</small></div>

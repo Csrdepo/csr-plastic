@@ -41,3 +41,20 @@ export function bigbagSonucMetni(sonuc) {
   if (sonuc.cuval_durum === 'DOLDU') return `Çuval doldu olarak işaretlendi. ${sonuc.bekleyen_hareket ? sonuc.bekleyen_hareket + ' kayıt' : 'Bekleyen kayıtlar'} amir onayından sonra BigBag otomatik oluşacak.`
   return ''
 }
+
+// V8E4: QR ara urun kg'i vardiya formuna gun + vardiya + is emri ile baglanir.
+const vardiyaNo = v => (v === 2 || v === '2' || String(v).toUpperCase() === 'GECE') ? 2 : 1
+const emirAnahtari = v => String(v ?? '').trim()
+export function qrFormAnahtari(tarih, vardiya, isEmriNo) {
+  return `${String(tarih || '').slice(0, 10)}|${vardiyaNo(vardiya)}|${emirAnahtari(isEmriNo)}`
+}
+const QR_SEBEP_ANAHTARLARI = ['gaz', 'renk', 'koku', 'yanik', 'kirlilik']
+export function qrSebepToplami(satir) {
+  return QR_SEBEP_ANAHTARLARI.reduce((t, k) => t + (Number(satir?.[k]) || 0), 0)
+}
+// Rapordaki formlara (tarih + vardiya + is emri) dusen ONAYLI QR kg toplami. Her QR satiri en fazla bir kez sayilir.
+export function qrRaporAraToplami(formlar, qrSatirlari) {
+  const formAnahtarlari = new Set((formlar || []).map(f => qrFormAnahtari(f.tarih, f.vardiya, f.is_emri_no)))
+  return (qrSatirlari || []).reduce((t, r) =>
+    formAnahtarlari.has(qrFormAnahtari(r.uretim_gunu, r.vardiya, r.is_emri_no)) ? t + qrSebepToplami(r) : t, 0)
+}

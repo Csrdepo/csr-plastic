@@ -46,7 +46,7 @@ function keyFromPeriod(period) {
   return { gun: d.toISOString().slice(0,10), vardiya: hour >= 8 && hour < 20 ? 1 : 2, kod: 'FM' }
 }
 
-export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, initialForms, username, account, onApproved }) {
+export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, initialForms, username, account, onApproved, qrAraKg = 0 }) {
   const [profile, setProfile] = useState(null)
   const [orders, setOrders] = useState([])
   const [orderId, setOrderId] = useState('')
@@ -121,7 +121,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
       result.uretilen_kg = dolumToplam(f)
       const kg = v => {const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)&&n>0?n:0}
       const ara = ['gaz','renk','koku','yanik','kirlilik'].reduce((sum,k)=>sum+kg(result.ara_mamul?.[k]),0)
-      const toplam = kg(result.uretilen_kg)+ara
+      const toplam = kg(result.uretilen_kg)+ara+(Number(qrAraKg)||0) // V8E4: forma bagli QR ara urun kg'i
       const saat = kg(result.kesintisiz_sure_saat)
       result.saatlik_kapasite = saat>0 && toplam>0 ? (toplam/saat).toFixed(1) : ''
 
