@@ -38,6 +38,12 @@ Ekran testi bekliyor: o gün aktif üretim iş emri yoktu (hafta sonu); pazartes
 - Düzeltme: Vercel Production ortam değişkeni `VITE_CSR_QR_CUVAL=1` eklendi; CLI ile yeniden yayın yapıldı.
 - Kural: main'e push = canlıya yayın. Kullanıcı onayı olmadan main'e push yapılmaz.
 
+- CLI ile yapılan iki yeniden yayın (`npx vercel --prod --build-env ...`) yine QR'sız çıktı; Vercel kaynağı eski `main · Add V8D5` gösteriyordu.
+- Çözüm: GitHub main'den (888428d) otomatik yapılan yayın, QR ortam değişkeni eklendikten sonra yeniden derlendi:
+  `npx.cmd vercel redeploy csr-plastic-epdj08wus-csr-plastic.vercel.app --target production` → csr-plastic-5meaa3wkz (Ready).
+  Kullanıcı canlıda doğruladı: QR açık, Depo ara ürün sekmesi kalktı.
+- Bundan sonra yayın yolu: main'e push (kullanıcı onayıyla) → Vercel otomatik canlı. Bayraklar Vercel ortam değişkenlerinde.
+
 ## Korunanlar
 `d_bakiye()`, `d_ara_dogrula()`, eski BigBag kayıtları, stok geçmişi, RLS politikaları değiştirilmedi.
 Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`, `/*V8E4*/`).
