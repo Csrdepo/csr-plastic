@@ -32,6 +32,12 @@ Ekran testi bekliyor: o gün aktif üretim iş emri yoktu (hafta sonu); pazartes
 - Kullanıcı kararı: QR, gerçek ekranda kg/form onayı testi yapılmadan açık yayınlandı (o gün aktif iş emri yoktu).
 - Geri dönüş: aynı komut `VITE_CSR_QR_CUVAL=0` ile; veritabanı için supabase/rollback dosyaları.
 
+## Vercel otomatik yayın olayı (12.12.2026)
+- main'e yapılan her push, Vercel Git entegrasyonuyla OTOMATİK canlıya gider (Production).
+- QR açık CLI yayınından (fjj02vkrw) sonra günlük commit'inin main'e push'u QR'sız yeni bir canlı yayın yaptı (epdj08wus) ve QR'ı kapattı.
+- Düzeltme: Vercel Production ortam değişkeni `VITE_CSR_QR_CUVAL=1` eklendi; CLI ile yeniden yayın yapıldı.
+- Kural: main'e push = canlıya yayın. Kullanıcı onayı olmadan main'e push yapılmaz.
+
 ## Korunanlar
 `d_bakiye()`, `d_ara_dogrula()`, eski BigBag kayıtları, stok geçmişi, RLS politikaları değiştirilmedi.
 Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`, `/*V8E4*/`).
