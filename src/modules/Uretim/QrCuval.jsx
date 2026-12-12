@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { supabase, CSR_URETIM_PILOT } from '../../supabaseClient'
 import { useBildirimState } from '../../components/csrBildirim.js'
+import AraSiloDepo from '../../components/AraSiloDepo.jsx'
+import { B5_AKTIF } from '../../components/bigbagB5.js'
 import { QR_SEBEPLER, QR_OLUSTURMA_ADETLERI, QR_DURUM_ETIKET, qrNoAyikla, kgCoz, sebepAdi, kgMetni, qrHata, bigbagSonucMetni } from './qrCuvalKurallari.js'
 
 const kart = { border: '1px solid #bbdfc5', borderRadius: 12, padding: 12, background: '#fff', display: 'grid', gap: 10 }
@@ -240,6 +242,9 @@ export default function QrCuval() {
       </table></div>}
       <button type="button" style={btn} onClick={ozetYukle} disabled={mesgul}>Yenile</button>
     </section>
+
+    {/* QR oncesi acik ara urun cuvallari (QR'siz kg) ve kapatma: depodan buraya tasindi. */}
+    {B5_AKTIF && <AraSiloDepo section="ara" />}
 
     {amir && <section style={kart}>
       <strong>Yeni QR etiketi</strong>
