@@ -43,13 +43,13 @@ SELECT test_yardim.hata('DOLDU cuvala kg eklenmez', $$SELECT public.csr_qr_kg_ek
 SELECT test_yardim.kim('c');
 SELECT test_yardim.bekle('depo ozeti: eski 40, QR 200, toplam 240',
   (SELECT x->>'kg'='40' AND x->>'qr_acik_kg'='200' AND x->>'toplam_kg'='240' FROM jsonb_array_elements(public.csr_d_depo_oku()->'ara') x WHERE x->>'kod'='ARA-GAZ'));
-SELECT test_yardim.hata('eski toplu kapatma QR kg kapsamaz', $$SELECT public.csr_d_ara_kapat(gen_random_uuid(),'ARA-GAZ',240,240,'B-1')$$, 'Cuval miktari degisti');
+SELECT test_yardim.hata('eski toplu kapatma kapali (V8E5)', $$SELECT public.csr_d_ara_kapat(gen_random_uuid(),'ARA-GAZ',240,240,'B-1')$$, 'QR Çuval ekranından');
 SELECT test_yardim.kim('b');
 SELECT test_yardim.bekle('son onay -> otomatik BigBag 250 kg',
   (SELECT (r->'cuval'->>'bigbag_olustu')::boolean AND r->'cuval'->>'kg'='250' FROM public.csr_qr_hareket_onayla(3,'ONAYLANDI') r));
 SELECT test_yardim.kim('c');
 SELECT test_yardim.bekle('depo teslim listesinde 250 kg', (public.csr_bigbag_teslim_bekleyenler()->>'teslim_bekleyen_kg')::numeric=250);
-SELECT test_yardim.bekle('eski toplu kapatma 40 kg ile calisir', public.csr_d_ara_kapat(gen_random_uuid(),'ARA-GAZ',40,40,'B-1')->>'kg'='40');
+SELECT test_yardim.hata('V8E5: depo eski yoldan ara urun cuvali kapatamaz', $$SELECT public.csr_d_ara_kapat(gen_random_uuid(),'ARA-GAZ',40,40,'B-1')$$, 'QR Çuval ekranından');
 SELECT test_yardim.kim('genel');
 SELECT test_yardim.bekle('depo bolge vererek teslim alir',
   public.csr_bigbag_teslim_al((SELECT (public.csr_qr_cuval_oku('ARU000001')->'bigbag'->>'bigbag_id')::bigint),1,'ARA-RAF-3')->>'teslim_durumu'='TESLIM_ALINDI');

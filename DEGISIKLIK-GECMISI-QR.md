@@ -47,3 +47,11 @@ Ekran testi bekliyor: o gün aktif üretim iş emri yoktu (hafta sonu); pazartes
 ## Korunanlar
 `d_bakiye()`, `d_ara_dogrula()`, eski BigBag kayıtları, stok geçmişi, RLS politikaları değiştirilmedi.
 Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`, `/*V8E4*/`).
+
+## V8E5 — Depo eski ara ürün kapatma kapatıldı (2026-12-12)
+- Dosya: `supabase/migrations/20261212200000_csr_v8e5_depo_ara_kapat_kapali.sql`
+- Geri alma: `supabase/rollback/20261212200000_csr_v8e5_geri_al.sql`
+- Ne yapar: `public.csr_d_ara_kapat` başına tek engel (`/*V8E5*/`): "Ara ürün çuvalları Üretim > QR Çuval ekranından kapatılır." Fonksiyon silinmedi. Alperen'in teslim yetkisi (Fiziksel Teslim) değişmedi.
+- Canlı ön kontrol: yama yeri 1 kez, V8E1 yamalı, depo eski yoldan hiç kapatmamış, eski açık kg 0.
+- Yerel test: senaryo V8E_SENARYO_TAMAM; geri alma 2 kez → fonksiyonlar birebir aynı (662 satır), tekrar uygulanabiliyor.
+- Canlı: HENÜZ YÜKLENMEDİ (kullanıcı onayı bekleniyor).
