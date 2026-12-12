@@ -54,4 +54,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Ne yapar: `public.csr_d_ara_kapat` başına tek engel (`/*V8E5*/`): "Ara ürün çuvalları Üretim > QR Çuval ekranından kapatılır." Fonksiyon silinmedi. Alperen'in teslim yetkisi (Fiziksel Teslim) değişmedi.
 - Canlı ön kontrol: yama yeri 1 kez, V8E1 yamalı, depo eski yoldan hiç kapatmamış, eski açık kg 0.
 - Yerel test: senaryo V8E_SENARYO_TAMAM; geri alma 2 kez → fonksiyonlar birebir aynı (662 satır), tekrar uygulanabiliyor.
-- Canlı: HENÜZ YÜKLENMEDİ (kullanıcı onayı bekleniyor).
+- Canlı: YÜKLENDİ, kullanıcı onayıyla (CSR_V8E5_DEPO_ARA_KAPAT_KAPALI_OK).
