@@ -55,3 +55,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Canlı ön kontrol: yama yeri 1 kez, V8E1 yamalı, depo eski yoldan hiç kapatmamış, eski açık kg 0.
 - Yerel test: senaryo V8E_SENARYO_TAMAM; geri alma 2 kez → fonksiyonlar birebir aynı (662 satır), tekrar uygulanabiliyor.
 - Canlı: YÜKLENDİ, kullanıcı onayıyla (CSR_V8E5_DEPO_ARA_KAPAT_KAPALI_OK).
+- Canlı doğrulama: v8e5_var, v8e1_bakiye, v8e1_emir, v8e1_hat = true; teslim yetkisi kaydı 1 (Alperen) korunuyor.
