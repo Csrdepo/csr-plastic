@@ -1133,7 +1133,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           ['rapor',raporGor,'📊','Haftalık / Aylık Rapor','Üretim raporu']
         ].filter(x=>x[1]).map(([key,,symbol,title,sub])=><button key={key} type="button" aria-pressed={aktifForm===key} onClick={()=>{setMesaj('');setAktifForm(key)}}><span aria-hidden="true" style={{fontSize:20,lineHeight:1}}>{symbol}</span><span>{title}</span><small style={{fontSize:10,opacity:.85}}>{sub}</small></button>)}
       </div>}
-      {qrGor && !sadeceAyristirma && !arsivModu && <QrAraOzetKart />}
+      {qrGor && !sadeceAyristirma && !arsivModu && aktifForm==='qr_cuval' && <QrAraOzetKart />}
 
       {pilotEnabled && (aktifForm==='onay' || (onay.isForm && (!onay.profile || !onay.profile.amir || onay.session))) && <UretimOnayPanel flow={onay} testMode={CSR_URETIM_PILOT} view={aktifForm==='onay'?'history':'form'} />}
       {BIGBAG_LIVE && !arsivModu && !sadeceAyristirma && bigbagGor && aktifForm==='bigbag' && <BigBagYonetim mode="amir" onStockRefresh={onDepoVerileriYenile} />}
