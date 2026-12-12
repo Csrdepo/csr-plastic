@@ -2114,7 +2114,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
                 cursor: 'pointer'
               }}
             >
-              ← Bölüm Değiştir
+              <span aria-hidden="true">⌂</span> Ana Sayfa
             </button>
           </div>
           <small style={{ color: '#dcfce7', fontSize: '12px', display: 'block', marginTop: '3px', fontWeight: 500 }}>
