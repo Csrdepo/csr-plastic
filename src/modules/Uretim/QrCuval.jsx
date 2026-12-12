@@ -231,8 +231,8 @@ export default function QrCuval() {
     </section>}
 
     <section style={kart}>
-      <strong>Açık ve dolu çuvallar ({ozet.cuvallar.length})</strong>
-      {ozet.cuvallar.length === 0 && <small>Şu an açık çuval yok.</small>}
+      <strong>QR'lı açık ve dolu çuvallar ({ozet.cuvallar.length})</strong>
+      {ozet.cuvallar.length === 0 && <small>Henüz kg girilmiş QR'lı çuval yok. Eski (QR'sız) açık çuvallar aşağıda.</small>}
       {ozet.cuvallar.length > 0 && <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
         <thead><tr>{['QR', 'Kod', 'Sebep', 'Onaylı', 'Bekleyen', 'Durum'].map(h => <th key={h} style={{ textAlign: 'left', padding: 6, background: '#e7f7eb' }}>{h}</th>)}</tr></thead>
         <tbody>{ozet.cuvallar.map(c => <tr key={c.qr_no} style={{ cursor: 'pointer' }} onClick={() => void cuvalAc(c.qr_no)}>
@@ -245,7 +245,7 @@ export default function QrCuval() {
     </section>
 
     {/* QR oncesi acik ara urun cuvallari (QR'siz kg) ve kapatma: depodan buraya tasindi. */}
-    {B5_AKTIF && <AraSiloDepo section="ara" />}
+    {B5_AKTIF && <AraSiloDepo section="ara" qrModu />}
 
     {amir && <section style={kart}>
       <strong>Yeni QR etiketi</strong>
