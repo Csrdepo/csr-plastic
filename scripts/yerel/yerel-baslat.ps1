@@ -86,6 +86,8 @@ $Kullanicilar = @(
 )
 $Basliklar = @{ apikey = $Servis; Authorization = "Bearer $Servis" }
 foreach ($k in $Kullanicilar) {
+  # Bu kimlik canlidan aktarilan gercek bir kullaniciya ait olabilir (orn. canlidan-kullanici-aktar.sql): tekrar olusturma.
+  if ($k.id -and (SqlDeger "select count(*) from auth.users where id='$($k.id)'") -eq '1') { Write-Host "  zaten var:   $($k.id) (canlidan aktarilan kullanici)"; continue }
   $govde = @{ email = $k.email; password = $Sifre; email_confirm = $true }
   if ($k.id) { $govde.id = $k.id }
   try {
