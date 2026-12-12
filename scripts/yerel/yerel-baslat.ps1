@@ -48,13 +48,22 @@ npx --yes supabase start --workdir $Wd -x vector,logflare,edge-runtime,imgproxy,
 if ($LASTEXITCODE -ne 0) { Dur ("Supabase baslatilamadi. Yukaridaki hatada 'ports are not available' varsa: PowerShell'i YONETICI olarak acip 'net stop winnat' ve 'net start winnat' calistirin, sonra tekrar deneyin. " + "'no space left' / 'read-only file system' varsa diskte yer acin ve Docker Desktop'i yeniden baslatin.") }
 
 $Durum = @{}
-npx --yes supabase status --workdir $Wd -o env 2>$null | ForEach-Object {
-  if ($_ -match '^\s*([A-Z_]+)\s*=\s*"?([^"]*)"?\s*$') { $Durum[$Matches[1]] = $Matches[2] }
+$Ham = @(npx --yes supabase status --workdir $Wd -o env 2>&1 | ForEach-Object { "$_" })
+foreach ($Satir in $Ham) {
+  if ($Satir -match '^\s*(?:export\s+)?([A-Z_]+)\s*=\s*"?([^"]*)"?\s*$') { $Durum[$Matches[1]] = $Matches[2] }
 }
 $Api = $Durum['API_URL']
 $Anon = if ($Durum['ANON_KEY']) { $Durum['ANON_KEY'] } else { $Durum['PUBLISHABLE_KEY'] }
 $Servis = if ($Durum['SERVICE_ROLE_KEY']) { $Durum['SERVICE_ROLE_KEY'] } else { $Durum['SECRET_KEY'] }
-if (-not $Api -or -not $Anon -or -not $Servis) { Dur 'Supabase adres/anahtar bilgisi okunamadi (supabase status).' }
+if (-not $Api -or -not $Anon -or -not $Servis) {
+  # Yerel Supabase'in herkeste ayni olan varsayilan adres ve anahtarlari (yalniz bu bilgisayarda gecerli).
+  Write-Host '  supabase status okunamadi; yerel varsayilan adres/anahtarlar kullaniliyor.' -ForegroundColor Yellow
+  $Api = 'http://127.0.0.1:54321'
+  $Anon = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0'
+  $Servis = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU'
+}
+try { Invoke-RestMethod -ErrorAction Stop -Uri "$Api/auth/v1/health" -Headers @{ apikey = $Anon } | Out-Null }
+catch { $Ham | Select-Object -Last 15 | Write-Host; Dur "Yerel Supabase API cevap vermiyor ($Api): $($_.Exception.Message)" }
 if ($Api -notmatch '^http://(127\.0\.0\.1|localhost)') { Dur "Beklenmeyen API adresi: $Api" }
 
 if ((SqlDeger "select to_regclass('csr_hammadde.d_qr_cuvallar') is not null") -ne 't') {
