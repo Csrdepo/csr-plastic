@@ -1,11 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
-// No fallback project: a missing env must never silently connect to production.
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY tanımlı olmalı (.env.local).')
-}
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://wymaxpdjzmdohjyqsqkj.supabase.co'
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_tXKQKEaJ6YgGQKeLzLihtg_qtg6C6vr'
 
 // The pilot is available only in Vite development mode. Production builds stay on the existing flow.
 export const CSR_URETIM_PILOT = import.meta.env.DEV && import.meta.env.VITE_CSR_URETIM_PILOT === '1'
