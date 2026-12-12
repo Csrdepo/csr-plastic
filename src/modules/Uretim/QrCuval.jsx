@@ -5,8 +5,6 @@ import { createPortal } from 'react-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { supabase, CSR_URETIM_PILOT } from '../../supabaseClient'
 import { useBildirimState } from '../../components/csrBildirim.js'
-import AraSiloDepo from '../../components/AraSiloDepo.jsx'
-import { B5_AKTIF } from '../../components/bigbagB5.js'
 import { QR_SEBEPLER, QR_OLUSTURMA_ADETLERI, QR_DURUM_ETIKET, qrNoAyikla, kgCoz, sebepAdi, kgMetni, qrHata, bigbagSonucMetni } from './qrCuvalKurallari.js'
 
 const kart = { border: '1px solid #bbdfc5', borderRadius: 12, padding: 12, background: '#fff', display: 'grid', gap: 10 }
@@ -79,6 +77,55 @@ function KameraOkuyucu({ onOku, onKapat }) {
     <div id="csr-qr-cuval-okuyucu" />
     <button type="button" style={btn} onClick={() => onKapat('')}>Kamerayı kapat</button>
   </div>
+}
+
+// QR oncesi (QR'siz) acik ara urun cuvallari. Uretim personeli tartip kapatir;
+// BigBag depoda "Fiziksel Teslim" listesine duser, depo yalniz bolge verir.
+function EskiCuvallar({ setMesaj, onDegisti }) {
+  const [liste, setListe] = useState(null)
+  const [giris, setGiris] = useState({})
+  const [mesgul, setMesgul] = useState(false)
+  const kilit = useRef(false)
+  const istek = useRef({})
+  const yukle = useCallback(async () => {
+    try { setListe(await rpc('csr_qr_eski_cuvallar')) } catch { setListe([]) }
+  }, [])
+  useEffect(() => { void yukle() }, [yukle])
+  if (!liste?.length) return null
+  const alanDegis = (kod, k, v) => setGiris(g => ({ ...g, [kod]: { ...g[kod], [k]: v } }))
+  const kapat = async r => {
+    if (kilit.current) return
+    const f = giris[r.kod] || {}
+    const tartim = f.kg === undefined || f.kg === '' ? Number(r.kg) : kgCoz(f.kg)
+    if (tartim == null) { setMesaj('Geçerli bir tartım KG girin (örnek: 318,5).'); return }
+    if (tartim !== Number(r.kg) && !f.gerekce?.trim()) { setMesaj('Tartım kayıttan farklı: gerekçe yazın.'); return }
+    if (!window.confirm(`${r.kod} eski çuvalı ${kgMetni(tartim)} olarak kapatılıp BigBag yapılsın mı? BigBag depoda teslim bekleyenlere düşer.`)) return
+    kilit.current = true; setMesgul(true)
+    const anahtar = JSON.stringify([r.kod, r.kg, tartim, f.gerekce || ''])
+    if (istek.current.anahtar !== anahtar) istek.current = { anahtar, id: crypto.randomUUID() }
+    try {
+      const s = await rpc('csr_qr_eski_cuval_kapat', { p_istek_id: istek.current.id, p_kod: r.kod, p_beklenen_kg: Number(r.kg), p_tartim_kg: tartim, p_gerekce: f.gerekce?.trim() || null })
+      istek.current = {}
+      setGiris(g => ({ ...g, [r.kod]: {} }))
+      setMesaj(`${r.kod} kapatıldı: BigBag ${s.seri_no} · ${kgMetni(s.kg)}. Depo, Fiziksel Teslim ekranında bölge verecek.`)
+      await yukle(); await onDegisti?.()
+    } catch (e) {
+      if (!/fetch|network|load failed|timeout|failed to|bağlantı/i.test(e?.message || '')) istek.current = {}
+      setMesaj(qrHata(e))
+    } finally { kilit.current = false; setMesgul(false) }
+  }
+  return <section style={kart}>
+    <strong>Eski açık çuvallar (QR'sız)</strong>
+    <small>QR sisteminden önce üretim formuyla girilmiş açık kg. Bu çuvallara artık kg eklenmez. Çuvalı tartın ve kapatın; BigBag depoya teslim için düşer.</small>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))', gap: 8 }}>
+      {liste.map(r => <article key={r.kod} style={{ border: '1px solid #bbf7d0', borderRadius: 8, padding: 10, display: 'grid', gap: 6, background: '#f0fdf4' }}>
+        <b>{r.kod}</b><span style={{ fontSize: 19, fontWeight: 700 }}>{kgMetni(r.kg)}</span>
+        <input style={alan} inputMode="decimal" aria-label={`${r.kod} tartım KG`} placeholder={`Tartım KG (boşsa ${kgMetni(r.kg)})`} value={giris[r.kod]?.kg ?? ''} onChange={e => alanDegis(r.kod, 'kg', e.target.value)} />
+        <input style={alan} maxLength={1000} aria-label={`${r.kod} tartım farkı gerekçesi`} placeholder="Tartım farkı varsa gerekçe" value={giris[r.kod]?.gerekce ?? ''} onChange={e => alanDegis(r.kod, 'gerekce', e.target.value)} />
+        <button type="button" style={anaBtn} disabled={mesgul} onClick={() => void kapat(r)}>Çuvalı kapat → BigBag</button>
+      </article>)}
+    </div>
+  </section>
 }
 
 export default function QrCuval() {
@@ -244,8 +291,7 @@ export default function QrCuval() {
       <button type="button" style={btn} onClick={ozetYukle} disabled={mesgul}>Yenile</button>
     </section>
 
-    {/* QR oncesi acik ara urun cuvallari (QR'siz kg) ve kapatma: depodan buraya tasindi. */}
-    {B5_AKTIF && <AraSiloDepo section="ara" qrModu />}
+    <EskiCuvallar setMesaj={setMesaj} onDegisti={ozetYukle} />
 
     {amir && <section style={kart}>
       <strong>Yeni QR etiketi</strong>

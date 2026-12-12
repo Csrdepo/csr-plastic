@@ -20,3 +20,12 @@ test('QR sekmesi bayrakla açılır ve formdaki ara ürün satırlarının yerin
  for(const f of ['csr_qr_ozet','csr_qr_cuval_oku','csr_qr_kg_ekle','csr_qr_cuval_doldu','csr_qr_hareket_onayla','csr_qr_cuval_olustur'])assert.ok(q.includes(`'${f}'`),f)
  assert.match(q,/if \(kilit.current\) return/);assert.match(q,/size:A4 portrait/)
  assert.match(p,/\['qr_cuval',qrGor\]/);assert.match(p,/QR_CUVAL_AKTIF \? <div/);assert.match(p,/aktifForm==='qr_cuval' && <QrCuval \/>/)})
+
+test('V8E3: eski QR\'siz cuvali uretim kapatir, depo sekmesi QR acikken gizli', () => {
+  const q = readFileSync(new URL('../src/modules/Uretim/QrCuval.jsx', import.meta.url), 'utf8')
+  const d = readFileSync(new URL('../src/modules/Depo/DepoPage.jsx', import.meta.url), 'utf8')
+  const m = readFileSync(new URL('../supabase/migrations/20261212180000_csr_v8e3_eski_cuval_uretim_kapatir.sql', import.meta.url), 'utf8')
+  assert.match(q, /csr_qr_eski_cuval_kapat/); assert.match(q, /csr_qr_eski_cuvallar/)
+  assert.match(d, /QR_CUVAL_ACIK\?\[\]:\[\{id:'ara'/)
+  assert.match(m, /'TESLIM_BEKLIYOR'/); assert.match(m, /d_qr_yetki\(ARRAY\['uretim_operatoru'\],'uretim_yaz'\)/)
+})

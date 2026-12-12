@@ -10,7 +10,7 @@ const DurumGrafigi = lazy(() => import('./DepoGrafikleri.jsx').then(m=>({default
 import BigBagYonetim from '../../components/BigBagYonetim.jsx'
 import { B5_AKTIF, b5Rpc } from '../../components/bigbagB5.js'
 import { CSR_URETIM_PILOT } from '../../supabaseClient'
-// QR cuval aciksa yeni ara urun QR ile girilir; depoda yalniz QR oncesi acik cuvallarin kapatilmasi kalir.
+// QR cuval aciksa ara urun cuvallari (eski acik cuvallar dahil) Uretim > QR Cuval'da yonetilir; depo yalniz Fiziksel Teslim'de bolge verir.
 const QR_CUVAL_ACIK = !CSR_URETIM_PILOT && import.meta.env.VITE_CSR_QR_CUVAL === '1'
 
 // Depo ekranının sunum katmanı. Veri/oturum denetleyicisi App.jsx içinde kalır.
@@ -255,7 +255,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                 : []),
               {id:'teslim',label:'Fiziksel Teslim / QR',icon:'✓',activeBg:'#15803d'},
               {id:'silo',label:'Homojenizasyon Silosu',icon:'▥',activeBg:'#15803d'},
-              {id:'ara',label:QR_CUVAL_ACIK?'Eski Açık Çuvallar':'Ara Ürün Çuvalları',icon:'▣',activeBg:'#15803d'},
+              ...(QR_CUVAL_ACIK?[]:[{id:'ara',label:'Ara Ürün Çuvalları',icon:'▣',activeBg:'#15803d'}]),
               {id:'rapor',label:'Stok Raporları',icon:'▥',activeBg:'#15803d'}
             ].filter(t => ({dashboard: depoIzin.liste, liste: depoIzin.liste, ekle: depoIzin.ekle, qr: depoIzin.qr, sevkiyat: depoIzin.sevkOku,teslim:teslimYetki,silo:siloYetki,ara:siloYetki,rapor:raporYetki})[t.id]).map(t => (
               <button

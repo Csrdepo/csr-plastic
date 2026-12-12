@@ -83,4 +83,25 @@ SELECT test_yardim.bekle('ic fonksiyonlar oturumlu kullaniciya kapali',
 SELECT test_yardim.bekle('defter mutabakati: bakiye = acik giris toplami',
   NOT EXISTS (SELECT 1 FROM csr_hammadde.d_urun_kodlari u WHERE u.ara AND csr_hammadde.d_bakiye('ARA',u.kod)
     <> coalesce((SELECT sum(kg) FROM csr_hammadde.d_girisler g WHERE g.tur='ARA' AND g.kod=u.kod AND g.kapatan_bigbag_id IS NULL),0)));
+-- V8E3: eski (QR'siz) acik cuvali uretim kapatir
+RESET ROLE;
+INSERT INTO csr_hammadde.d_girisler(tur,kod,kg,satir_no,yapan_uid) VALUES ('ARA','ARA-RENK',55,0,'00000000-0000-0000-0000-00000000000c');
+SELECT test_yardim.kim('c');
+SELECT test_yardim.hata('depocu eski cuvali uretim ekranindan kapatamaz', $$SELECT public.csr_qr_eski_cuval_kapat(gen_random_uuid(),'ARA-RENK',55,55)$$, 'yetkiniz yok');
+SELECT test_yardim.kim('a');
+SELECT test_yardim.bekle('operator eski cuvali listede gorur', public.csr_qr_eski_cuvallar() @> '[{"kod":"ARA-RENK","kg":55}]'::jsonb);
+SELECT test_yardim.hata('tartim farki gerekcesiz olmaz', $$SELECT public.csr_qr_eski_cuval_kapat(gen_random_uuid(),'ARA-RENK',55,50)$$, 'gerekçe');
+SELECT test_yardim.hata('miktar degistiyse kapatmaz', $$SELECT public.csr_qr_eski_cuval_kapat(gen_random_uuid(),'ARA-RENK',60,60)$$, 'değişti');
+SELECT test_yardim.bekle('operator eski cuvali kapatir -> BigBag 54 kg',
+  public.csr_qr_eski_cuval_kapat('11111111-1111-1111-1111-111111111111','ARA-RENK',55,54,'kantar')->>'kg'='54');
+SELECT test_yardim.bekle('ayni istek tekrar -> ayni BigBag',
+  (public.csr_qr_eski_cuval_kapat('11111111-1111-1111-1111-111111111111','ARA-RENK',55,54,'kantar')->>'tekrar')::boolean);
+SELECT test_yardim.bekle('eski cuval listeden kalkti', NOT public.csr_qr_eski_cuvallar() @> '[{"kod":"ARA-RENK"}]'::jsonb);
+RESET ROLE;
+SELECT test_yardim.bekle('BigBag depoda teslim bekliyor (bolgesiz)',
+  EXISTS (SELECT 1 FROM public.bigbag_kayitlari b JOIN csr_hammadde.bigbag_uretim_teslimleri t ON t.bigbag_id=b.id
+          WHERE b.urun_kodu='ARA-RENK' AND b.miktar=54 AND b.bigbag_bolgesi IS NULL AND t.teslim_durumu='TESLIM_BEKLIYOR'));
+SELECT test_yardim.bekle('defter mutabakati V8E3 sonrasi',
+  NOT EXISTS (SELECT 1 FROM csr_hammadde.d_urun_kodlari u WHERE u.ara AND csr_hammadde.d_bakiye('ARA',u.kod)
+    <> coalesce((SELECT sum(kg) FROM csr_hammadde.d_girisler g WHERE g.tur='ARA' AND g.kod=u.kod AND g.kapatan_bigbag_id IS NULL),0)));
 SELECT 'V8E_SENARYO_TAMAM' AS sonuc;
