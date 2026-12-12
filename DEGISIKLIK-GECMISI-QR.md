@@ -56,3 +56,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test: senaryo V8E_SENARYO_TAMAM; geri alma 2 kez → fonksiyonlar birebir aynı (662 satır), tekrar uygulanabiliyor.
 - Canlı: YÜKLENDİ, kullanıcı onayıyla (CSR_V8E5_DEPO_ARA_KAPAT_KAPALI_OK).
 - Canlı doğrulama: v8e5_var, v8e1_bakiye, v8e1_emir, v8e1_hat = true; teslim yetkisi kaydı 1 (Alperen) korunuyor.
+
+## Canlı yayın — Açık ara ürün kartı (2026-12-12)
+- Yerel kontrol (kullanıcı): kart yalnız Üretim > QR Çuval'da; Üretim Kayıt ve Depo'da yok.
+- Test 155/155, build OK. Kullanıcı onayıyla main'e push edildi (5c66f00), Vercel otomatik yayın.
