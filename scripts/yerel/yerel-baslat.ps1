@@ -86,7 +86,7 @@ foreach ($k in $Kullanicilar) {
   }
 }
 SqlDosya (Join-Path $PSScriptRoot 'yerel-seed.sql') | Out-Null
-if ((SqlDeger "select id from auth.users where email='depo@yerel.test'") -ne 'f64098e8-ab1a-4500-9b50-e867b80567ea') {
+if ((SqlDeger "select count(*) from auth.users where id='f64098e8-ab1a-4500-9b50-e867b80567ea'") -ne '1') {
   Write-Host '  UYARI: depo kullanicisi beklenen kimlikle olusmadi; depo teslimde bolge yazamayabilir.' -ForegroundColor Yellow
 }
 
