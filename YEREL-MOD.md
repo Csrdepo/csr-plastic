@@ -7,6 +7,8 @@ Production şeması (veri olmadan) Docker içindeki yerel bir Supabase'e yüklen
 - Docker Desktop (açık olmalı, en az 4 GB bellek)
 - Node.js
 - Windows PowerShell (Windows'ta hazır gelir)
+- Şema dosyası: handover zip'indeki `CSR-PLASTIC/database/CSR_DATABASE_SCHEMA_20261212.sql`
+  dosyasını projedeki `database/` klasörüne kopyalayın (güvenlik için GitHub'da tutulmuyor)
 
 ## Komutlar
 ```

@@ -34,7 +34,7 @@ if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Dur 'Docker Deskt
 docker info *> $null
 if ($LASTEXITCODE -ne 0) { Dur 'Docker Desktop acik degil. Acip tekrar deneyin.' }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Dur 'Node.js kurulu degil: https://nodejs.org' }
-if (-not (Test-Path $Sema)) { Dur "Sema dosyasi yok: $Sema" }
+if (-not (Test-Path $Sema)) { Dur "Sema dosyasi yok: $Sema`n  Bu dosya guvenlik icin GitHub'da tutulmaz (.gitignore). Handover zip'indeki`n  CSR-PLASTIC\database\CSR_DATABASE_SCHEMA_20261212.sql dosyasini bu klasordeki database\ altina kopyalayin." }
 
 if ($Sifirla) {
   Adim 'Yerel Supabase siliniyor (yalniz bu bilgisayardaki test verisi)'
