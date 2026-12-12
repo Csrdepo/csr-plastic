@@ -9,7 +9,7 @@ Her satır: ne yapıldı, nerede test edildi, canlı durumu.
 | V8E1 geri alma | `supabase/rollback/20261212160000_csr_v8e1_geri_al.sql` | Yerel | Gerekmedi |
 | V8E2 | QR etiketi 1–1000 adet (tek tek); A4 baskı | İlk sürüm canlıda metin farkı yüzünden durdu (değişiklik yok); boşluk toleranslı sürüm yerelde test edildi | Yüklendi `CSR_V8E2_QR_TEK_ETIKET_OK` (12.12.2026) |
 | V8E3 | Eski (QR'sız) açık çuvalı üretim personeli kapatır → BigBag depoda teslim bekler | Yerel senaryo | Yüklendi `CSR_V8E3_ESKI_CUVAL_OK` (12.12.2026). CSR000083 (320 kg), CSR000084 (100 kg) kapatıldı |
-| V8E4 | QR kg iş emrine bağlı; vardiya formunda görünür, toplam/kapasite/rapora girer; form onayı QR kg'ını onaylar (tek onay); onaylı forma sonradan kg eklenmez | Yerel senaryo (iş emri zorunlu, yanlış forma sayılmaz, tek kez stoğa, rapor, defter mutabakatı) + birim testleri | **Henüz yüklenmedi**. Canlı ön kontrol: eklenecek yer 1, V8E4 yok, QR hareket 0 (12.12.2026) |
+| V8E4 | QR kg iş emrine bağlı; vardiya formunda görünür, toplam/kapasite/rapora girer; form onayı QR kg'ını onaylar (tek onay); onaylı forma sonradan kg eklenmez | Yerel senaryo (iş emri zorunlu, yanlış forma sayılmaz, tek kez stoğa, rapor, defter mutabakatı) + birim testleri | Yüklendi `CSR_V8E4_QR_FORM_TEK_ONAY_OK` (12.12.2026). Ön kontrol: eklenecek yer 1, V8E4 yok, QR hareket 0 |
 | V8E4 geri alma | `supabase/rollback/20261212190000_csr_v8e4_geri_al.sql` | Yerel: geri alma sonrası fonksiyon/yetki özeti V8E4 öncesiyle birebir; tekrar çalışır; V8E4 yeniden yüklenebilir | Gerekmedi |
 
 ## Canlı durum notları (12.12.2026)
