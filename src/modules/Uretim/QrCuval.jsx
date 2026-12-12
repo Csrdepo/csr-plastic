@@ -128,6 +128,34 @@ function EskiCuvallar({ setMesaj, onDegisti }) {
   </section>
 }
 
+// Uretim ana sayfasi: acik ara urun kg ozeti (QR'li + eski QR'siz). Depo ana sayfasindan tasindi.
+export function QrAraOzetKart() {
+  const [v, setV] = useState(null)
+  useEffect(() => {
+    let canli = true
+    const yukle = async () => {
+      try {
+        const [o, e] = await Promise.all([rpc('csr_qr_ozet'), rpc('csr_qr_eski_cuvallar').catch(() => [])])
+        const cuv = o?.cuvallar || []
+        if (canli) setV({
+          qr: cuv.reduce((t, c) => t + (Number(c.onayli_kg) || 0), 0),
+          bekleyen: cuv.reduce((t, c) => t + (Number(c.bekleyen_kg) || 0), 0),
+          eski: (Array.isArray(e) ? e : []).reduce((t, r) => t + (Number(r.kg) || 0), 0),
+          cuvalSay: cuv.length
+        })
+      } catch { if (canli) setV(null) }
+    }
+    void yukle()
+    const t = setInterval(yukle, 60000)
+    return () => { canli = false; clearInterval(t) }
+  }, [])
+  if (!v) return null
+  return <div className="no-print" style={{ ...kart, marginBottom: 10, gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
+    <div><small>Açık ara ürün (stokta)</small><br /><strong style={{ fontSize: 23 }}>{kgMetni(v.qr + v.eski)}</strong><br /><small>QR çuvallar {kgMetni(v.qr)}{v.eski > 0 ? ` · eski çuvallar ${kgMetni(v.eski)}` : ''}</small></div>
+    <div><small>Form onayı bekleyen</small><br /><strong style={{ fontSize: 23 }}>{kgMetni(v.bekleyen)}</strong><br /><small>{v.cuvalSay} açık/dolu QR çuval</small></div>
+  </div>
+}
+
 export default function QrCuval() {
   const [ozet, setOzet] = useState(null)
   const [ozetHata, setOzetHata] = useState('')

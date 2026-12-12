@@ -11,7 +11,7 @@ import { makinaSureleri, saatNormal } from './uretimSure.mjs'
 import { BIG, SILO, BOTH, dolumTipi, bigVar, siloVar, siloDegeri, dolumToplam, dolumToggle, dolumDegistir, kgDolu } from './dolum.js'
 import UretimOnayPanel, { BIGBAG_LIVE, useUretimOnay } from './UretimOnay.jsx'
 import BigBagYonetim, { BigBagNumune } from '../../components/BigBagYonetim.jsx'
-import QrCuval, { QR_CUVAL_AKTIF } from './QrCuval.jsx'
+import QrCuval, { QR_CUVAL_AKTIF, QrAraOzetKart } from './QrCuval.jsx'
 import useFormTaslak from '../../components/useFormTaslak'
 import {vardiyaAnahtari} from '../../components/useVardiyaTaslak'
 import { useGunlukIsEmri } from '../../components/useGunlukIsEmri.js'
@@ -1133,6 +1133,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           ['rapor',raporGor,'📊','Haftalık / Aylık Rapor','Üretim raporu']
         ].filter(x=>x[1]).map(([key,,symbol,title,sub])=><button key={key} type="button" aria-pressed={aktifForm===key} onClick={()=>{setMesaj('');setAktifForm(key)}}><span aria-hidden="true" style={{fontSize:20,lineHeight:1}}>{symbol}</span><span>{title}</span><small style={{fontSize:10,opacity:.85}}>{sub}</small></button>)}
       </div>}
+      {qrGor && !sadeceAyristirma && !arsivModu && <QrAraOzetKart />}
 
       {pilotEnabled && (aktifForm==='onay' || (onay.isForm && (!onay.profile || !onay.profile.amir || onay.session))) && <UretimOnayPanel flow={onay} testMode={CSR_URETIM_PILOT} view={aktifForm==='onay'?'history':'form'} />}
       {BIGBAG_LIVE && !arsivModu && !sadeceAyristirma && bigbagGor && aktifForm==='bigbag' && <BigBagYonetim mode="amir" onStockRefresh={onDepoVerileriYenile} />}
