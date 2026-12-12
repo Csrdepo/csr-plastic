@@ -26,6 +26,12 @@ Ekran testi bekliyor: o gün aktif üretim iş emri yoktu (hafta sonu); pazartes
 2. V8E4 ekran kodunu ana dala (main) almak. Önemli: main'deki eski QR ekranı 4 parametreli kg ekleme çağırır, canlıda artık yok. QR bayrağı main'deki eski kodla açılmamalı.
 3. Yayın: `VITE_CSR_QR_CUVAL=1` ile Vercel yayını.
 
+## Yayın (12.12.2026)
+- main = da6bfa3 (V8E0–V8E4 ekran kodu dahil), 155/155 test, derleme hatasız.
+- Vercel prod: `npx.cmd vercel --prod ... --build-env VITE_CSR_QR_CUVAL=1` → https://csr-plastic-nine.vercel.app (Ready).
+- Kullanıcı kararı: QR, gerçek ekranda kg/form onayı testi yapılmadan açık yayınlandı (o gün aktif iş emri yoktu).
+- Geri dönüş: aynı komut `VITE_CSR_QR_CUVAL=0` ile; veritabanı için supabase/rollback dosyaları.
+
 ## Korunanlar
 `d_bakiye()`, `d_ara_dogrula()`, eski BigBag kayıtları, stok geçmişi, RLS politikaları değiştirilmedi.
 Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`, `/*V8E4*/`).
