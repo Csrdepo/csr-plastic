@@ -43,7 +43,7 @@ if ($Sifirla) {
 
 Adim 'Supabase baslatiliyor (ilk sefer imajlar indirilir, 5-10 dk surebilir)'
 npx --yes supabase start --workdir $Wd -x vector,logflare,edge-runtime,imgproxy,supavisor
-if ($LASTEXITCODE -ne 0) { Dur 'Supabase baslatilamadi. Docker Desktop ayarlarinda yeterli bellek (en az 4 GB) oldugunu kontrol edin.' }
+if ($LASTEXITCODE -ne 0) { Dur ("Supabase baslatilamadi. Yukaridaki hatada 'ports are not available' varsa: PowerShell'i YONETICI olarak acip 'net stop winnat' ve 'net start winnat' calistirin, sonra tekrar deneyin. " + "'no space left' / 'read-only file system' varsa diskte yer acin ve Docker Desktop'i yeniden baslatin.") }
 
 $Durum = @{}
 npx --yes supabase status --workdir $Wd -o env 2>$null | ForEach-Object {
