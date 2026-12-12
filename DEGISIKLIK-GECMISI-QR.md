@@ -17,6 +17,15 @@ Her satır: ne yapıldı, nerede test edildi, canlı durumu.
 - QR ekranı canlı uygulamada kapalı (`VITE_CSR_QR_CUVAL` yayında yok).
 - Ana dal (main): V8E0–V8E3 ekran kodu gönderildi (QR bayrağı kapalı olduğu için kullanıcı görmez). V8E4 yalnız çalışma dalında.
 
+## V8E4 canlı doğrulama (12.12.2026)
+Okuma SQL'i: form onayı bağlı, yeni kg ekleme var, eski 4 parametreli kalktı, form/rapor/iş emri fonksiyonları ve is_emri_no kolonu var (7/7 true).
+Ekran testi bekliyor: o gün aktif üretim iş emri yoktu (hafta sonu); pazartesi yapılacak.
+
+## Bekleyen işler (sırasıyla, her biri onayla)
+1. Pazartesi: yerelde (canlı veritabanına bağlı) QR kg ekleme → iş emri seçimi → formda görünme → form onayı → stok ve rapor kontrolü.
+2. V8E4 ekran kodunu ana dala (main) almak. Önemli: main'deki eski QR ekranı 4 parametreli kg ekleme çağırır, canlıda artık yok. QR bayrağı main'deki eski kodla açılmamalı.
+3. Yayın: `VITE_CSR_QR_CUVAL=1` ile Vercel yayını.
+
 ## Korunanlar
 `d_bakiye()`, `d_ara_dogrula()`, eski BigBag kayıtları, stok geçmişi, RLS politikaları değiştirilmedi.
 Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`, `/*V8E4*/`).
