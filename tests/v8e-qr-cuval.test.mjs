@@ -18,5 +18,5 @@ test('QR sekmesi bayrakla açılır ve formdaki ara ürün satırlarının yerin
  const q=read('src/modules/Uretim/QrCuval.jsx'),p=read('src/modules/Uretim/UretimPage.jsx')
  assert.match(q,/VITE_CSR_QR_CUVAL === '1'/);assert.match(q,/!CSR_URETIM_PILOT/)
  for(const f of ['csr_qr_ozet','csr_qr_cuval_oku','csr_qr_kg_ekle','csr_qr_cuval_doldu','csr_qr_hareket_onayla','csr_qr_cuval_olustur'])assert.ok(q.includes(`'${f}'`),f)
- assert.match(q,/if \(kilit.current\) return/);assert.match(q,/size:100mm 50mm/)
+ assert.match(q,/if \(kilit.current\) return/);assert.match(q,/size:A4 portrait/)
  assert.match(p,/\['qr_cuval',qrGor\]/);assert.match(p,/QR_CUVAL_AKTIF \? <div/);assert.match(p,/aktifForm==='qr_cuval' && <QrCuval \/>/)})
