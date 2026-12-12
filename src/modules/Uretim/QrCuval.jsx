@@ -1,0 +1,255 @@
+// QR ara ürün çuvalı: okut + kg ekle, doldu işaretle, amir onayı, etiket bas.
+// Tüm kurallar veritabanında (csr_qr_* fonksiyonları); bu ekran yalnız çağırır ve gösterir.
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { QRCodeSVG } from 'qrcode.react'
+import { supabase, CSR_URETIM_PILOT } from '../../supabaseClient'
+import { useBildirimState } from '../../components/csrBildirim.js'
+import { QR_SEBEPLER, QR_OLUSTURMA_ADETLERI, QR_DURUM_ETIKET, qrNoAyikla, kgCoz, sebepAdi, kgMetni, qrHata, bigbagSonucMetni } from './qrCuvalKurallari.js'
+
+const kart = { border: '1px solid #bbdfc5', borderRadius: 12, padding: 12, background: '#fff', display: 'grid', gap: 10 }
+const alan = { width: '100%', minWidth: 0, padding: 10, border: '1px solid #a7c4b0', borderRadius: 8, boxSizing: 'border-box', fontSize: 15, background: '#fff', color: '#14532d' }
+const btn = { padding: '10px 14px', border: '1px solid #86efac', borderRadius: 8, background: '#f0fdf4', color: '#14532d', fontWeight: 700, cursor: 'pointer' }
+const anaBtn = { ...btn, background: '#18743b', color: '#fff', borderColor: '#14532d' }
+const tehlikeBtn = { ...btn, background: '#fff7ed', color: '#9a3412', borderColor: '#fdba74' }
+const rozet = d => ({ display: 'inline-block', padding: '3px 8px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: { BOS: '#f1f5f9', ACIK: '#dcfce7', DOLDU: '#fef3c7', KAPANDI: '#e0e7ff' }[d] || '#f1f5f9', color: '#1f2937' })
+const tarihSaat = s => s && Number.isFinite(Date.parse(s)) ? new Date(s).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', dateStyle: 'short', timeStyle: 'short' }) : '—'
+
+// Canlıya geçiş anahtarı: Vercel/.env içinde VITE_CSR_QR_CUVAL=1 olmadan sekme ve form değişikliği görünmez.
+export const QR_CUVAL_AKTIF = !CSR_URETIM_PILOT && import.meta.env.VITE_CSR_QR_CUVAL === '1'
+
+async function rpc(ad, args) {
+  const { data, error } = await supabase.rpc(ad, args)
+  if (error) throw error
+  return data
+}
+
+// 100 x 50 mm termal etiket. Yalnız yazdırma sırasında görünür.
+function EtiketBaski({ liste, onBitti }) {
+  useEffect(() => {
+    if (!liste.length) return
+    document.documentElement.classList.add('csr-qr-etiket-baski')
+    const bitir = () => { document.documentElement.classList.remove('csr-qr-etiket-baski'); onBitti() }
+    window.addEventListener('afterprint', bitir, { once: true })
+    const t = setTimeout(() => window.print(), 300)
+    return () => { clearTimeout(t); window.removeEventListener('afterprint', bitir); document.documentElement.classList.remove('csr-qr-etiket-baski') }
+  }, [liste, onBitti])
+  if (!liste.length) return null
+  return createPortal(<div className="csr-qr-etiketler" aria-hidden="true">
+    <style>{`
+      .csr-qr-etiketler{display:none}
+      @media print{
+        @page{size:100mm 50mm;margin:0}
+        html.csr-qr-etiket-baski body>*:not(.csr-qr-etiketler){display:none!important}
+        html.csr-qr-etiket-baski .csr-qr-etiketler{display:block}
+        .csr-qr-etiket{width:100mm;height:50mm;box-sizing:border-box;padding:3mm;display:flex;gap:3mm;align-items:center;page-break-after:always;break-after:page;font-family:Arial,sans-serif;color:#000}
+        .csr-qr-etiket svg{width:42mm;height:42mm;flex:none}
+        .csr-qr-etiket b{display:block;font-size:20pt;letter-spacing:.5pt}
+        .csr-qr-etiket small{display:block;font-size:9pt}
+        .csr-qr-etiket span{display:block;font-size:10pt;margin-top:3mm;border-bottom:.3mm solid #000;padding-bottom:1mm}
+      }`}</style>
+    {liste.map(qr => <div className="csr-qr-etiket" key={qr}>
+      <QRCodeSVG value={qr} size={160} level="M" />
+      <div><small>CSR PLASTIC · ARA ÜRÜN ÇUVALI</small><b>{qr}</b><span>Kod:</span><span>Sebep:</span></div>
+    </div>)}
+  </div>, document.body)
+}
+
+function KameraOkuyucu({ onOku, onKapat }) {
+  const okundu = useRef(false)
+  useEffect(() => {
+    let tarayici = null, aktif = true
+    import('html5-qrcode').then(({ Html5QrcodeScanner }) => {
+      if (!aktif) return
+      tarayici = new Html5QrcodeScanner('csr-qr-cuval-okuyucu', { fps: 10, qrbox: { width: 240, height: 240 } }, false)
+      tarayici.render(metin => {
+        const qr = qrNoAyikla(metin)
+        if (!qr || okundu.current) return
+        okundu.current = true
+        tarayici.clear().catch(() => {})
+        onOku(qr)
+      }, () => {})
+    }).catch(() => onKapat('Kamera açılamadı. QR numarasını elle yazın.'))
+    return () => { aktif = false; if (tarayici) tarayici.clear().catch(() => {}) }
+  }, [onOku, onKapat])
+  return <div style={{ display: 'grid', gap: 8 }}>
+    <div id="csr-qr-cuval-okuyucu" />
+    <button type="button" style={btn} onClick={() => onKapat('')}>Kamerayı kapat</button>
+  </div>
+}
+
+export default function QrCuval() {
+  const [ozet, setOzet] = useState(null)
+  const [ozetHata, setOzetHata] = useState('')
+  const [qrGiris, setQrGiris] = useState('')
+  const [kamera, setKamera] = useState(false)
+  const [cuval, setCuval] = useState(null)
+  const [form, setForm] = useState({ kod: '', sebep: '', kg: '' })
+  const [mesgul, setMesgul] = useState(false)
+  const [mesaj, setMesaj] = useBildirimState('')
+  const [adet, setAdet] = useState(100)
+  const [baski, setBaski] = useState([])
+  const kilit = useRef(false)
+
+  const ozetYukle = useCallback(async () => {
+    try { setOzet(await rpc('csr_qr_ozet')); setOzetHata('') } catch (e) { setOzetHata(qrHata(e)) }
+  }, [])
+  useEffect(() => { void ozetYukle() }, [ozetYukle])
+
+  const cuvalAc = useCallback(async ham => {
+    const qr = qrNoAyikla(ham)
+    if (!qr) { setMesaj('Geçerli bir QR numarası girin (örnek: ARU000123).'); return }
+    setQrGiris(qr)
+    try {
+      const c = await rpc('csr_qr_cuval_oku', { p_qr_no: qr })
+      setCuval(c)
+      setForm({ kod: c.kod || '', sebep: c.sebep || '', kg: '' })
+    } catch (e) { setCuval(null); setMesaj(qrHata(e)) }
+  }, [setMesaj])
+
+  // Aynı anda tek işlem: çift tıklama iki kayıt oluşturmasın.
+  const islem = async (fn, basari) => {
+    if (kilit.current) return
+    kilit.current = true; setMesgul(true)
+    try {
+      const sonuc = await fn()
+      const m = typeof basari === 'function' ? basari(sonuc) : basari
+      if (m) setMesaj(m)
+      await ozetYukle()
+      if (cuval?.qr_no) await cuvalAc(cuval.qr_no)
+      return sonuc
+    } catch (e) { setMesaj(qrHata(e)) } finally { kilit.current = false; setMesgul(false) }
+  }
+
+  const kgEkle = () => {
+    const kg = kgCoz(form.kg)
+    if (!form.kod || !form.sebep) { setMesaj('Ürün kodu ve sebep seçin.'); return }
+    if (kg == null) { setMesaj('Geçerli bir KG girin (örnek: 12,5).'); return }
+    return islem(() => rpc('csr_qr_kg_ekle', { p_qr_no: cuval.qr_no, p_kod: form.kod, p_sebep: form.sebep, p_kg: kg }),
+      s => `${s.qr_no} çuvalına ${kgMetni(s.kg)} eklendi. Amir onayından sonra stoğa işlenecek.`)
+  }
+  const doldu = () => {
+    if (!window.confirm(`${cuval.qr_no} çuvalı DOLDU olarak işaretlensin mi? Bu çuvala artık kg eklenemez.`)) return
+    return islem(() => rpc('csr_qr_cuval_doldu', { p_qr_no: cuval.qr_no }), s => bigbagSonucMetni(s) || 'Çuval doldu olarak işaretlendi.')
+  }
+  const karar = (h, k) => {
+    let gerekce = null
+    if (k === 'REDDEDILDI') { gerekce = window.prompt(`${h.qr_no} · ${kgMetni(h.kg)} reddediliyor. Gerekçe yazın:`) ; if (!gerekce || !gerekce.trim()) return }
+    return islem(() => rpc('csr_qr_hareket_onayla', { p_hareket_id: h.id, p_karar: k, p_gerekce: gerekce }),
+      s => (k === 'ONAYLANDI' ? `${h.qr_no} · ${kgMetni(h.kg)} onaylandı ve stoğa işlendi.` : `${h.qr_no} · ${kgMetni(h.kg)} reddedildi.`) + (bigbagSonucMetni(s?.cuval) ? ' ' + bigbagSonucMetni(s.cuval) : ''))
+  }
+  const olustur = async () => {
+    if (!window.confirm(`${adet} adet yeni QR etiketi oluşturulup yazdırılsın mı?`)) return
+    const s = await islem(() => rpc('csr_qr_cuval_olustur', { p_adet: adet }), s => `${s.olusturulan_adet} QR oluşturuldu. Yazdırma penceresi açılıyor.`)
+    if (s?.qr_numaralari?.length) setBaski(s.qr_numaralari)
+  }
+  const baskiBitti = useCallback(() => setBaski([]), [])
+  const kameraKapat = useCallback(m => { setKamera(false); if (m) setMesaj(m) }, [setMesaj])
+  const kameraOku = useCallback(qr => { setKamera(false); void cuvalAc(qr) }, [cuvalAc])
+
+  if (ozetHata && !ozet) return <section style={kart}><strong>QR Çuval</strong><p role="alert">{ozetHata}</p><button type="button" style={btn} onClick={ozetYukle}>Tekrar dene</button></section>
+  if (!ozet) return <section style={kart}><p>QR çuval bilgileri yükleniyor…</p></section>
+
+  const amir = !!ozet.onay_yetkisi
+  const kodlar = ozet.ara_urun_kodlari || []
+  const kgAcik = cuval && ['BOS', 'ACIK'].includes(cuval.durum)
+
+  return <div className="no-print" style={{ display: 'grid', gap: 12, color: '#14532d' }}>
+    {mesaj && <p role="status" style={{ margin: 0, padding: 10, borderRadius: 8, background: '#f0fdf4', border: '1px solid #86efac' }}>{mesaj}</p>}
+
+    <section style={kart}>
+      <strong>Çuval okut</strong>
+      <small>Çuvalın üzerindeki QR etiketini kamerayla okutun ya da numarasını yazın.</small>
+      <form style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 8 }} onSubmit={e => { e.preventDefault(); void cuvalAc(qrGiris) }}>
+        <input style={alan} value={qrGiris} onChange={e => setQrGiris(e.target.value)} placeholder="ARU000123" aria-label="QR numarası" autoCapitalize="characters" />
+        <button type="submit" style={anaBtn} disabled={mesgul}>Aç</button>
+      </form>
+      {kamera ? <KameraOkuyucu onOku={kameraOku} onKapat={kameraKapat} /> : <button type="button" style={btn} onClick={() => setKamera(true)}>📷 Kamera ile okut</button>}
+    </section>
+
+    {cuval && <section style={kart} aria-label={`Çuval ${cuval.qr_no}`}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <strong style={{ fontSize: 20 }}>{cuval.qr_no}</strong>
+        <span style={rozet(cuval.durum)}>{QR_DURUM_ETIKET[cuval.durum] || cuval.durum}</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 8 }}>
+        <div>Ürün kodu<br /><b>{cuval.kod || '—'}</b></div>
+        <div>Sebep<br /><b>{sebepAdi(cuval.sebep)}</b></div>
+        <div>Onaylı<br /><b>{kgMetni(cuval.onayli_kg)}</b></div>
+        <div>Onay bekleyen<br /><b>{kgMetni(cuval.bekleyen_kg)}</b></div>
+      </div>
+      {cuval.bigbag && <p style={{ margin: 0 }}>BigBag: <b>{cuval.bigbag.seri_no}</b> · {kgMetni(cuval.bigbag.kg)} · Bölge: {cuval.bigbag.bigbag_bolgesi || 'depo teslim bekliyor'}</p>}
+
+      {kgAcik && <div style={{ display: 'grid', gap: 8, borderTop: '1px solid #dcfce7', paddingTop: 10 }}>
+        <b>KG ekle</b>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 8 }}>
+          <select style={alan} aria-label="Ürün kodu" value={form.kod} disabled={cuval.durum !== 'BOS'} onChange={e => setForm(f => ({ ...f, kod: e.target.value }))}>
+            <option value="">Ürün kodu seçin</option>{kodlar.map(k => <option key={k} value={k}>{k}</option>)}
+          </select>
+          <select style={alan} aria-label="Sebep" value={form.sebep} disabled={cuval.durum !== 'BOS'} onChange={e => setForm(f => ({ ...f, sebep: e.target.value }))}>
+            <option value="">Sebep seçin</option>{QR_SEBEPLER.map(s => <option key={s.key} value={s.key}>{s.ad}</option>)}
+          </select>
+          <input style={alan} inputMode="decimal" aria-label="KG" placeholder="KG" value={form.kg} onChange={e => setForm(f => ({ ...f, kg: e.target.value }))} />
+        </div>
+        {cuval.durum === 'BOS' && <small>İlk kayıtta seçilen kod ve sebep bu çuvala sabitlenir.</small>}
+        <button type="button" style={anaBtn} disabled={mesgul} onClick={kgEkle}>KG ekle</button>
+      </div>}
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {cuval.durum === 'ACIK' && <button type="button" style={tehlikeBtn} disabled={mesgul} onClick={doldu}>✅ Çuval doldu</button>}
+        {cuval.durum === 'DOLDU' && <button type="button" style={btn} disabled={mesgul} onClick={doldu}>BigBag oluşturmayı tekrar dene</button>}
+        <button type="button" style={btn} onClick={() => setBaski([cuval.qr_no])}>🖨️ Etiketi yazdır</button>
+        <button type="button" style={btn} onClick={() => { setCuval(null); setQrGiris('') }}>Kapat</button>
+      </div>
+
+      {cuval.hareketler?.length > 0 && <details>
+        <summary>Kayıtlar ({cuval.hareketler.length})</summary>
+        <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead><tr>{['Zaman', 'Personel', 'Gün / vardiya', 'KG', 'Durum'].map(h => <th key={h} style={{ textAlign: 'left', padding: 6, background: '#e7f7eb' }}>{h}</th>)}</tr></thead>
+          <tbody>{cuval.hareketler.map(h => <tr key={h.id}>
+            <td style={{ padding: 6 }}>{tarihSaat(h.zaman)}</td><td style={{ padding: 6 }}>{h.personel || '—'}</td>
+            <td style={{ padding: 6 }}>{h.uretim_gunu} · {h.vardiya}</td><td style={{ padding: 6 }}>{kgMetni(h.kg)}</td>
+            <td style={{ padding: 6 }}>{h.durum}{h.ret_gerekcesi ? ` (${h.ret_gerekcesi})` : ''}</td>
+          </tr>)}</tbody>
+        </table></div>
+      </details>}
+    </section>}
+
+    {amir && <section style={kart}>
+      <strong>Onay bekleyen KG kayıtları ({ozet.bekleyenler.length})</strong>
+      {ozet.bekleyenler.length === 0 && <small>Bekleyen kayıt yok.</small>}
+      {ozet.bekleyenler.map(h => <div key={h.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 8, alignItems: 'center', borderTop: '1px solid #dcfce7', paddingTop: 8 }}>
+        <div><b>{h.qr_no}</b> · {h.kod} · {sebepAdi(h.sebep)} · <b>{kgMetni(h.kg)}</b><br /><small>{h.personel || '—'} · {h.uretim_gunu} vardiya {h.vardiya} · {tarihSaat(h.zaman)}</small></div>
+        {h.kendi ? <small>Kendi kaydınız: başka amir onaylar</small> : <div style={{ display: 'flex', gap: 6 }}>
+          <button type="button" style={anaBtn} disabled={mesgul} onClick={() => karar(h, 'ONAYLANDI')}>Onayla</button>
+          <button type="button" style={tehlikeBtn} disabled={mesgul} onClick={() => karar(h, 'REDDEDILDI')}>Reddet</button>
+        </div>}
+      </div>)}
+    </section>}
+
+    <section style={kart}>
+      <strong>Açık ve dolu çuvallar ({ozet.cuvallar.length})</strong>
+      {ozet.cuvallar.length === 0 && <small>Şu an açık çuval yok.</small>}
+      {ozet.cuvallar.length > 0 && <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+        <thead><tr>{['QR', 'Kod', 'Sebep', 'Onaylı', 'Bekleyen', 'Durum'].map(h => <th key={h} style={{ textAlign: 'left', padding: 6, background: '#e7f7eb' }}>{h}</th>)}</tr></thead>
+        <tbody>{ozet.cuvallar.map(c => <tr key={c.qr_no} style={{ cursor: 'pointer' }} onClick={() => void cuvalAc(c.qr_no)}>
+          <td style={{ padding: 6 }}><u>{c.qr_no}</u></td><td style={{ padding: 6 }}>{c.kod}</td><td style={{ padding: 6 }}>{sebepAdi(c.sebep)}</td>
+          <td style={{ padding: 6 }}>{kgMetni(c.onayli_kg)}</td><td style={{ padding: 6 }}>{kgMetni(c.bekleyen_kg)}</td>
+          <td style={{ padding: 6 }}><span style={rozet(c.durum)}>{c.durum}</span></td>
+        </tr>)}</tbody>
+      </table></div>}
+      <button type="button" style={btn} onClick={ozetYukle} disabled={mesgul}>Yenile</button>
+    </section>
+
+    {amir && <section style={kart}>
+      <strong>Yeni QR etiketi</strong>
+      <small>Kullanılmamış etiket: {ozet.bos_cuval_adedi}. Etiketler 100 × 50 mm termal etikete basılır.</small>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: 8 }}>
+        <select style={alan} aria-label="Etiket adedi" value={adet} onChange={e => setAdet(Number(e.target.value))}>{QR_OLUSTURMA_ADETLERI.map(a => <option key={a} value={a}>{a} adet</option>)}</select>
+        <button type="button" style={anaBtn} disabled={mesgul} onClick={olustur}>Oluştur ve yazdır</button>
+      </div>
+    </section>}
+
+    <EtiketBaski liste={baski} onBitti={baskiBitti} />
+  </div>
+}

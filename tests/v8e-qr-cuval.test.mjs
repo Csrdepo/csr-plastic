@@ -1,0 +1,22 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {qrNoAyikla,kgCoz,qrHata,bigbagSonucMetni,sebepAdi} from '../src/modules/Uretim/qrCuvalKurallari.js'
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8')
+test('QR numarası etiket, link ve elle yazımdan ayıklanır',()=>{
+ assert.equal(qrNoAyikla('ARU000123'),'ARU000123');assert.equal(qrNoAyikla(' aru000045 '),'ARU000045')
+ assert.equal(qrNoAyikla('https://x/qr?c=ARU-001234'),'ARU001234');assert.equal(qrNoAyikla('ARU12345'),'');assert.equal(qrNoAyikla('ARU0012345'),'');assert.equal(qrNoAyikla(null),'')})
+test('KG virgül/nokta kabul eder, sıfır ve bozuk değeri reddeder',()=>{
+ assert.equal(kgCoz('12,5'),12.5);assert.equal(kgCoz('7'),7);for(const v of ['0','-3','abc','1e3','','1.2345','9999999999'])assert.equal(kgCoz(v),null,v)})
+test('veritabanı mesajı (P0001) gösterilir, diğerleri genel mesaja düşer',()=>{
+ assert.equal(qrHata({code:'P0001',message:'Bu QR çuvalı kapatılmış.'}),'Bu QR çuvalı kapatılmış.');assert.match(qrHata({code:'42501',message:'x'}),/yetkiniz yok/)})
+test('BigBag sonucu açıklanır',()=>{
+ assert.match(bigbagSonucMetni({bigbag_olustu:true,seri_no:'CSR-1',kg:42}),/BigBag oluştu: CSR-1/)
+ assert.match(bigbagSonucMetni({bigbag_olustu:false,cuval_durum:'DOLDU',bekleyen_hareket:2}),/2 kayıt amir onayından sonra/)
+ assert.match(bigbagSonucMetni({geri_acildi:true}),/yeniden açıldı/);assert.equal(bigbagSonucMetni(null),'');assert.equal(sebepAdi('yanik'),'Yanık')})
+test('QR sekmesi bayrakla açılır ve formdaki ara ürün satırlarının yerini alır',()=>{
+ const q=read('src/modules/Uretim/QrCuval.jsx'),p=read('src/modules/Uretim/UretimPage.jsx')
+ assert.match(q,/VITE_CSR_QR_CUVAL === '1'/);assert.match(q,/!CSR_URETIM_PILOT/)
+ for(const f of ['csr_qr_ozet','csr_qr_cuval_oku','csr_qr_kg_ekle','csr_qr_cuval_doldu','csr_qr_hareket_onayla','csr_qr_cuval_olustur'])assert.ok(q.includes(`'${f}'`),f)
+ assert.match(q,/if \(kilit.current\) return/);assert.match(q,/size:100mm 50mm/)
+ assert.match(p,/\['qr_cuval',qrGor\]/);assert.match(p,/QR_CUVAL_AKTIF \? <div/);assert.match(p,/aktifForm==='qr_cuval' && <QrCuval \/>/)})

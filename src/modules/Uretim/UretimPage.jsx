@@ -11,6 +11,7 @@ import { makinaSureleri, saatNormal } from './uretimSure.mjs'
 import { BIG, SILO, BOTH, dolumTipi, bigVar, siloVar, siloDegeri, dolumToplam, dolumToggle, dolumDegistir, kgDolu } from './dolum.js'
 import UretimOnayPanel, { BIGBAG_LIVE, useUretimOnay } from './UretimOnay.jsx'
 import BigBagYonetim, { BigBagNumune } from '../../components/BigBagYonetim.jsx'
+import QrCuval, { QR_CUVAL_AKTIF } from './QrCuval.jsx'
 import useFormTaslak from '../../components/useFormTaslak'
 import {vardiyaAnahtari} from '../../components/useVardiyaTaslak'
 import { useGunlukIsEmri } from '../../components/useGunlukIsEmri.js'
@@ -81,11 +82,12 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     return () => { alive = false }
   }, [uid,formGor,arsivModu,sadeceAyristirma])
   const bigbagGor = !!(BIGBAG_LIVE && formGor && bigbagYetki?.aktif && (bigbagYetki.amir || bigbagYetki.rapor))
-  const sekmeler = sadeceAyristirma ? [['ayristirma', ayrGor]] : [['uretim_kayit',formGor],['makina_kullanim',formGor],['hat_kontrol',formGor],['is_emri',emirGor],['onay',pilotEnabled],['bigbag',bigbagGor],['rapor',raporGor]]
+  const qrGor = QR_CUVAL_AKTIF && formGor && !arsivModu
+  const sekmeler = sadeceAyristirma ? [['ayristirma', ayrGor]] : [['uretim_kayit',formGor],['makina_kullanim',formGor],['hat_kontrol',formGor],['is_emri',emirGor],['onay',pilotEnabled],['qr_cuval',qrGor],['bigbag',bigbagGor],['rapor',raporGor]]
   const arsivIzni = ['uretim_kayit','makina_kullanim','hat_kontrol'].includes(aktifForm) ? formGor && gecmisGor : aktifForm === 'ayristirma' ? ayrGor : aktifForm === 'is_emri' ? emirGor : false
   useEffect(() => {
     if (!arsivModu && !sekmeler.some(([ad, izin]) => ad === aktifForm && izin)) setAktifForm(sekmeler.find(([, izin]) => izin)?.[0] || '')
-  }, [aktifForm, formGor, ayrGor, raporGor, emirGor, arsivModu, sadeceAyristirma, pilotEnabled, bigbagGor])
+  }, [aktifForm, formGor, ayrGor, raporGor, emirGor, arsivModu, sadeceAyristirma, pilotEnabled, bigbagGor, qrGor])
 
   const [uretimGecmisi, setUretimGecmisi] = useState([])
   const [makinaGecmisi, setMakinaGecmisi] = useState([])
@@ -1102,6 +1104,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           ['hat_kontrol',formGor,'☑️','Hat Kontrol','ÜRT.FR.002'],
           ['is_emri',emirGor,'📄','İş Emirleri','ÜRT.FR.008'],
           ['onay',pilotEnabled,'📝',onay.profile?.amir?'Personel Onayları':'Form Onayları',onay.profile?.amir?`${onay.rows.filter(r=>r.durum==='ONAY_BEKLIYOR').length} bekleyen`:'Gönderdiğim formlar'],
+          ['qr_cuval',qrGor,'🔳','QR Çuval','Ara ürün kg + doldu'],
           ['bigbag',bigbagGor,'📦','BigBag Yönetimi','Stok ve günlük rapor'],
           ['rapor',raporGor,'📊','Haftalık / Aylık Rapor','Üretim raporu']
         ].filter(x=>x[1]).map(([key,,symbol,title,sub])=><button key={key} type="button" aria-pressed={aktifForm===key} onClick={()=>{setMesaj('');setAktifForm(key)}}><span aria-hidden="true" style={{fontSize:20,lineHeight:1}}>{symbol}</span><span>{title}</span><small style={{fontSize:10,opacity:.85}}>{sub}</small></button>)}
@@ -1109,6 +1112,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
       {pilotEnabled && (aktifForm==='onay' || (onay.isForm && (!onay.profile || !onay.profile.amir || onay.session))) && <UretimOnayPanel flow={onay} testMode={CSR_URETIM_PILOT} view={aktifForm==='onay'?'history':'form'} />}
       {BIGBAG_LIVE && !arsivModu && !sadeceAyristirma && bigbagGor && aktifForm==='bigbag' && <BigBagYonetim mode="amir" onStockRefresh={onDepoVerileriYenile} />}
+      {qrGor && !sadeceAyristirma && aktifForm==='qr_cuval' && <QrCuval />}
 
       {mesaj && (
         <div
@@ -2395,7 +2399,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             </label>
           </div>
 
-          {bigbagLive ? <AraUrunGiris value={ukf.ara_mamul} onChange={value=>setUkf(prev=>({...prev,ara_mamul:value}))}/> : (
+          {bigbagLive ? (QR_CUVAL_AKTIF ? <div style={{padding:10,border:'1px solid #86efac',borderRadius:8,background:'#f0fdf4',color:'#14532d'}}><b>ARA ÜRÜN</b><br/><small>Ara ürün artık QR çuval ile girilir: <b>QR Çuval</b> sekmesinde çuvalı okutup kg ekleyin.</small></div> : <AraUrunGiris value={ukf.ara_mamul} onChange={value=>setUkf(prev=>({...prev,ara_mamul:value}))}/>) : (
           <div>
             <span style={etiketStil}>ARA MAMUL (KG)</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px', marginTop: '6px' }}>

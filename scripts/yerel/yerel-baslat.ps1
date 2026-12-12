@@ -106,6 +106,7 @@ Adim 'Uygulama ayari (.env.development.local; .env.local dosyaniza dokunulmaz)'
   '# YEREL MOD - scripts/yerel/yerel-baslat.ps1 tarafindan yazildi. Silinirse uygulama .env.local ayarina doner.'
   "VITE_SUPABASE_URL=$Api"
   "VITE_SUPABASE_ANON_KEY=$Anon"
+  'VITE_CSR_QR_CUVAL=1'
 ) | Set-Content -Encoding utf8 (Join-Path $Kok '.env.development.local')
 
 if (-not (Test-Path (Join-Path $Kok 'node_modules'))) { Adim 'npm install'; npm.cmd install; if ($LASTEXITCODE -ne 0) { Dur 'npm install basarisiz' } }
