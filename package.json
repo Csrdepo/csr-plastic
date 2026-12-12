@@ -8,7 +8,10 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "yerel": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/yerel/yerel-baslat.ps1",
+    "yerel:durdur": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/yerel/yerel-durdur.ps1",
+    "yerel:sifirla": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/yerel/yerel-baslat.ps1 -Sifirla"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
