@@ -46,3 +46,7 @@ dist/
 CSR_*.sql
 supabase/.temp/
 supabase/baseline-private/
+
+# Migration ve yerel test SQL'leri repoda tutulur (yukaridaki *.sql kuralinin istisnasi)
+!supabase/migrations/*.sql
+!supabase/test-local/*.sql

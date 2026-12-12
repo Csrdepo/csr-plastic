@@ -1,0 +1,19 @@
+#!/bin/bash
+# Yerel Postgres'te production semasi + migration'lar + V8E senaryosu.
+# Kullanim: PGHOST=... PGPORT=... PGUSER=postgres ./calistir.sh [veritabani_adi]
+# Gercek Supabase projesine KARSI CALISTIRMAYIN: veritabanini silip yeniden olusturur.
+set -euo pipefail
+DB=${1:-csr_yerel_test}
+KOK=$(cd "$(dirname "$0")/../.." && pwd)
+SEMA="$KOK/database/CSR_DATABASE_SCHEMA_20261212.sql"
+[ -f "$SEMA" ] || { echo "Sema dosyasi yok: $SEMA"; exit 1; }
+case "${PGHOST:-localhost}" in *supabase*) echo "Supabase adresine karsi calistirilamaz"; exit 1;; esac
+P="psql -X -q -v ON_ERROR_STOP=1 -d $DB"
+dropdb --if-exists "$DB"; createdb "$DB"
+$P -f "$(dirname "$0")/00_supabase_stub.sql"
+psql -X -q -d "$DB" -f "$SEMA" 2>&1 | grep -E "ERROR" && { echo "Sema yuklenemedi"; exit 1; } || true
+$P -f "$(dirname "$0")/01_seed.sql"
+$P -f "$KOK/supabase/migrations/20261212150000_csr_v8e0_qr_cuval_sema.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261212160000_csr_v8e1_qr_cuval_akis.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261212160000_csr_v8e1_qr_cuval_akis.sql" >/dev/null   # tekrar calistirma guvenli mi
+$P -f "$(dirname "$0")/10_v8e_qr_cuval_senaryo.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
