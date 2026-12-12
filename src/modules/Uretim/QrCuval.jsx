@@ -43,6 +43,7 @@ function EtiketBaski({ liste, onBitti }) {
       @media print{
         @page{size:A4 portrait;margin:10mm 5mm}
         html.csr-qr-etiket-baski body>*:not(.csr-qr-etiketler){display:none!important}
+        html.csr-qr-etiket-baski .csr-qr-etiketler,html.csr-qr-etiket-baski .csr-qr-etiketler *{visibility:visible!important}
         html.csr-qr-etiket-baski .csr-qr-etiketler{display:grid;grid-template-columns:100mm 100mm;grid-auto-rows:50mm;gap:0}
         .csr-qr-etiket{width:100mm;height:50mm;box-sizing:border-box;padding:3mm;display:flex;gap:3mm;align-items:center;border:.2mm dashed #888;break-inside:avoid;page-break-inside:avoid;font-family:Arial,sans-serif;color:#000}
         .csr-qr-etiket svg{width:42mm;height:42mm;flex:none}
