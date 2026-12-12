@@ -8,8 +8,10 @@
 # Sifirdan kurma:               npm run yerel:sifirla
 
 param([switch]$Sifirla)
-$ErrorActionPreference = 'Stop'
-$Kok = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+# 'Continue': Windows PowerShell 5.1, 'Stop' ile npx/docker'in stderr'e yazdigi her bilgi satirini
+# hata sayip betigi durduruyor. Her harici komutun sonucu $LASTEXITCODE ile ayrica kontrol ediliyor.
+$ErrorActionPreference = 'Continue'
+$Kok = (Resolve-Path (Join-Path $PSScriptRoot '..\..') -ErrorAction Stop).Path
 $Wd = Join-Path $Kok '.yerel-supabase'
 $Db = 'supabase_db_csr-yerel'
 $Sema = Join-Path $Kok 'database\CSR_DATABASE_SCHEMA_20261212.sql'
@@ -78,7 +80,7 @@ foreach ($k in $Kullanicilar) {
   $govde = @{ email = $k.email; password = $Sifre; email_confirm = $true }
   if ($k.id) { $govde.id = $k.id }
   try {
-    Invoke-RestMethod -Method Post -Uri "$Api/auth/v1/admin/users" -Headers $Basliklar -ContentType 'application/json' -Body ($govde | ConvertTo-Json) | Out-Null
+    Invoke-RestMethod -ErrorAction Stop -Method Post -Uri "$Api/auth/v1/admin/users" -Headers $Basliklar -ContentType 'application/json' -Body ($govde | ConvertTo-Json) | Out-Null
     Write-Host "  olusturuldu: $($k.email)"
   } catch {
     $kod = $_.Exception.Response.StatusCode.value__
@@ -97,7 +99,7 @@ Adim 'Uygulama ayari (.env.development.local; .env.local dosyaniza dokunulmaz)'
   "VITE_SUPABASE_ANON_KEY=$Anon"
 ) | Set-Content -Encoding utf8 (Join-Path $Kok '.env.development.local')
 
-if (-not (Test-Path (Join-Path $Kok 'node_modules'))) { Adim 'npm install'; npm install; if ($LASTEXITCODE -ne 0) { Dur 'npm install basarisiz' } }
+if (-not (Test-Path (Join-Path $Kok 'node_modules'))) { Adim 'npm install'; npm.cmd install; if ($LASTEXITCODE -ne 0) { Dur 'npm install basarisiz' } }
 
 Write-Host "`n================ YEREL MOD HAZIR ================" -ForegroundColor Green
 Write-Host " Uygulama : http://localhost:5173"
@@ -110,4 +112,4 @@ Write-Host "   sahip@yerel.test      (sistem sahibi)"
 Write-Host " Vardiya yerel olarak 23 saat acik; ertesi gun 'npm run yerel' ile tazelenir."
 Write-Host " Durdurmak: Ctrl+C, sonra 'npm run yerel:durdur'"
 Write-Host "=================================================`n" -ForegroundColor Green
-npm run dev
+npm.cmd run dev
