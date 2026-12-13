@@ -137,4 +137,5 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test `12_v8f3_forklift_onay.sql` 26 kontrol TAMAM (önceki senaryolar da TAMAM).
 - Ekran: Forklift > "Form Onayı (N)" sekmesi (amir), operatör kartında onay/geri gönderme durumu,
   Dijital Arşiv > "Forklift kontrol formları" (`ForkliftArsiv.jsx`, görsel `forklift_kontrol.webp`). npm test 169/169, build OK.
-- Durum: canlıya YÜKLENMEDİ.
+- CANLI: yüklendi (CSR_V8F3_FORKLIFT_ONAY_ARSIV_OK); doğrulama true,true,false,3 — beklenenle aynı. Canlıda 1 deneme formu var (onay bekliyor).
+- Ekran (frontend) henüz main'e alınmadı.
