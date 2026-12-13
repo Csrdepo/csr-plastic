@@ -71,3 +71,11 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Ankara: kendi sunucu + backend Python (ekip yazacak). Uygulama bitince kod dondurulacak, teslim paketi hazırlanacak: işlem listesi (≥58 RPC, 12 tablo), iş kuralları, karşılaştırma testleri, frontend bağlantı notu.
 - Ertelendi: sistem sahibi için "Rol değiştir".
 - Sırada: sabah raporu (gunluk-uretim-raporu) QR ara ürün kg'yi saymıyor; pazartesi QR gerçek testi; telefon kamerası; QR etiket yeniden basımda kod/sebep; "eski çuvallar aşağıda" yazısı.
+
+## V8E6 — Sabah üretim raporuna QR ara ürün (2026-12-13)
+- Canlı zamanlayıcılar (kullanıcı SQL çıktısı): `csr_uretim_mail_v1_0805` (07:00/05/10/15 UTC = 10:00 TSİ, mail atan rapor), `csr_bigbag_gunluk_stok_raporu_1000` (mail yok, DB'ye BigBag stok raporu), `gunluk-uretim-raporu-job` (pasif, eski).
+- Sorun: rapor ara mamulü yalnız form `ara_mamul` alanından okuyordu; QR kg hiç sayılmıyordu.
+- SQL: `supabase/migrations/20261213100000_csr_v8e6_rapor_qr_ara.sql` — yalnız EKLER: `public.csr_rapor_qr_ara_gun(date)`, yalnız service_role çağırabilir; yalnız ONAYLANDI QR kg; vardiya + iş emri + sebep kırılımı. Geri alma: `supabase/rollback/20261213100000_csr_v8e6_geri_al.sql`.
+- Edge Function `gunluk-uretim-raporu`: ara mamul = form + onaylı QR; "QR ara ürün çuvalları" tablosu; QR okunamazsa mail yine gider, kırmızı uyarı yazar.
+- Test: yerel senaryo V8E_SENARYO_TAMAM (7 yeni V8E6 testi); geri alma birebir (662); rapor kodu sahte veriyle çalıştırıldı (QR var / QR okunamadı senaryoları doğru). npm test geçti.
+- Canlı: HENÜZ YÜKLENMEDİ.

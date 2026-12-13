@@ -151,4 +151,18 @@ RESET ROLE;
 SELECT test_yardim.bekle('defter mutabakati V8E4 sonrasi',
   NOT EXISTS (SELECT 1 FROM csr_hammadde.d_urun_kodlari u WHERE u.ara AND csr_hammadde.d_bakiye('ARA',u.kod)
     <> coalesce((SELECT sum(kg) FROM csr_hammadde.d_girisler g WHERE g.tur='ARA' AND g.kod=u.kod AND g.kapatan_bigbag_id IS NULL),0)));
+-- V8E6: sabah raporu QR ara urun okumasi
+RESET ROLE;
+SELECT test_yardim.bekle('V8E6: rapor QR toplami onayli hareketlerle ayni',
+  (SELECT coalesce(sum((x->>'toplam')::numeric),0) FROM jsonb_array_elements(public.csr_rapor_qr_ara_gun(test_yardim.gun())) x)
+  = (SELECT coalesce(sum(kg),0) FROM csr_hammadde.d_qr_hareketler WHERE durum='ONAYLANDI' AND uretim_gunu=test_yardim.gun()));
+SELECT test_yardim.bekle('V8E6: raporda onayli QR kg var (senaryo verisi)',
+  (SELECT coalesce(sum((x->>'toplam')::numeric),0) FROM jsonb_array_elements(public.csr_rapor_qr_ara_gun(test_yardim.gun())) x) > 0);
+SELECT test_yardim.bekle('V8E6: sebep kirilimi toplamla tutarli',
+  NOT EXISTS (SELECT 1 FROM jsonb_array_elements(public.csr_rapor_qr_ara_gun(test_yardim.gun())) x
+    WHERE (x->>'gaz')::numeric+(x->>'renk')::numeric+(x->>'koku')::numeric+(x->>'yanik')::numeric+(x->>'kirlilik')::numeric <> (x->>'toplam')::numeric));
+SELECT test_yardim.bekle('V8E6: bos gun bos liste', public.csr_rapor_qr_ara_gun(date '2000-01-01') = '[]'::jsonb);
+SELECT test_yardim.bekle('V8E6: oturumlu kullanici cagiramaz', NOT has_function_privilege('authenticated','public.csr_rapor_qr_ara_gun(date)','EXECUTE'));
+SELECT test_yardim.bekle('V8E6: anon cagiramaz', NOT has_function_privilege('anon','public.csr_rapor_qr_ara_gun(date)','EXECUTE'));
+SELECT test_yardim.bekle('V8E6: rapor servisi cagirabilir', has_function_privilege('service_role','public.csr_rapor_qr_ara_gun(date)','EXECUTE'));
 SELECT 'V8E_SENARYO_TAMAM' AS sonuc;
