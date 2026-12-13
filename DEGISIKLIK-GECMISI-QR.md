@@ -116,4 +116,5 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test: `11_v8f1_forklift_kontrol.sql` 26 kontrol TAMAM (V8E senaryosu da TAMAM); geri alma şeması birebir aynı.
 - Ekran: Forklift > "Vardiya Kontrol Formu" sekmesi (`KontrolFormu.jsx`, kurallar `kontrolFormKurallari.js`),
   doldurulmamış araç uyarısı. npm test 166/166, build OK.
-- Durum: canlıya YÜKLENMEDİ (kullanıcı onayı bekleniyor).
+- CANLI: SQL yüklendi (CSR_V8F1_FORKLIFT_KONTROL_OK); doğrulama 1,23,true,false,false,true,4 — beklenenle aynı.
+- Ekran (frontend) henüz main'e alınmadı.
