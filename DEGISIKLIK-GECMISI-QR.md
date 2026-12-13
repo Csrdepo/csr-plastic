@@ -139,3 +139,12 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   Dijital Arşiv > "Forklift kontrol formları" (`ForkliftArsiv.jsx`, görsel `forklift_kontrol.webp`). npm test 169/169, build OK.
 - CANLI: yüklendi (CSR_V8F3_FORKLIFT_ONAY_ARSIV_OK); doğrulama true,true,false,3 — beklenenle aynı. Canlıda 1 deneme formu var (onay bekliyor).
 - Ekran (frontend) henüz main'e alınmadı.
+
+## V8F4 — Form onayında amir vardiyası haftalık plandan (2026-12-13, DÜZELTME)
+- Hata: V8F3 "o vardiyanın amiri"ni personel_vardiyalari'ndan arıyordu; o tabloyu yalnız operatörlerin "Vardiya seç"
+  düğmesi doldurur, amirler hiç yoktur → canlı denemede amir planlansa da "Onay bekleyen form yok".
+- Düzeltme `20261213150000_csr_v8f4_forklift_amir_plandan.sql`: yardımcı `csr_hammadde.forklift_amir_vardiyada`
+  (yayınlanmış haftalık plan: kod=vardiya, sabahta 'M' de; ya da eski tablo kaydı). onay/listesi fonksiyonları buna bağlandı.
+- Yerel test `13_v8f4_forklift_amir_plan.sql` TAMAM (planda T → göremez, plan 2/1 → görür ve onaylar).
+- Geri alma: V8F3'ü tekrar çalıştır + `supabase/rollback/20261213150000_csr_v8f4_geri_al.sql`; yerelde şema birebir döndü.
+- Durum: canlıya YÜKLENMEDİ.
