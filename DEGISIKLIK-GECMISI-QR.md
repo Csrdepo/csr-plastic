@@ -101,4 +101,6 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Canlı rol listesi (kullanıcı SQL): bakim_sefi 1 (Furkan Hünerli), mekanik_bakim 1, elektrik_bakim 1, aritma_sefi 1 (Kubilay Duman), aritma_operatoru 3, insan_kaynaklari 1 (Gülcan Özel), vardiya_amiri 3.
 - Kural isimle değil rolle kurulacak: mekanik/elektrik_bakim → bakim_sefi; aritma_operatoru → aritma_sefi; diğerleri → vardiya_amiri (kendi talebi hariç); son onay insan_kaynaklari.
 - Onaylayanların kendi izinleri (kullanıcı kararı): bakım şefi, arıtma şefi ve vardiya amirlerinin ilk onayı Ulaş Bey veya Seçil Hanım; İK'nın (Gülcan Özel) kendi izninde son onay Seçil Hanım. Doğrulandı: Seçil Soylu = vardiya_izleme, Ulaş Bingöl = vardiya_sevkiyat; iki rolün görünen adı canlıda zaten "Üst Yönetim" (rol kodlarına dokunulmayacak). İzin kuralında "üst yönetim" = bu iki rol.
+- Gülcan Özel (İK) kendi izni: ilk ve son onay Seçil Hanım (tek adım).
+- Rol görünen adı: vardiya_izleme ve vardiya_sevkiyat → "Üst Yönetici" (canlı SQL: UPDATE csr_yetki.roller.ad; Vardiya Planı etiketi kodda güncellendi, sonraki yayında canlıya çıkar).
 - Bekleyen: kağıt form fotoğrafları, eski kayıt sayım sonucu.
