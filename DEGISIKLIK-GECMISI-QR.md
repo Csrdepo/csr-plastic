@@ -90,3 +90,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Ayrıştırma: "Ayrıştırma çizelgeleri" ve "Ayrıştırma makina kullanım formları" kartları tek "Ayrıştırma kayıtları" kartında birleşti; içeride "Çizelgeler / Makina kullanım formları" sekmeleri (`AyristirmaPilot.jsx` > `AyrArsiv`). Makina sekmesi eski kuralla: şef değil + makina_arsiv yetkisi.
 - Arıtma: yeni "Arıtma kayıtları" kartı (`AritmaArsiv`). Görür: arıtma şefi ve sistem sahibi (yönetici); operatör görmez. Salt okunur (varsayılan ONAYLANDI filtresi, yazdır var; düzelt/onay yok). Veri: mevcut `csr_aritma_liste`. Görsel: genel arşiv görseli.
 - Veritabanına dokunulmadı. Test: 158/158, build OK, lint uyarı sayısı değişmedi (138).
+- Canlı: kullanıcı onayıyla main'e push edildi (arşiv görseli düzeltmesi + ayrıştırma tek kart + Arıtma kartı). Vercel otomatik yayın. Test 158/158, build OK.
