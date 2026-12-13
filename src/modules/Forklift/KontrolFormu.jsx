@@ -50,7 +50,7 @@ export default function KontrolFormu({ araclar, aktif, yenile }) {
       bekleyen.current = null; setTekrar(false); setAracId(''); setCevaplar({}); setSaat(''); setNot('')
       setMesaj(r.sonuc === 'UYGUN'
         ? { metin: `Form #${r.id} kaydedildi. Sonuç: UYGUNDUR.` }
-        : { hata: true, metin: `Form #${r.id} kaydedildi. Sonuç: UYGUN DEĞİLDİR. Arıza kaydı #${r.ariza_id} açıldı, bakım ekibine bildirim gitti. Aracı amirine haber vermeden kullanma.` })
+        : { hata: true, metin: `Form #${r.id} kaydedildi. Sonuç: UYGUN DEĞİLDİR. Sorunlu maddeler kayda geçti. Amirine haber ver; gerekiyorsa Bakım ekranından arıza bildir.` })
       try { await yenile() } catch { /* kayıt başarılı; liste Yenile ile güncellenir */ }
     } catch (e) {
       setTekrar(true); setMesaj({ hata: true, metin: 'Kayıt doğrulanamadı: ' + e.message + ' — Aynı formu tekrar deneyin; yeni form açmayın.' })
@@ -77,7 +77,7 @@ export default function KontrolFormu({ araclar, aktif, yenile }) {
         <label>Notlar<textarea rows="3" maxLength="2000" value={not} disabled={kilitli} onChange={e => setNot(e.target.value)} /></label>
         <div className={d.sorunlar.length ? 'fk-error' : 'fk-indirme-mesaj'}>
           <strong>KONTROL SONUCU: {d.eksik ? `${d.eksik} soru cevaplanmadı` : d.sorunlar.length ? 'UYGUN DEĞİLDİR' : 'UYGUNDUR'}</strong>
-          {d.sorunlar.length > 0 && <p>Kaydedince bakım ekibine otomatik arıza kaydı açılır ({d.sorunlar.length} sorun).</p>}
+          {d.sorunlar.length > 0 && <p>{d.sorunlar.length} sorunlu madde kayda geçecek. Otomatik arıza açılmaz; gerekiyorsa amirine haber ver ve Bakım ekranından arıza bildir.</p>}
         </div>
         <div className="fk-tabs"><button className="fk-primary" disabled={yaz || (!tekrar && !d.hazir)} onClick={kaydet}>{tekrar ? 'Aynı formu tekrar dene' : 'Formu kaydet'}</button><button disabled={yaz} onClick={vazgec}>Vazgeç</button></div>
       </>}

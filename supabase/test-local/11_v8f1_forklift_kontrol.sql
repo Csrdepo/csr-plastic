@@ -47,13 +47,14 @@ SELECT test_yardim.bekle('mazotlu ataşmanlı UYGUN', public.csr_15_forklift_kon
 SELECT test_yardim.bekle('ayni istek tekrar ayni sonucu verir', public.csr_15_forklift_kontrol_kaydet('11111111-1111-1111-1111-111111111111',test_yardim.id('MAZOTLU'),'ATAŞMANLI',test_yardim.cevap('MAZOTLU','ATAŞMANLI'),1250.5,null)->>'sonuc'='UYGUN');
 SELECT test_yardim.hata('ayni vardiya ikinci form', $$SELECT public.csr_15_forklift_kontrol_kaydet(gen_random_uuid(),test_yardim.id('MAZOTLU'),'ATAŞMANLI',test_yardim.cevap('MAZOTLU','ATAŞMANLI'),1260,null)$$, 'zaten doldurulmuş');
 -- Elektrikli bicakli: lastik deformasyon EVET -> UYGUN_DEGIL + ariza
-SELECT test_yardim.bekle('elektrikli UYGUN DEĞİL + arıza', (public.csr_15_forklift_kontrol_kaydet(gen_random_uuid(),test_yardim.id('ELEKTRIKLI BICAKLI'),null,test_yardim.cevap('ELEKTRIKLI BICAKLI','BIÇAKLI','lastik_deformasyon'),300,'Sol ön lastik yarık')->>'ariza_id') IS NOT NULL);
+SELECT test_yardim.bekle('V8F2: elektrikli UYGUN DEĞİL, arıza açılmaz', (SELECT x->>'sonuc'='UYGUN_DEGIL' AND x->>'ariza_id' IS NULL FROM (SELECT public.csr_15_forklift_kontrol_kaydet(gen_random_uuid(),test_yardim.id('ELEKTRIKLI BICAKLI'),null,test_yardim.cevap('ELEKTRIKLI BICAKLI','BIÇAKLI','lastik_deformasyon'),300,'Sol ön lastik yarık') x) q));
 SELECT test_yardim.bekle('durum ekrani kontrol var gosterir', (SELECT bool_and((x->>'kontrol_sablonu_var')::boolean) AND count(*) FILTER (WHERE (x->>'vardiya_kontrolu_var')::boolean)=2 FROM jsonb_array_elements(public.csr_15_forklift_durumlari()) x));
 
 RESET ROLE;
 SELECT test_yardim.bekle('mazotlu kafa ATASMANLI oldu + olay', (SELECT mevcut_atasman='ATAŞMANLI' FROM csr_hammadde.forkliftler WHERE arac_adi='MAZOTLU') AND (SELECT count(*)=1 FROM csr_hammadde.forklift_olaylari WHERE tur='ATASMAN'));
 SELECT test_yardim.bekle('uygun formda ariza yok, not bos', (SELECT ariza_id IS NULL AND notlar IS NULL AND atasman='ATAŞMANLI' AND saat_sayaci=1250.5 FROM csr_hammadde.forklift_form_kayitlari WHERE istek_id='11111111-1111-1111-1111-111111111111'));
-SELECT test_yardim.bekle('ariza kaydi dogru', (SELECT count(*)=1 FROM public.bakim_ariza_kayitlari WHERE ekipman='ELEKTRIKLI BICAKLI' AND konum='Forklift' AND oncelik='Yüksek' AND durum='Açık' AND bildiren_email='fk@test' AND bildiren='Fk E' AND aciklama LIKE '%Lastiklerde deformasyon var mı? → EVET%' AND aciklama LIKE '%Not: Sol ön lastik yarık%'));
+SELECT test_yardim.bekle('V8F2: bakim ariza tablosuna kayit yok', (SELECT count(*)=0 FROM public.bakim_ariza_kayitlari));
+SELECT test_yardim.bekle('V8F2: uygun degil form not ve sonucla kayitli', (SELECT count(*)=1 FROM csr_hammadde.forklift_form_kayitlari WHERE sonuc='UYGUN_DEGIL' AND ariza_id IS NULL AND notlar='Sol ön lastik yarık'));
 -- Saat sayaci geri gidemez: mazotlu icin onceki form 1250.5; formu iptal etmeden baska vardiya taklidi
 INSERT INTO csr_hammadde.personel_vardiyalari(kullanici_uid,uretim_gunu,vardiya) SELECT '00000000-0000-0000-0000-00000000000e',s.uretim_gunu-1,s.vardiya FROM csr_hammadde.vardiya_saatleri(clock_timestamp()) s;
 UPDATE csr_hammadde.forklift_form_kayitlari SET uretim_gunu=uretim_gunu-1 WHERE istek_id='11111111-1111-1111-1111-111111111111';

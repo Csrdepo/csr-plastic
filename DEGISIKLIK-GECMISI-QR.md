@@ -118,3 +118,11 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   doldurulmamış araç uyarısı. npm test 166/166, build OK.
 - CANLI: SQL yüklendi (CSR_V8F1_FORKLIFT_KONTROL_OK); doğrulama 1,23,true,false,false,true,4 — beklenenle aynı.
 - Ekran (frontend) henüz main'e alınmadı.
+
+## V8F2 — Forklift formu otomatik arıza açmaz (2026-12-13)
+- Kullanıcı yerel denemede karar verdi: "uygun değil" çıkınca bakıma otomatik arıza kaydı AÇILMASIN.
+- `20261213130000_csr_v8f2_forklift_otomatik_ariza_yok.sql`: yalnız csr_15_forklift_kontrol_kaydet yeniden yazıldı,
+  arıza bloğu çıktı; sonuç (UYGUN/UYGUN_DEGIL), sorunlu cevaplar ve not yine kayıtlı. ariza_id boş kalır.
+- Geri alma: V8F1 dosyasını tekrar çalıştırmak (yerelde şema birebir aynı döndüğü doğrulandı).
+- Ekran: mesajlar "amirine haber ver; gerekiyorsa Bakım'dan arıza bildir" oldu. Yerel senaryo TAMAM, npm test 167/167.
+- Durum: canlıya YÜKLENMEDİ.

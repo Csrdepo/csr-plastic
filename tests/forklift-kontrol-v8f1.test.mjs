@@ -66,3 +66,10 @@ test('ekranda form sekmesi var, "henüz açılmadı" yazısı kalktı', () => {
   assert.ok(s.includes('<KontrolFormu '))
   assert.ok(!s.includes('günlük kontrol formları henüz açılmadı'))
 })
+
+test('V8F2: otomatik arıza açılmaz, ekran da öyle söyler', () => {
+  const v2 = readFileSync(new URL('../supabase/migrations/20261213130000_csr_v8f2_forklift_otomatik_ariza_yok.sql', import.meta.url), 'utf8')
+  assert.ok(!v2.includes('bakim_ariza_kayitlari'))
+  const k = readFileSync(new URL('../src/modules/Forklift/KontrolFormu.jsx', import.meta.url), 'utf8')
+  assert.ok(k.includes('Otomatik arıza açılmaz') && !k.includes('Arıza kaydı #'))
+})
