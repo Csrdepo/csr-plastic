@@ -100,5 +100,5 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - İstek/Öneri'den "İzin Talebi" türü kaldırılacak; eski "İzin Talebi" kayıtları deneme kaydı → silinecek (önce sayım SQL'i, silme İK kartı canlıya çıkarken).
 - Canlı rol listesi (kullanıcı SQL): bakim_sefi 1 (Furkan Hünerli), mekanik_bakim 1, elektrik_bakim 1, aritma_sefi 1 (Kubilay Duman), aritma_operatoru 3, insan_kaynaklari 1 (Gülcan Özel), vardiya_amiri 3.
 - Kural isimle değil rolle kurulacak: mekanik/elektrik_bakim → bakim_sefi; aritma_operatoru → aritma_sefi; diğerleri → vardiya_amiri (kendi talebi hariç); son onay insan_kaynaklari.
-- Açık sorular: Furkan Bey, Kubilay Bey, vardiya amirleri ve İK'nın kendi izinlerinde ilk/son onayı kim verir?
+- Onaylayanların kendi izinleri (kullanıcı kararı): bakım şefi, arıtma şefi ve vardiya amirlerinin ilk onayı Ulaş Bey veya Seçil Hanım; İK'nın (Gülcan Özel) kendi izninde son onay Seçil Hanım. Ulaş Bey / Seçil Hanım hesap ve rolleri SQL ile doğrulanacak.
 - Bekleyen: kağıt form fotoğrafları, eski kayıt sayım sonucu.
