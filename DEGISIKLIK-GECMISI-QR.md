@@ -91,3 +91,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Arıtma: yeni "Arıtma kayıtları" kartı (`AritmaArsiv`). Görür: arıtma şefi ve sistem sahibi (yönetici); operatör görmez. Salt okunur (varsayılan ONAYLANDI filtresi, yazdır var; düzelt/onay yok). Veri: mevcut `csr_aritma_liste`. Görsel: genel arşiv görseli.
 - Veritabanına dokunulmadı. Test: 158/158, build OK, lint uyarı sayısı değişmedi (138).
 - Canlı: kullanıcı onayıyla main'e push edildi (arşiv görseli düzeltmesi + ayrıştırma tek kart + Arıtma kartı). Vercel otomatik yayın. Test 158/158, build OK.
+
+## Planlanan: İnsan Kaynakları kartı (2026-12-13 kararları)
+- Ana ekrana yeni "İnsan Kaynakları" kartı; içinde Yıllık izin formu + Günlük izin formu (kağıt formlar kullanıcıdan gelecek, birebir yapılacak).
+- Onay: önce herhangi bir vardiya amiri (kendi talebini onaylayamaz), sonra İK son onay. Ret gerekçeli.
+- Kalan izin günü takibi şimdilik yok.
+- İstek/Öneri'den "İzin Talebi" türü kaldırılacak; eski "İzin Talebi" kayıtları deneme kaydı → silinecek (önce sayım SQL'i, silme İK kartı canlıya çıkarken).
+- Bekleyen: kağıt form fotoğrafları, eski kayıt sayım sonucu.
