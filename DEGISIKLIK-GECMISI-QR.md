@@ -147,4 +147,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   (yayınlanmış haftalık plan: kod=vardiya, sabahta 'M' de; ya da eski tablo kaydı). onay/listesi fonksiyonları buna bağlandı.
 - Yerel test `13_v8f4_forklift_amir_plan.sql` TAMAM (planda T → göremez, plan 2/1 → görür ve onaylar).
 - Geri alma: V8F3'ü tekrar çalıştır + `supabase/rollback/20261213150000_csr_v8f4_geri_al.sql`; yerelde şema birebir döndü.
-- Durum: canlıya YÜKLENMEDİ.
+- CANLI: yüklendi (CSR_V8F4_FORKLIFT_AMIR_PLAN_OK).
