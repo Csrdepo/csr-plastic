@@ -26,9 +26,19 @@ $gizli = Read-Host 'Supabase veritabani sifresi' -AsSecureString
 try {
   $env:PGPASSWORD = (New-Object System.Net.NetworkCredential('', $gizli)).Password
   $env:PGSSLMODE = 'require'
-  Write-Host "Yedek aliniyor: $ad (1-3 dakika surebilir)..." -ForegroundColor Cyan
-  docker run --rm -e PGPASSWORD -e PGSSLMODE -v "${Hedef}:/backup" postgres:17.12 pg_dump --host=$dbHost --port=5432 --username=$dbUser --dbname=postgres --no-password --format=custom --file="/backup/$ad"
-  if ($LASTEXITCODE -ne 0) { if (Test-Path -LiteralPath $dosya) { Remove-Item -LiteralPath $dosya }; Dur 'pg_dump basarisiz (sifre veya baglanti). Bos dosya birakilmadi.' }
+  # Baglanti canli tutma (keepalives): uzun yedekte pooler baglantisi kopmasin.
+  $baglanti = "host=$dbHost port=5432 user=$dbUser dbname=postgres keepalives=1 keepalives_idle=30 keepalives_interval=10 keepalives_count=6"
+  $tamam = $false
+  for ($deneme = 1; $deneme -le 3 -and -not $tamam; $deneme++) {
+    Write-Host "Yedek aliniyor: $ad (deneme $deneme/3, 1-3 dakika surebilir)..." -ForegroundColor Cyan
+    docker run --rm -e PGPASSWORD -e PGSSLMODE -v "${Hedef}:/backup" postgres:17.12 pg_dump "--dbname=$baglanti" --no-password --format=custom --file="/backup/$ad"
+    if ($LASTEXITCODE -eq 0) { $tamam = $true }
+    else {
+      if (Test-Path -LiteralPath $dosya) { Remove-Item -LiteralPath $dosya }
+      if ($deneme -lt 3) { Write-Host 'Baglanti koptu, 10 sn sonra tekrar denenecek...' -ForegroundColor Yellow; Start-Sleep -Seconds 10 }
+    }
+  }
+  if (-not $tamam) { Dur 'pg_dump 3 denemede de basarisiz. Sifre yanlissa "password authentication failed" yazar; degilse internet/Supabase baglantisi kopuyor. Bos dosya birakilmadi.' }
 } finally {
   [Environment]::SetEnvironmentVariable('PGPASSWORD', $eskiSifre, 'Process')
   [Environment]::SetEnvironmentVariable('PGSSLMODE', $eskiSsl, 'Process')
