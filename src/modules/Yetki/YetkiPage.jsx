@@ -1,6 +1,7 @@
 import { useBildirimState } from '../../components/csrBildirim.js'
 import { useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
+import { FormEtiketi } from '../../formlar/FormBaslik.jsx'
 
 export default function YetkiPage({ geri }) {
   const [resetBusy, setResetBusy] = useState(false)
@@ -88,6 +89,7 @@ export default function YetkiPage({ geri }) {
     <main style={{ maxWidth: 650, margin: '24px auto', padding: 20 }}>
       <button type="button" onClick={geri}>← Ana ekrana dön</button>
       <h1>Kullanıcı ve rol yönetimi</h1>
+      <FormEtiketi no="YNT.FR.003" />
       {veri ? (
         <form onSubmit={kaydet} style={{ display: 'grid', gap: 14 }}>
           <label>

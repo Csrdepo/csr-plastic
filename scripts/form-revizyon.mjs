@@ -23,6 +23,10 @@ for (const f of FORMLAR) {
   } else if (!eski) { degisen++; console.log(`${f.no} ${f.ad}: kataloğa eklendi`) }
   yeni[f.no] = { imza: i, revizyonlar }
 }
-for (const no of Object.keys(kayit)) if (!yeni[no]) console.log(`UYARI: ${no} katalogdan çıkarılmış; kaydı korunuyor.`), (yeni[no] = kayit[no])
+for (const no of Object.keys(kayit)) {
+  if (yeni[no]) continue
+  console.log(`UYARI: ${no} katalogdan çıkarılmış; kaydı korunuyor.`)
+  yeni[no] = kayit[no]
+}
 writeFileSync(dosya, JSON.stringify(yeni, null, 1) + '\n')
 console.log(degisen ? `${degisen} form güncellendi.` : 'Değişiklik yok.')

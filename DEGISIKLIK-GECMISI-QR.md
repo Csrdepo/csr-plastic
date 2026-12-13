@@ -155,3 +155,11 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - `FormBaslik.jsx`: logo · form adı · doküman no · ilk yayın · revizyon tarihi/no.
 - Ana sayfada "Formlar" kartı: tüm formların boş önizlemesi + boş formu yazdır.
 - Test: npm test geçti, build tamam. Durum: daldaki (claude/handover-env-example), CANLIDA DEĞİL.
+
+## FORM-2 — Ortak başlık ve yeni numaralar tüm ekranlarda (yalnız arayüz, veritabanı değişikliği yok)
+- Kâğıt gibi doldurulan formlara logolu başlık (FormBaslik): Üretim (İş Emri, Üretim Kayıt, Hat Kontrol, Makina Kullanım, Ayrıştırma Çizelgesi + detay/yazdır penceresi), Ayrıştırma pilot formları ve Makina Kullanım, Forklift kontrol formu ve detayı, Arıtma 4 formu, Sevkiyat Formu, Sevkiyat Hazırlama Listesi.
+- Liste/iş akışı ekranlarına tek satır üst bilgi (FormEtiketi): Tır indirme, Hammadde çekim, Pres taşıma, Ara mamul taşıma, Mal kabul, Stok bölgesi, Tedarikçi, Teslim, QR Çuval, BigBag, Depo stok kaydı, Günlük ortak iş emirleri, Arıza bildirimi, Günlük bakım, Vardiya planı, Fazla mesai, Rol atama, İstek/Öneri.
+- Yeni kayıtlar dokuman_no / ilk_yayin_tarihi / revizyon_tarihi_no alanlarına katalogdaki değerleri yazar (taslaktaki eski değer kaydı etkilemez).
+- Hat Kontrol formundaki elle yazılan "Revizyon tarihi/no" kutusu kaldırıldı (artık otomatik).
+- Arşivdeki eski kayıtlar kaydedildikleri numarayla görünür. Üretim kayıt detayı numarayı katalogdan gösterir (sunucudaki kayıt fonksiyonu hâlâ eski 'ÜRT.FR.001' yazıyor; veritabanı tarafı ayrıca, onayla düzeltilecek).
+- Test: npm test 174/174, build tamam; yeni test her form numarasının bir ekranda kullanıldığını ve eski üst bilgilerin kalmadığını denetler. Durum: daldaki, CANLIDA DEĞİL.

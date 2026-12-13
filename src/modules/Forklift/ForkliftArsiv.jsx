@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { stokRpc, sayi } from '../Hammadde/hammaddeService'
 import KontrolFormDetay from './KontrolFormDetay.jsx'
 import { gunYaz } from './kontrolFormKurallari.js'
+import { FormEtiketi } from '../../formlar/FormBaslik.jsx'
 import './ForkliftPage.css'
 
 const SAYFA = 50
@@ -29,7 +30,8 @@ export default function ForkliftArsiv() {
   return <main className="fk-page">
     <section className="fk-panel fk-indirme-form">
       <h2>Forklift Kontrol Formları</h2>
-      <p className="fk-note">ÜRT.FR.006 · Vardiya amirinin onayladığı formlar. Salt okunur.</p>
+      <FormEtiketi no="ÜRT.FR.009" />
+      <p className="fk-note">Vardiya amirinin onayladığı formlar. Salt okunur.</p>
       <div className="fk-arsiv-filtre">
         <label>Başlangıç<input type="date" value={bas} max={bit} onChange={e => e.target.value && setBas(e.target.value)} /></label>
         <label>Bitiş<input type="date" value={bit} min={bas} onChange={e => e.target.value && setBit(e.target.value)} /></label>

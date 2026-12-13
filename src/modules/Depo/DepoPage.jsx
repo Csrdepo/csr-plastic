@@ -10,6 +10,7 @@ const DurumGrafigi = lazy(() => import('./DepoGrafikleri.jsx').then(m=>({default
 import BigBagYonetim from '../../components/BigBagYonetim.jsx'
 import { B5_AKTIF, b5Rpc } from '../../components/bigbagB5.js'
 import { CSR_URETIM_PILOT } from '../../supabaseClient'
+import { FormBaslik, FormEtiketi } from '../../formlar/FormBaslik.jsx'
 // QR cuval aciksa ara urun cuvallari (eski acik cuvallar dahil) Uretim > QR Cuval'da yonetilir; depo yalniz Fiziksel Teslim'de bolge verir.
 const QR_CUVAL_ACIK = !CSR_URETIM_PILOT && import.meta.env.VITE_CSR_QR_CUVAL === '1'
 
@@ -325,6 +326,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                   color: '#0f172a'
                 }}
               >
+                <FormBaslik no="DPL.FR.003" ad="Sevkiyat Hazırlama Listesi" />
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #15803d', paddingBottom: '12px', gap: '10px' }}>
                   <div>
                     <div style={{ fontSize: '11px', fontWeight: 800, color: '#16a34a', letterSpacing: '0.6px' }}>CSR PLASTIC DEPO OPERASYON</div>
@@ -880,7 +882,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
           {sekme === 'dashboard' && depoIzin.gunlukOku && !depoIzin.ekle && (
             <div style={{ border: '1px solid #86efac', borderRadius: '10px', padding: '9px', background: '#f0fdf4', marginBottom: '10px' }}>
-              <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" />
+              <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" /><FormEtiketi no="DPL.FR.005" />
               <div style={{ fontSize: '11px', color: '#166534', margin: '4px 0' }}>{bugunTarih} · Yalnız görüntüleme</div>
               {gunlukIsEmriYukleniyor ? <div>Yükleniyor...</div> : gunlukIsEmirleri.length ? gunlukIsEmirleri.map(ie => <div key={ie.id} style={{ padding: '5px', color: '#14532d' }}>{ie.is_emri_no}</div>) : <div>Bugünün listesi boş.</div>}
             </div>
@@ -1074,6 +1076,7 @@ export default function DepoPage({ context, onStockRefresh }) {
               >
                 <div>
                   <h3 style={{ margin: 0, color: '#14532d', fontSize: '18px', fontWeight: 800 }}>Yeni BigBag Kaydı</h3>
+                  <FormEtiketi no="DPL.FR.001" />
                   <small style={{ color: '#15803d', fontSize: '12px' }}>Operatör üretim ve depo giriş formu</small>
                 </div>
                 <span
@@ -1275,7 +1278,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   {depoIzin.gunlukOku && <div style={{ ...labelStil, border: '1px solid #86efac', borderRadius: '10px', padding: '9px', background: '#f0fdf4' }}>
-                    <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" />
+                    <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" /><FormEtiketi no="DPL.FR.005" />
                     <div style={{ fontSize: '11px', color: '#166534', margin: '4px 0 7px' }}>Depocu gün başında iş emirlerini bir kez ekler. Bu BigBag kaydedilirken günlük listedeki iş emirlerinin tamamı kayda bağlanır. Liste gün temizlenene kadar ortak kullanılır.</div>
                     <div style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid #bbf7d0', borderRadius: '8px', background: 'white', padding: '7px' }}>
                       {gunlukIsEmriYukleniyor ? <div style={{ fontSize: '11px', padding: '6px' }}>Günlük liste yükleniyor...</div> : gunlukIsEmirleri.length ? gunlukIsEmirleri.map(ie => (
@@ -1440,45 +1443,8 @@ export default function DepoPage({ context, onStockRefresh }) {
                 color: '#0f172a'
               }}
             >
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1.4fr 1fr',
-                  gap: '12px',
-                  borderBottom: '2px solid #0f766e',
-                  paddingBottom: '12px',
-                  alignItems: 'center'
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: '12px', fontWeight: 900, color: '#15803d', letterSpacing: '0.5px' }}>
-                    CSR PLASTIC
-                  </div>
-                  <h3 style={{ margin: '2px 0 0 0', fontSize: '20px', fontWeight: 900, color: '#0f172a' }}>
-                    SEVKİYAT FORMU
-                  </h3>
-                  <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
-                    Yetkili: {aktifKullaniciAdi}
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    border: '1px solid #94a3b8',
-                    borderRadius: '8px',
-                    padding: '8px 10px',
-                    fontSize: '12px',
-                    backgroundColor: '#f8fafc',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '4px'
-                  }}
-                >
-                  <div><b>Doküman No:</b> {sevkiyatFormu.dokumanNo}</div>
-                  <div><b>İlk Yayın Tarihi:</b> {sevkiyatFormu.ilkYayinTarihi}</div>
-                  <div><b>Revizyon Tarihi / No:</b> {sevkiyatFormu.revizyonTarihiNo}</div>
-                </div>
-              </div>
+              <FormBaslik no="DPL.FR.004" />
+              <div style={{ fontSize: '11px', color: '#475569' }}>Yetkili: {aktifKullaniciAdi}</div>
 
               <div
                 className="no-print"

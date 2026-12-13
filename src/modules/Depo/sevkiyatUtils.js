@@ -1,3 +1,5 @@
+import { ILK_YAYIN, revizyonMetni } from '../../formlar/formUstBilgi.js'
+
 export const SEVKİYAT_KONTROL_MADDELERI = [
   'Araç İçi Temizliği',
   'Koku Varlığı',
@@ -7,9 +9,9 @@ export const SEVKİYAT_KONTROL_MADDELERI = [
 
 export function bosSevkiyatFormuOlustur(bugunTarih) {
   return {
-    dokumanNo: 'DPL.FR.003',
-    ilkYayinTarihi: '19.07.2024',
-    revizyonTarihiNo: '12.12.2024 / 04',
+    dokumanNo: 'DPL.FR.004',
+    ilkYayinTarihi: ILK_YAYIN,
+    revizyonTarihiNo: revizyonMetni('DPL.FR.004'),
     firma: '',
     sevkAdresi: '',
     aracPlaka: '',

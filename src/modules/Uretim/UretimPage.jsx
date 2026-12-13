@@ -25,6 +25,8 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { supabase, CSR_URETIM_PILOT, CSR_URETIM_ONAY } from '../../supabaseClient'
 import { uretimVeBigBagKaydet } from './uretimService.js'
 import { rLdpeKodNormalizeEt } from '../Depo/depoUtils.js'
+import { formUstBilgi } from '../../formlar/formUstBilgi.js'
+import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 
 export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bugunTarih, onDepoVerileriYenile, yetkiOzeti, arsivHedef, arsiveGit, sadeceAyristirma = false, ortakGunluk = null }) {
   const bugun = bugunTarih || tarihOtele('', 0)
@@ -108,9 +110,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
   const [aktifSaatIndex, setAktifSaatIndex] = useState(0)
   const khfTaslak = useFormTaslak({uid,form:'uretim_hat_kontrol',enabled:!pilotEnabled && !arsivModu && (!sadeceAyristirma && formGiris),initial:()=>({
-    dokuman_no: 'ÜRT.FR.002',
-    ilk_yayin_tarihi: '25.11.2024',
-    revizyon_tarihi_no: '',
+    ...formUstBilgi('ÜRT.FR.003'),
     tarih: formScope.gun,
     is_emri_no: '',
     hammadde_lot_no: '',
@@ -128,9 +128,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const khf = khfTaslak.data, setKhf = khfTaslak.set
 
   const [ief, setIef] = useState({
-    dokuman_no: 'ÜRT.FR.008',
-    ilk_yayin_tarihi: '14.05.2024',
-    revizyon_tarihi_no: '08.06.2026/003',
+    ...formUstBilgi('ÜRT.FR.001'),
     is_emri_no: '',
     tarih: bugun,
     ayristirma_lot_no: '',
@@ -199,9 +197,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const secimDegistir=(setter,id,checked)=>setter(prev=>checked?[...new Set([...prev,id])]:prev.filter(x=>x!==id))
   const emirKayitKilidi = useRef(false)
   const ukfTaslak = useFormTaslak({uid,form:'uretim_kayit',enabled:!pilotEnabled && !arsivModu && (!sadeceAyristirma && formGiris),initial:()=>({
-    dokuman_no: 'ÜRT.FR.001',
-    ilk_yayin_tarihi: '14.05.2024',
-    revizyon_tarihi_no: '10.03.2026/04',
+    ...formUstBilgi('ÜRT.FR.002'),
     is_emri_no: '',
     vardiya: formScope.vardiya === 1 ? 'SABAH' : 'GECE',
     tarih: formScope.gun,
@@ -240,9 +236,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const ukf = ukfTaslak.data, setUkf = ukfTaslak.set
 
   const mkfTaslak = useFormTaslak({uid,form:'uretim_makina',enabled:!pilotEnabled && !arsivModu && (!sadeceAyristirma && formGiris),initial:()=>({
-    dokuman_no: 'ÜRT.FR.003',
-    ilk_yayin_tarihi: '14.05.2024',
-    revizyon_tarihi_no: '25.11.2024 / 02',
+    ...formUstBilgi('ÜRT.FR.004'),
     is_emri_no: '',
     hammadde_lot_no: '',
     vardiya: formScope.vardiya === 1 ? 'SABAH' : 'GECE',
@@ -257,9 +251,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const mkf = mkfTaslak.data, setMkf = mkfTaslak.set
 
   const acfTaslak = useFormTaslak({uid,form:'ayristirma_cizelge',enabled:!arsivModu && (sadeceAyristirma && ayrGiris),initial:()=>({
-    dokuman_no: 'ÜRT.FR.004',
-    ilk_yayin_tarihi: '14.05.2024',
-    revizyon_tarihi_no: '',
+    ...formUstBilgi('ÜRT.FR.006'),
     is_emri_no: '',
     tarih: formScope.gun,
     vardiya: formScope.vardiya === 1 ? 'SABAH' : 'GECE',
@@ -475,6 +467,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
     const kayit = {
       ...acf,
+      ...formUstBilgi('ÜRT.FR.006'),
       verilen_toplam_kg: girenKg,
       toplam_kg: cikanKg,
       fark_kg: farkKg,
@@ -563,6 +556,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
     const kayit = {
       ...khf,
+      ...formUstBilgi('ÜRT.FR.003'),
       yerel_id: `kh-${Date.now()}`,
       olusturan_kullanici: aktifKullaniciAdi || khf.formu_dolduran || 'Operatör',
       olusturulma_zamani: new Date().toISOString()
@@ -589,7 +583,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       setMesaj(`Kontrol formu veritabanına kaydedilemedi: ${error.message}`)
     } else {
       try { await khfTaslak.finish() } catch (e) { setMesaj('Kayıt tamamlandı ancak taslak temizlenemedi. Tekrar göndermeden arşivi kontrol edin.'); gecmisiYukle(); return }
-      setMesaj(`✓ Üretim Hattı Kontrol Formu (ÜRT.FR.002 - ${kayit.vardiya_tipi}) kaydedildi.`)
+      setMesaj(`✓ Üretim Hattı Kontrol Formu (ÜRT.FR.003 - ${kayit.vardiya_tipi}) kaydedildi.`)
       gecmisiYukle()
     }
     } catch(e) { setMesaj('Kayıt sonucu doğrulanamadı; taslak korundu. '+(e?.message||'')) } finally { taslakKayitKilidi.current=false; setKaydediliyor(false) }
@@ -660,6 +654,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
     const kayit = {
       ...ief,
+      ...formUstBilgi('ÜRT.FR.001'),
       is_emri_no: null,
       yerel_id: `ie-${Date.now()}`,
       olusturan_kullanici: aktifKullaniciAdi || ief.imza || 'Planlama',
@@ -826,7 +821,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
     try {
       const dbPayload = {
-        dokuman_no: ukf.dokuman_no,
+        dokuman_no: 'ÜRT.FR.002',
         is_emri_no: isEmri,
         vardiya: ukf.vardiya,
         tarih: ukf.tarih || null,
@@ -916,6 +911,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     const birlesikHat = hatEtiketiOlustur(mkf)
     const kayit = {
       ...mkf,
+      ...formUstBilgi('ÜRT.FR.004'),
       hat_secimi: birlesikHat,
       yerel_id: `m-${Date.now()}`,
       kaydeden: aktifKullaniciAdi || mkf.formu_dolduran || 'Operatör',
@@ -942,7 +938,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
       setMesaj(`Makina kullanım formu veritabanına kaydedilemedi: ${error.message}`)
     } else {
       try { await mkfTaslak.finish() } catch (e) { setMesaj('Kayıt tamamlandı ancak taslak temizlenemedi. Tekrar göndermeden arşivi kontrol edin.'); gecmisiYukle(); return }
-      setMesaj('✓ Makina Kullanım Formu (ÜRT.FR.003) kaydedildi.')
+      setMesaj('✓ Makina Kullanım Formu (ÜRT.FR.004) kaydedildi.')
       gecmisiYukle()
     }
     } catch(e) { setMesaj('Kayıt sonucu doğrulanamadı; taslak korundu. '+(e?.message||'')) } finally { taslakKayitKilidi.current=false; setKaydediliyor(false) }
@@ -1123,10 +1119,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           @media(max-width:540px){.csr-uretim-sekmeler{grid-template-columns:repeat(2,minmax(0,1fr))}.csr-uretim-sekmeler button{font-size:12px;min-height:64px}}
         `}</style>
         {[
-          ['uretim_kayit',formGor,'📋','Üretim Kayıt','ÜRT.FR.001'],
-          ['makina_kullanim',formGor,'⚙️','Makine Kullanım','ÜRT.FR.003'],
-          ['hat_kontrol',formGor,'☑️','Hat Kontrol','ÜRT.FR.002'],
-          ['is_emri',emirGor,'📄','İş Emirleri','ÜRT.FR.008'],
+          ['uretim_kayit',formGor,'📋','Üretim Kayıt','ÜRT.FR.002'],
+          ['makina_kullanim',formGor,'⚙️','Makine Kullanım','ÜRT.FR.004'],
+          ['hat_kontrol',formGor,'☑️','Hat Kontrol','ÜRT.FR.003'],
+          ['is_emri',emirGor,'📄','İş Emirleri','ÜRT.FR.001'],
           ['onay',pilotEnabled,'📝',onay.profile?.amir?'Personel Onayları':'Form Onayları',onay.profile?.amir?`${onay.rows.filter(r=>r.durum==='ONAY_BEKLIYOR').length} bekleyen`:'Gönderdiğim formlar'],
           ['qr_cuval',qrGor,'🔳','QR Çuval','Ara ürün kg + doldu'],
           ['bigbag',bigbagGor,'📦','BigBag Yönetimi','Stok ve günlük rapor'],
@@ -1188,18 +1184,19 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
               gap: '12px'
             }}
           >
+            <FormBaslik no={({ uretim: 'ÜRT.FR.002', is_emri: 'ÜRT.FR.001', kontrol: 'ÜRT.FR.003', ayristirma: 'ÜRT.FR.006' })[detayModal.tip] || 'ÜRT.FR.004'} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #15803d', paddingBottom: '10px' }}>
               <div>
                 <div style={{ fontSize: '11px', fontWeight: 800, color: '#16a34a' }}>
                   {detayModal.tip === 'uretim'
-                    ? 'ÜRETİM KAYIT FORMU DETAYI (ÜRT.FR.001)'
+                    ? 'ÜRETİM KAYIT FORMU DETAYI (ÜRT.FR.002)'
                     : detayModal.tip === 'is_emri'
-                    ? 'İŞ EMRİ FORMU DETAYI (ÜRT.FR.008)'
+                    ? 'İŞ EMRİ FORMU DETAYI (ÜRT.FR.001)'
                     : detayModal.tip === 'kontrol'
-                    ? 'ÜRETİM HATTI KONTROL FORMU DETAYI (ÜRT.FR.002)'
+                    ? 'ÜRETİM HATTI KONTROL FORMU DETAYI (ÜRT.FR.003)'
                     : detayModal.tip === 'ayristirma'
-                    ? 'AYRIŞTIRMA ÇİZELGESİ DETAYI'
-                    : 'MAKİNA KULLANIM FORMU DETAYI (ÜRT.FR.003)'}
+                    ? 'AYRIŞTIRMA ÇİZELGESİ DETAYI (ÜRT.FR.006)'
+                    : 'MAKİNA KULLANIM FORMU DETAYI (ÜRT.FR.004)'}
                 </div>
                 <h3 style={{ margin: '2px 0 0 0', fontSize: '18px', fontWeight: 800, color: '#14532d' }}>
                   {detayModal.kayit.tarih || '-'}
@@ -1466,18 +1463,8 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         <form onSubmit={ayristirmaFormuKaydet} style={kartStil}>
           {gunlukBilgi}
           <FormTaslakDurum taslak={acfTaslak}/><fieldset disabled={acfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #15803d', paddingBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: '#15803d' }}>CSR PLASTIC • AYRIŞTIRMA ÇİZELGESİ</div>
-              <h3 style={{ margin: '2px 0 0 0', fontSize: '18px', fontWeight: 800, color: '#14532d' }}>
-                {acf.dokuman_no}
-              </h3>
-            </div>
-            <div style={{ fontSize: '11px', color: '#334155', textAlign: 'right' }}>
-              <div><b>İlk Yayın:</b> {acf.ilk_yayin_tarihi}</div>
-              <div><b>Toplam Çıkan:</b> {aktifAyristirmaToplamKg.toLocaleString('tr-TR')} kg</div>
-            </div>
-          </div>
+          <FormBaslik no="ÜRT.FR.006" />
+          <div style={{ fontSize: '12px', color: '#334155', textAlign: 'right' }}><b>Toplam Çıkan:</b> {aktifAyristirmaToplamKg.toLocaleString('tr-TR')} kg</div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <label style={etiketStil}>
@@ -1701,16 +1688,8 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         <form onSubmit={kontrolFormuKaydet} style={kartStil}>
           {gunlukBilgi}
           {!pilotEnabled && <FormTaslakDurum taslak={khfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('hat_kontrol', true) : khfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #15803d', paddingBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: '#15803d' }}>CSR PLASTIC • ÜRETİM HATTI KONTROL FORMU</div>
-              <h3 style={{ margin: '2px 0 0 0', fontSize: '18px', fontWeight: 800, color: '#14532d' }}>ÜRT.FR.002</h3>
-            </div>
-            <div style={{ fontSize: '11px', color: '#334155', textAlign: 'right' }}>
-              <div><b>İlk Yayın:</b> {khf.ilk_yayin_tarihi}</div>
-              <div><b>Dolu Saat:</b> {doluSaatSayisi} / {khf.satirlar.length}</div>
-            </div>
-          </div>
+          <FormBaslik no="ÜRT.FR.003" />
+          <div style={{ fontSize: '12px', color: '#334155', textAlign: 'right' }}><b>Dolu Saat:</b> {doluSaatSayisi} / {khf.satirlar.length}</div>
 
           <div>
             <span style={etiketStil}>VARDİYA SEÇİMİ (TEK FORMDA GÜNDÜZ / GECE)</span>
@@ -1728,10 +1707,6 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
             <label style={etiketStil}>
               TARİH
               <input type="date" readOnly={pilotEnabled || emirBaglaAktif} value={khf.tarih} onChange={e => setKhf({ ...khf, tarih: e.target.value })} style={inputStil} />
-            </label>
-            <label style={etiketStil}>
-              REVİZYON TARİHİ / NO
-              <input type="text" value={khf.revizyon_tarihi_no} onChange={e => setKhf({ ...khf, revizyon_tarihi_no: e.target.value })} placeholder="Opsiyonel" style={inputStil} />
             </label>
           </div>
 
@@ -1892,16 +1867,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
       {!arsivModu && emirGiris && aktifForm === 'is_emri' && (
         <form onSubmit={isEmriKaydet} style={kartStil}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #0f766e', paddingBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: '#0f766e' }}>CSR PLASTIC • GÜNLÜK İŞ PLANLAMA</div>
-              <h3 style={{ margin: '2px 0 0 0', fontSize: '18px', fontWeight: 800, color: '#134e4a' }}>İŞ EMRİ FORMU (ÜRT.FR.008)</h3>
-            </div>
-            <div style={{ fontSize: '11px', color: '#334155', textAlign: 'right' }}>
-              <div><b>İlk Yayın:</b> {ief.ilk_yayin_tarihi}</div>
-              <div><b>Revizyon:</b> {ief.revizyon_tarihi_no}</div>
-            </div>
-          </div>
+          <FormBaslik no="ÜRT.FR.001" />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <label style={etiketStil}>
@@ -2270,16 +2236,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         <form onSubmit={uretimFormuKaydet} style={kartStil}>
           {gunlukBilgi}
           {!pilotEnabled && <FormTaslakDurum taslak={ukfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('uretim_kayit', true) : ukfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #15803d', paddingBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: '#15803d' }}>CSR PLASTIC • ÜRETİM KAYIT FORMU</div>
-              <h3 style={{ margin: '2px 0 0 0', fontSize: '18px', fontWeight: 800, color: '#14532d' }}>ÜRT.FR.001</h3>
-            </div>
-            <div style={{ fontSize: '11px', color: '#334155', textAlign: 'right' }}>
-              <div><b>İlk Yayın:</b> {ukf.ilk_yayin_tarihi}</div>
-              <div><b>Revizyon:</b> {ukf.revizyon_tarihi_no}</div>
-            </div>
-          </div>
+          <FormBaslik no="ÜRT.FR.002" />
 
           <div style={baslikStil}>İŞ EMRİ, VARDİYA VE TARİH</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
@@ -2604,16 +2561,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         <form onSubmit={makinaFormuKaydet} style={kartStil}>
           {gunlukBilgi}
           {!pilotEnabled && <FormTaslakDurum taslak={mkfTaslak}/>}<fieldset disabled={pilotEnabled ? pilotFormDisabled('makina_kullanim', true) : mkfTaslak.blocked || kaydediliyor || (emirBaglaAktif && !emirHazir)} style={{border:0,padding:0,margin:0,minWidth:0}}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #15803d', paddingBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-            <div>
-              <div style={{ fontSize: '11px', fontWeight: 800, color: '#15803d' }}>CSR PLASTIC • ÜRETİM HATTI MAKİNA KULLANIM FORMU</div>
-              <h3 style={{ margin: '2px 0 0 0', fontSize: '18px', fontWeight: 800, color: '#14532d' }}>ÜRT.FR.003</h3>
-            </div>
-            <div style={{ fontSize: '11px', color: '#334155', textAlign: 'right' }}>
-              <div><b>İlk Yayın:</b> {mkf.ilk_yayin_tarihi}</div>
-              <div><b>Revizyon:</b> {mkf.revizyon_tarihi_no}</div>
-            </div>
-          </div>
+          <FormBaslik no="ÜRT.FR.004" />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <label style={etiketStil}>

@@ -6,6 +6,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { supabase, CSR_URETIM_PILOT } from '../../supabaseClient'
 import { useBildirimState } from '../../components/csrBildirim.js'
 import { QR_SEBEPLER, QR_OLUSTURMA_ADETLERI, QR_DURUM_ETIKET, qrNoAyikla, kgCoz, sebepAdi, kgMetni, qrHata, bigbagSonucMetni } from './qrCuvalKurallari.js'
+import { FormEtiketi } from '../../formlar/FormBaslik.jsx'
 
 const kart = { border: '1px solid #bbdfc5', borderRadius: 12, padding: 12, background: '#fff', display: 'grid', gap: 10 }
 const alan = { width: '100%', minWidth: 0, padding: 10, border: '1px solid #a7c4b0', borderRadius: 8, boxSizing: 'border-box', fontSize: 15, background: '#fff', color: '#14532d' }
@@ -246,6 +247,7 @@ export default function QrCuval() {
   const kgAcik = cuval && ['BOS', 'ACIK'].includes(cuval.durum)
 
   return <div className="no-print" style={{ display: 'grid', gap: 12, color: '#14532d' }}>
+    <FormEtiketi no="ÜRT.FR.005" />
     {mesaj && <p role="status" style={{ margin: 0, padding: 10, borderRadius: 8, background: '#f0fdf4', border: '1px solid #86efac' }}>{mesaj}</p>}
 
     <section style={kart}>

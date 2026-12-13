@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { B5_AKTIF, b5Rpc } from './bigbagB5.js'
 import KameraCekim from './KameraCekim.jsx'
 import { numuneYukle } from './numuneStorage.js'
+import { FormEtiketi } from '../formlar/FormBaslik.jsx'
 const fmt = v => Number.isFinite(Number(v)) && v != null ? Number(v).toLocaleString('tr-TR',{maximumFractionDigits:3}) : '—'
 const dt = v => v ? new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'}) : '—'
 const card={border:'1px solid #bbf7d0',borderRadius:12,padding:12,background:'#fff',color:'#14532d',display:'grid',gap:10,marginBottom:10}
@@ -71,7 +72,7 @@ export default function BigBagYonetim({mode,onStockRefresh,onLabel,refreshKey,se
   if(!perm.aktif||(!(canList&&showList)&&!(perm.rapor&&showReport)))return null
   const visible=rows.filter(r=>(filter==='all'||r.teslim_durumu===filter)&&[r.seri_no,r.urun_kodu,r.operator,r.is_emri].some(v=>String(v||'').toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR'))))
   return <section className="no-print" style={card}>
-    <strong>{canList&&showList?(mode==='amir'?'BigBag yönetimi – vardiya amiri':'Üretimden fiziksel teslim / QR'):'BigBag stok raporları'}</strong>
+    <strong>{canList&&showList?(mode==='amir'?'BigBag yönetimi – vardiya amiri':'Üretimden fiziksel teslim / QR'):'BigBag stok raporları'}</strong><FormEtiketi no="DPL.FR.002" />
     {notice(msg,error)}
     {showList&&!canList&&mode==='depo'&&<button type="button" style={neutral} disabled={busy} onClick={()=>run(refreshPerm)}>Teslim yetkisini yenile</button>}
     {showList&&canList&&<details open={section===undefined?undefined:true}><summary style={{fontWeight:700,cursor:'pointer'}}>{mode==='amir'?'Üretim BigBag kayıtları':'Teslim bekleyen ve alınan BigBag kayıtları'}</summary>

@@ -31,3 +31,15 @@ test('forklift formundaki sorular veritabanı şablonuyla aynı', () => {
   const sorular = fk.alanlar.filter(([b]) => b.startsWith('Kontrol')).flatMap(([, a]) => a)
   for (const s of sorular) assert.ok(sql.includes(s), 'Migration içinde yok: ' + s)
 })
+
+test('her form numarası en az bir ekranda kullanılıyor, eski numara kalmadı', async () => {
+  const { readdirSync, statSync } = await import('node:fs')
+  const { join } = await import('node:path')
+  const kok = new URL('../src/', import.meta.url).pathname
+  const dosyalar = []
+  const gez = d => { for (const a of readdirSync(d)) { const p = join(d, a); if (statSync(p).isDirectory()) { if (a !== 'formlar') gez(p) } else if (/\.(jsx?|mjs)$/.test(a)) dosyalar.push(p) } }
+  gez(kok)
+  const metin = dosyalar.map(p => readFileSync(p, 'utf8')).join('\n')
+  for (const f of FORMLAR) assert.ok(metin.includes(`'${f.no}'`) || metin.includes(`"${f.no}"`), `${f.no} ${f.ad} hiçbir ekranda yok`)
+  for (const eski of ['ÇEV.FR.006', "ilk_yayin_tarihi: '14.05.2024'", '19.07.2024', '25.11.2024']) assert.ok(!metin.includes(eski), 'Eski üst bilgi kaldı: ' + eski)
+})

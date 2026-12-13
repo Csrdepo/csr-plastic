@@ -1,5 +1,6 @@
 import { formlar, mekanik, saatlik, bakim, cuval, dozajNedenleri, kontrolSaatleri } from './aritmaFormlari.js'
 import './aritma.css'
+import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 const evetHayir=['Evet','Hayır']
 function Alan({ad,k,veri,yaz,secenek,tip='text',min,max,step}) {
  return <label className="aritma-alan"><span>{ad}</span>{secenek?<select value={veri[k]??''} onChange={e=>yaz(k,e.target.value)}><option value="">Seçiniz</option>{secenek.map(s=><option key={s}>{s}</option>)}</select>:tip==='textarea'?<textarea value={veri[k]??''} onChange={e=>yaz(k,e.target.value)}/>:<input type={tip} min={min} max={max} step={step} value={veri[k]??''} onChange={e=>yaz(k,e.target.value)}/>}</label>
@@ -8,7 +9,7 @@ export default function AritmaForm({tab,veri,yaz,vardiya,gun,operator,disabled,s
  const f=formlar.find(x=>x.id===tab), a=(k,ad,secenek,tip,min,max,step)=><Alan key={k} {...{k,ad,secenek,tip,min,max,step,veri,yaz}}/>, ev=(k,ad)=>a(k,ad,evetHayir), num=(k,ad,max)=>a(k,ad,undefined,'number',0,max,'any'), not=(k,ad)=>a(k,ad,undefined,'textarea')
  const grup=(ad,children)=><fieldset key={ad}><legend>{ad}</legend><div className="aritma-grid">{children}</div></fieldset>
  return <fieldset disabled={disabled} className="aritma-form">
- <h3>Atıksu Arıtma Tesisi {f.ad} Formu</h3><p>{f.no} | İlk yayın: {f.ilk} | Revizyon: {f.rev}</p>
+ <FormBaslik no={f.no} ad={`Atıksu Arıtma Tesisi ${f.ad} Formu`}/>
  <p>Tarih: {gun} · Vardiya: {vardiya} · Operatör: {operator}</p>
  {tab==='mekanik'&&<>{mekanik.map(([ad,items],i)=>grup(ad,items.map((s,j)=>a(`m${i}_${j}`,s,['Sorunsuz (✓)','Arızalı']))))}{grup('Filtre Pres Basınç Kontrolü',[a('basinc','Basınç aralığı',['200 bar altında','200–250 bar','250–300 bar','300 bar üstünde']),a('basincDurum','Kontrol sonucu',['Sorunsuz (✓)','Arızalı']),a('bildirilen','Arızanın bildirildiği kişi'),not('aciklama','Açıklama / üst yetkiliye bilgi verildi mi?')])}<p>Form notu: Basınç için belgede 250 bar üzeri belirtilmiştir. Uygulama ekipman çalıştırma talimatı vermez; arıza halinde yetkili bakım prosedürüne başvurunuz.</p></>}
  {tab==='saatlik'&&<>{!vardiya?<p>Kontrol satırlarını görmek için vardiya seçiniz.</p>:<div className="aritma-scroll"><table><thead><tr><th rowSpan="2" scope="col">2 Saatlik Kontrol</th>{saatlik.map(([ad,items])=><th key={ad} colSpan={items.length} scope="colgroup">{ad}</th>)}</tr><tr>{saatlik.flatMap(([ad,items])=>items.map(s=><th scope="col" key={ad+s}>{s}</th>))}</tr></thead><tbody>{(saatler??kontrolSaatleri(vardiya)).map(s=><tr key={s}><th scope="row">{s}</th>{saatlik.flatMap(([ad,items],i)=>items.map((x,j)=>{const k=`${s}_${i}_${j}`;return <td key={k}><input disabled={disabled || !slotAcik(s)} aria-label={`${s} ${ad} ${x}`} value={veri[k]??''} onChange={e=>yaz(k,e.target.value)}/></td>}))}</tr>)}</tbody></table></div>}{grup('Vardiya notları',[not('not','Notlar')])}</>}

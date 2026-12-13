@@ -6,9 +6,7 @@ import { mekanik, saatlik, bakim as aritmaBakim, cuval, dozajNedenleri } from '.
 import { vardiyaSaatSatirlariOlustur, yeniSatir } from '../modules/Uretim/uretimFormKurallari.js'
 import { bosSevkiyatFormuOlustur, SEVKİYAT_KONTROL_MADDELERI } from '../modules/Depo/sevkiyatUtils.js'
 import { BASVURU_TURLERI } from '../modules/Istek/data/basvuruTurleri.js'
-import revizyonKaydi from './formRevizyonlari.json' with { type: 'json' }
-
-export const ILK_YAYIN = '01.01.2027'
+export { ILK_YAYIN, revizyonMetni, revizyonGecmisi, formUstBilgi, formEtiketMetni } from './formUstBilgi.js'
 
 export const BOLUMLER = {
   URT: 'Üretim / Ayrıştırma / Forklift', HMD: 'Hammadde', DPL: 'Depo', CEV: 'Arıtma', BKM: 'Bakım', YNT: 'Yönetim',
@@ -132,11 +130,3 @@ export function formImzaVerisi(f) {
 }
 
 export function formBul(no) { return FORMLAR.find(f => f.no === no) || null }
-
-// "—" (revizyonsuz) ya da "15.03.2027 / 01"
-export function revizyonMetni(no) {
-  const r = revizyonKaydi[no]?.revizyonlar || []
-  const son = r[r.length - 1]
-  return son ? `${son.tarih} / ${String(son.no).padStart(2, '0')}` : '— / 00'
-}
-export function revizyonGecmisi(no) { return revizyonKaydi[no]?.revizyonlar || [] }

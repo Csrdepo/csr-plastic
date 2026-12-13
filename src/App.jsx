@@ -35,6 +35,7 @@ import { gorselDataUrl } from './modules/Depo/gorselUtils.js'
 import { emirFiltreleri } from './components/filtreKurallari.js'
 import { numuneYukle, numuneGoster } from './components/numuneStorage.js'
 import { rLdpeKodNormalizeEt, rLdpeKayitMi, sayisalDegerCikar, gecmisDizisiAl, yeniGecmisKaydiOlustur, yerelTarihStr, urunRengiGetir } from './modules/Depo/depoUtils.js'
+import { formUstBilgi } from './formlar/formUstBilgi.js'
 
 
 
@@ -606,9 +607,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
     const { error } = await sevkiyatFormuKaydetServis({
       olusturan_email: aktifEmail,
-      dokuman_no: sevkiyatFormu.dokumanNo,
-      ilk_yayin_tarihi: sevkiyatFormu.ilkYayinTarihi,
-      revizyon_tarihi_no: sevkiyatFormu.revizyonTarihiNo,
+      ...formUstBilgi('DPL.FR.004'),
       firma: sevkiyatFormu.firma.trim() || null,
       sevk_adresi: sevkiyatFormu.sevkAdresi.trim() || null,
       arac_plaka: sevkiyatFormu.aracPlaka.trim() || null,

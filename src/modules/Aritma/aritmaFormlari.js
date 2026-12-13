@@ -1,8 +1,8 @@
 export const formlar = [
- {id:'mekanik', no:'ÇEV.FR.002', ad:'Mekanik Kontrol', ilk:'02.04.2025', rev:'21.10.2025/01'},
- {id:'saatlik', no:'ÇEV.FR.003', ad:'Saatlik Kontrol', ilk:'17.04.2024', rev:'25.09.2025/01'},
- {id:'teslim', no:'ÇEV.FR.004', ad:'Vardiya Teslim', ilk:'17.04.2024', rev:'05.12.2025/04'},
- {id:'bakim', no:'ÇEV.FR.006', ad:'Bakım', ilk:'02.09.2024', rev:'21.10.2025/01'},
+ {id:'mekanik', no:'ÇEV.FR.001', ad:'Mekanik Kontrol'},
+ {id:'saatlik', no:'ÇEV.FR.002', ad:'Saatlik Kontrol'},
+ {id:'teslim', no:'ÇEV.FR.003', ad:'Vardiya Teslim'},
+ {id:'bakim', no:'ÇEV.FR.004', ad:'Bakım'},
 ]
 export const mekanik = [
  ['pH Sensörleri Kontrolü',['İlk Reaksiyon Tankı','Son Kontrol Tankı']],

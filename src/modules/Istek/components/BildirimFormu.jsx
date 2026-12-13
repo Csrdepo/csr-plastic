@@ -1,4 +1,5 @@
 ﻿import BasvuruTurleri from './BasvuruTurleri'
+import { FormEtiketi } from '../../../formlar/FormBaslik.jsx'
 
 export default function BildirimFormu({
   kartStili,
@@ -18,6 +19,7 @@ export default function BildirimFormu({
       <h2 style={{ fontSize: 19, marginTop: 0 }}>
         + Yeni Bildirim Oluştur
       </h2>
+      <FormEtiketi no="YNT.FR.004" />
 
       <form onSubmit={bildirimGonder}>
         <label style={{ display: 'block', fontWeight: 600, marginBottom: 9 }}>

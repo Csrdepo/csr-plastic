@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { stokRpc, sayi } from '../Hammadde/hammaddeService'
+import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 import { KAFALAR, etkinKafa, aracMaddeleri, formDurumu, gonderilecekCevaplar, sorunlu, yeniKimlik, aracFormDurumu, kafaAdi } from './kontrolFormKurallari.js'
 
-// Vardiya başı forklift kontrol formu (ÜRT.FR.006). Yalnız aktif vardiyadaki forklift operatörü doldurur.
+// Vardiya başı forklift kontrol formu (ÜRT.FR.009). Yalnız aktif vardiyadaki forklift operatörü doldurur.
 export default function KontrolFormu({ araclar, aktif, yenile }) {
   const [sablon, setSablon] = useState(null), [sablonHata, setSablonHata] = useState('')
   const [aracId, setAracId] = useState(''), [kafa, setKafa] = useState(''), [cevaplar, setCevaplar] = useState({}), [saat, setSaat] = useState(''), [not, setNot] = useState('')
@@ -64,8 +65,8 @@ export default function KontrolFormu({ araclar, aktif, yenile }) {
   function vazgec() { bekleyen.current = null; setTekrar(false); setAracId(''); setMesaj(null) }
 
   return <section className="fk-panel fk-kontrol">
-    <h2>Forklift Günlük Kontrol Formu</h2>
-    <p className="fk-note">ÜRT.FR.006 · Her vardiya başında, aracı kullanmadan önce doldurulur.</p>
+    <FormBaslik no="ÜRT.FR.009" />
+    <p className="fk-note">Her vardiya başında, aracı kullanmadan önce doldurulur.</p>
     {mesaj && <p role="status" className={mesaj.hata ? 'fk-error' : 'fk-indirme-mesaj'}>{mesaj.metin}</p>}
     <div className="fk-grid">{araclar.map(a => <button key={a.id} className="fk-card fk-vehicle" aria-pressed={aracId === String(a.id)} disabled={kilitli || a.vardiya_kontrolu_var} onClick={() => aracSec(a)}>
       <strong>{a.arac_adi}</strong><span>{a.enerji_turu === 'MAZOT' ? 'Mazotlu' : 'Elektrikli'} · {a.degisebilir_atasman ? 'Kafa değişebilir' : kafaAdi(a.mevcut_atasman)}</span>

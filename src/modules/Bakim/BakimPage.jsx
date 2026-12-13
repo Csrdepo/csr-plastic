@@ -8,6 +8,7 @@ import { supabase } from '../../supabaseClient'
 import BakimRaporu from './BakimRaporu.jsx'
 
 import { bakimEkipUyesi, BAKIM_FURKAN_UID, BAKIM_ADMIN_UID, BAKIM_PERSONELLER, bakimAtamaYetkisi, bakimBugun, bakimGunlukYazabilir, bakimGunlukYonetebilir } from './bakimYetki.js'
+import { FormEtiketi } from '../../formlar/FormBaslik.jsx'
 const BAKIM_ARIZA_BUCKET = 'bakim-ariza-gorselleri'
 
 function sureFormatla(ms) {
@@ -383,7 +384,7 @@ export default function BakimPage({ kullanici, geri, oturum, arsiveGit, yetkiOze
         <form onSubmit={arizaEkle} style={{ ...kartStil, padding: 20, background: '#fffbeb' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 14 }}>
             <div>
-              <h3 style={sectionTitleStil}>Yeni Arıza Bildir</h3>
+              <h3 style={sectionTitleStil}>Yeni Arıza Bildir</h3><FormEtiketi no="BKM.FR.001" />
               <p style={{ margin: '6px 0 0', color: '#4b5563' }}>Arıza bilgilerini düzenli biçimde girin. Bakım ekibi bu kayda göre müdahaleyi başlatır.</p>
             </div>
             <div style={{ padding: '8px 12px', borderRadius: 999, background: '#fff', border: '1px solid #fde68a', fontWeight: 800, color: '#92400e' }}>Bildiren: {kullanici || email || '-'}</div>
@@ -598,7 +599,7 @@ export default function BakimPage({ kullanici, geri, oturum, arsiveGit, yetkiOze
           {panel === 'gunluk' && (
             <section style={{ ...kartStil, padding: 18, marginBottom: 18, background: '#eff6ff' }}>
               <div style={{ marginBottom: 16 }}>
-                <h3 style={sectionTitleStil}>Günlük Bakım İşleri</h3>
+                <h3 style={sectionTitleStil}>Günlük Bakım İşleri</h3><FormEtiketi no="BKM.FR.002" />
                 <p style={{ margin: '6px 0 0', color: '#64748b' }}>Rutin kontroller ve bakım notlarını düzenli şekilde kaydedin.</p>
               </div>
               {rutinYazabilir ? (

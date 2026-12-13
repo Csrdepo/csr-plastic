@@ -1,4 +1,4 @@
-// ÜRT.FR.006 Forklift günlük kontrol formu: hangi soru hangi araçta sorulur, sonuç nasıl hesaplanır.
+// ÜRT.FR.009 Forklift günlük kontrol formu: hangi soru hangi araçta sorulur, sonuç nasıl hesaplanır.
 // Veritabanı (csr_15_forklift_kontrol_kaydet) aynı kuralı uygular; burası yalnız ekran içindir.
 
 export const KAFALAR = ['BIÇAKLI', 'ATAŞMANLI']
