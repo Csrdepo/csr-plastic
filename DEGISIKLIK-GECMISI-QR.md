@@ -104,3 +104,16 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Gülcan Özel (İK) kendi izni: ilk ve son onay Seçil Hanım (tek adım).
 - Rol görünen adı: vardiya_izleme ve vardiya_sevkiyat → "Üst Yönetici" (canlı SQL: UPDATE csr_yetki.roller.ad; Vardiya Planı etiketi kodda güncellendi, sonraki yayında canlıya çıkar).
 - Bekleyen: kağıt form fotoğrafları, eski kayıt sayım sonucu.
+
+## V8F1 — Forklift vardiya başı kontrol formu (ÜRT.FR.006) (2026-12-13)
+- Canlı ön kontrol: şablon 0, kayıt 0, eski forklift form RPC'lerinin 5'i de authenticated'a kapalı.
+- Kararlar: elektrikli araçlara 2 akü sorusu eklendi; mazotluda operatör takılı kafayı seçer, sorular ona göre;
+  "uygun değil" → otomatik bakım arıza kaydı (öncelik Yüksek, konum Forklift; bildirim mevcut arıza tetikleyicisiyle).
+- Migration `20261213120000_csr_v8f1_forklift_kontrol_formu.sql` (yalnız ekleme): 4 boş sütun, yeni
+  `csr_15_forklift_kontrol_kaydet`, `csr_15_forklift_sablonlari_oku` authenticated'a açıldı, 23 maddelik şablon.
+  Eski form_kaydet/duzelt/iptal değişmedi, kapalı kaldı.
+- Soru sayısı: mazotlu 19, elektrikli bıçaklı 18, elektrikli ataşmanlı 18.
+- Yerel test: `11_v8f1_forklift_kontrol.sql` 26 kontrol TAMAM (V8E senaryosu da TAMAM); geri alma şeması birebir aynı.
+- Ekran: Forklift > "Vardiya Kontrol Formu" sekmesi (`KontrolFormu.jsx`, kurallar `kontrolFormKurallari.js`),
+  doldurulmamış araç uyarısı. npm test 166/166, build OK.
+- Durum: canlıya YÜKLENMEDİ (kullanıcı onayı bekleniyor).

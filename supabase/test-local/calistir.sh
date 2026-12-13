@@ -27,3 +27,6 @@ $P -f "$KOK/supabase/migrations/20261212200000_csr_v8e5_depo_ara_kapat_kapali.sq
 $P -f "$KOK/supabase/migrations/20261213100000_csr_v8e6_rapor_qr_ara.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261213100000_csr_v8e6_rapor_qr_ara.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/10_v8e_qr_cuval_senaryo.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$KOK/supabase/migrations/20261213120000_csr_v8f1_forklift_kontrol_formu.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261213120000_csr_v8f1_forklift_kontrol_formu.sql" >/dev/null   # tekrar
+$P -f "$(dirname "$0")/11_v8f1_forklift_kontrol.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
