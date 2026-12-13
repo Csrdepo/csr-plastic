@@ -65,3 +65,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - `scripts/yedek/canli-yedek-al.ps1`: canlının TAM yedeği (veri + şema), yalnız okur. Yöntem V8D_PAKET\UYGULA.ps1 ile aynı (Docker postgres:17.12 pg_dump, şifre her seferinde sorulur), migration adımı yok.
 - Kontroller: boyut ≥ 1 MB, pg_restore -l okunabilir, tablo verisi ≥ 50; başarısızsa boş dosya bırakmaz. `-Kopya` ile ikinci yere kopyalar.
 - Not: son tam yedek 11.12 (V8E0–V8E5 öncesi); 9.12 12:52 tarihli yedek 0 MB (başarısız).
+
+## Bekleyen işler / kararlar (2026-12-13)
+- Canlı veriler sahte; uygulama bitince işlem kayıtları sıfırlanacak (kullanıcı, rol, ürün kodu, vardiya tanımları kalacak). Veri yedeği şimdilik gerekmiyor; şema 12.12 dump + repo migration'ları.
+- Ankara: kendi sunucu + backend Python (ekip yazacak). Uygulama bitince kod dondurulacak, teslim paketi hazırlanacak: işlem listesi (≥58 RPC, 12 tablo), iş kuralları, karşılaştırma testleri, frontend bağlantı notu.
+- Ertelendi: sistem sahibi için "Rol değiştir".
+- Sırada: sabah raporu (gunluk-uretim-raporu) QR ara ürün kg'yi saymıyor; pazartesi QR gerçek testi; telefon kamerası; QR etiket yeniden basımda kod/sebep; "eski çuvallar aşağıda" yazısı.
