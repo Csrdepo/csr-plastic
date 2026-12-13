@@ -35,6 +35,9 @@ import { rLdpeKodNormalizeEt, rLdpeKayitMi, sayisalDegerCikar, gecmisDizisiAl, y
 
 
 
+// Ayrı görseli olmayan arşiv türleri (dosya yoksa kart görseli kırık görünüyordu).
+const ARSIV_GORSEL={ayristirma_makina:'ayristirma'}
+
 export default function App() {
   const [bigbagSaat, setBigbagSaat] = useState(() => Date.now())
   const bugunTarih = yerelTarihStr(new Date(bigbagSaat))
@@ -1786,7 +1789,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   if (oturum && !anaBolum && arsivMenu && arsivSecenekleri.length>0) {
     return <main className="csr-home csr-central-archive">
       <header className="csr-home-hero"><div className="csr-brand"><img src="/csr-menu/arsiv.webp" alt=""/><div><h1>Dijital Arşiv</h1><span>Geçmiş kayıtlar tek merkezde</span></div></div><button type="button" className="csr-archive-back" onClick={()=>setArsivMenu(false)}>← Ana sayfa</button></header>
-      <div id="csr-archive-panel" className="csr-archive-panel"><h2>Kayıt türü seçin</h2><p>Yalnızca erişim yetkiniz bulunan arşivler gösterilir.</p><div className="csr-archive-category-grid">{arsivSecenekleri.map(([b,h,label],i)=><button key={b+h} type="button" onClick={()=>arsiveGit(b,h)} className={'csr-menu-card '+(i%2?'csr-tone-cream':'csr-tone-mint')}><span className="csr-card-art"><img src={'/csr-archive/'+h+'.webp'} alt=""/></span><span className="csr-card-bottom"><span><strong>{label}</strong><small>Arşivi görüntüle</small></span><span className="csr-card-arrow" aria-hidden="true">›</span></span></button>)}</div></div>
+      <div id="csr-archive-panel" className="csr-archive-panel"><h2>Kayıt türü seçin</h2><p>Yalnızca erişim yetkiniz bulunan arşivler gösterilir.</p><div className="csr-archive-category-grid">{arsivSecenekleri.map(([b,h,label],i)=><button key={b+h} type="button" onClick={()=>arsiveGit(b,h)} className={'csr-menu-card '+(i%2?'csr-tone-cream':'csr-tone-mint')}><span className="csr-card-art"><img src={'/csr-archive/'+(ARSIV_GORSEL[h]||h)+'.webp'} alt="" onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/csr-archive/arsiv.webp'}}/></span><span className="csr-card-bottom"><span><strong>{label}</strong><small>Arşivi görüntüle</small></span><span className="csr-card-arrow" aria-hidden="true">›</span></span></button>)}</div></div>
     </main>
   }
   if (oturum && seciliArsiv) {

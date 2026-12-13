@@ -80,3 +80,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Test: yerel senaryo V8E_SENARYO_TAMAM (7 yeni V8E6 testi); geri alma birebir (662); rapor kodu sahte veriyle çalıştırıldı (QR var / QR okunamadı senaryoları doğru). npm test geçti.
 - Canlı SQL: YÜKLENDİ (CSR_V8E6_RAPOR_QR_ARA_OK).
 - Edge Function: canlı sürüm 8 önce okundu, repodaki eski sürümle aynıydı. Kullanıcı onayıyla Supabase bağlantısından yayınlandı → sürüm 9, ACTIVE, verify_jwt=false (eskisiyle aynı). Geri dönüş: eski index.ts (git d313a91^) yeniden yayınlanır.
+
+## Arşiv kartı görseli düzeltmesi (2026-12-13)
+- Sorun: "Ayrıştırma makina kullanım formları" kartının görseli kırık görünüyordu; `public/csr-archive/ayristirma_makina.webp` dosyası hiç yoktu.
+- Düzeltme (`src/App.jsx`): `ARSIV_GORSEL` eşlemesi (ayristirma_makina → ayristirma.webp) + herhangi bir görsel yüklenemezse genel arşiv görseli (`arsiv.webp`).
+- Test: `tests/arsiv-gorselleri.test.mjs` her arşiv kartının görsel dosyası olduğunu denetler (eski kodda başarısız, yeni kodda geçer). npm test 156/156, build OK.
