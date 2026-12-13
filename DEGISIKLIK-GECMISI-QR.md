@@ -168,3 +168,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Kısa üst bilgi satırı (FormEtiketi) kaldırıldı; aynı ekranlara İş Emri'ndeki logolu başlık (FormBaslik) panelin en üstüne kondu: Bakım (arıza, günlük bakım), Hammadde (mal kabul, bölge, tedarikçi, teslim), Forklift işleri (tır indirme, çekim, pres, ara mamul, arşiv), Depo (stok kaydı, günlük iş emirleri), QR Çuval, BigBag, Vardiya planı, Fazla mesai, Rol atama, İstek/Öneri.
 - Depo stok kaydı içindeki iş emri kutusunda ikinci başlık yok (aynı formun parçası).
 - Test: npm test 174/174, build tamam. Durum: daldaki, CANLIDA DEĞİL.
+
+## CANLIYA ALINDI — 13.12.2026 (kullanıcı onayıyla)
+- main = 62f430f (hızlı ileri alma; main'de daldan farklı commit yoktu). Vercel dağıtımı "success".
+- Kapsam: Forklift kontrol formu ekranları (V8F1–V8F4 arayüzü), Form Onayı sekmesi, Forklift arşiv kartı, "Üst Yönetici" etiketi, Formlar kartı, form kataloğu ve tüm ekranlarda logolu form başlığı.
+- Veritabanı değişikliği yok (V8F1–V8F4 daha önce canlıya yüklenmişti).
