@@ -85,3 +85,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Sorun: "Ayrıştırma makina kullanım formları" kartının görseli kırık görünüyordu; `public/csr-archive/ayristirma_makina.webp` dosyası hiç yoktu.
 - Düzeltme (`src/App.jsx`): `ARSIV_GORSEL` eşlemesi (ayristirma_makina → ayristirma.webp) + herhangi bir görsel yüklenemezse genel arşiv görseli (`arsiv.webp`).
 - Test: `tests/arsiv-gorselleri.test.mjs` her arşiv kartının görsel dosyası olduğunu denetler (eski kodda başarısız, yeni kodda geçer). npm test 156/156, build OK.
+
+## Dijital Arşiv: Ayrıştırma tek kart + Arıtma kartı (2026-12-13)
+- Ayrıştırma: "Ayrıştırma çizelgeleri" ve "Ayrıştırma makina kullanım formları" kartları tek "Ayrıştırma kayıtları" kartında birleşti; içeride "Çizelgeler / Makina kullanım formları" sekmeleri (`AyristirmaPilot.jsx` > `AyrArsiv`). Makina sekmesi eski kuralla: şef değil + makina_arsiv yetkisi.
+- Arıtma: yeni "Arıtma kayıtları" kartı (`AritmaArsiv`). Görür: arıtma şefi ve sistem sahibi (yönetici); operatör görmez. Salt okunur (varsayılan ONAYLANDI filtresi, yazdır var; düzelt/onay yok). Veri: mevcut `csr_aritma_liste`. Görsel: genel arşiv görseli.
+- Veritabanına dokunulmadı. Test: 158/158, build OK, lint uyarı sayısı değişmedi (138).

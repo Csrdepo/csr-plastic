@@ -20,6 +20,7 @@ const HammaddePage = lazy(() => import('./modules/Hammadde/HammaddePage.jsx'))
 import { uretimIsEmirleriniGetir, uretimIsEmriAra } from './modules/Uretim/uretimService.js'
 const BakimPage = lazy(() => import('./modules/Bakim/BakimPage.jsx'))
 const AritmaPage = lazy(() => import('./modules/Aritma/AritmaPage.jsx'))
+const AritmaArsiv = lazy(() => import('./modules/Aritma/AritmaPage.jsx').then(m => ({ default: m.AritmaArsiv })))
 const AyristirmaPage = lazy(() => import('./modules/Ayristirma/AyristirmaPage.jsx'))
 const UretimPage = lazy(() => import('./modules/Uretim/UretimPage.jsx'))
 const MerkeziArsivKayitlari = lazy(() => import('./components/MerkeziArsivKayitlari.jsx'))
@@ -36,7 +37,7 @@ import { rLdpeKodNormalizeEt, rLdpeKayitMi, sayisalDegerCikar, gecmisDizisiAl, y
 
 
 // Ayrı görseli olmayan arşiv türleri (dosya yoksa kart görseli kırık görünüyordu).
-const ARSIV_GORSEL={ayristirma_makina:'ayristirma'}
+const ARSIV_GORSEL={ayristirma_makina:'ayristirma',aritma_arsiv:'arsiv'}
 
 export default function App() {
   const [bigbagSaat, setBigbagSaat] = useState(() => Date.now())
@@ -228,8 +229,8 @@ export default function App() {
   if (bolumAcik('ayristirma') && ['Tüm yetkiler','Tüm kayıtları gör/düzelt','Görüntüleme'].includes(o['Ayrıştırma'])) {
     if (!ayrPilotAcik) arsivSecenekleri.push(['ayristirma','ayristirma','Ayrıştırma kayıtları'])
     else if (ayrArsivProfil && ayrArsivProfil.rol!=='ayristirma_operatoru') {
-      arsivSecenekleri.push(['ayristirma','ayristirma','Ayrıştırma çizelgeleri'])
-      if (ayrArsivProfil.makina_arsiv) arsivSecenekleri.push(['ayristirma','ayristirma_makina','Ayrıştırma makina kullanım formları'])
+      // Çizelge + makina formları tek kart; içeride sekmeli (AyristirmaPilot > AyrArsiv).
+      arsivSecenekleri.push(['ayristirma','ayristirma','Ayrıştırma kayıtları'])
     }
   }
   if (bolumAcik('uretim') && ['Tüm yetkiler','Oluştur + düzenle','Görüntüleme'].includes(o['İş emri'])) arsivSecenekleri.push(['uretim','is_emri','İş emri kayıtları'])
@@ -237,6 +238,8 @@ export default function App() {
   if (bolumAcik('bakim') && bakimEkipUyesi(oturum?.user, yetkiOzeti, rol)) arsivSecenekleri.push(['bakim','arsiv','Kapanan arızalar'],['bakim','gunluk_arsiv','Günlük bakım kayıtları'])
   if (bolumAcik('bakim')) arsivSecenekleri.push(['bakim','kendi_arsiv','Kapanan arıza bildirimlerim'])
   if (bolumAcik('istek') && yetkiler.includes('istek_oku')) arsivSecenekleri.push(['istek','istek_arsiv','Sonuçlanan başvurular'])
+  // Arıtma: şef ve sistem sahibi (yönetici) onaylı kayıtları salt okunur görür; operatör görmez (bugünkü erişimle aynı).
+  if (bolumAcik('aritma') && rol !== 'aritma_operatoru') arsivSecenekleri.push(['aritma','aritma_arsiv','Arıtma kayıtları'])
   function arsiveGit(bolum, hedef) {
     if (!oturum || !arsivSecenekleri.some(([b,h])=>b===bolum && h===hedef)) return
     if (anaBolum && !arsivHedef && ['uretim','bakim','istek','ayristirma'].includes(anaBolum) && !window.confirm('Kaydedilmemiş form girişleri kapanabilir. Arşive geçilsin mi?')) return
@@ -1796,7 +1799,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     return <main className="csr-module-shell csr-central-archive csr-archive-shell">
       <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/arsiv.webp" alt=""/><div><h1>Dijital Arşiv</h1><span>{seciliArsiv[2]}</span></div></div><button type="button" className="csr-archive-back" onClick={arsivMenuyeDon}>← Arşiv kategorileri</button><button type="button" className="csr-archive-back" onClick={()=>{setArsivHedef(null);setArsivMenu(false);setAnaBolum(null);window.scrollTo(0,0)}}>Ana sayfa</button></header>
       <Suspense fallback={<p role="status">Arşiv açılıyor…</p>}>
-        {anaBolum==='ayristirma' ? <AyristirmaPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} arsiveGit={arsiveGit}/> : anaBolum==='uretim' ? <UretimPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} onDepoVerileriYenile={verileriGetir}/> : anaBolum==='istek' ? <IstekPage key={oturum.user.id+arsivHedef} arsivModu kullanici={aktifKullaniciAdi} oturum={oturum} yetkiler={yetkiler} geri={arsivMenuyeDon}/> : <MerkeziArsivKayitlari user={oturum.user} key={oturum.user.id+arsivHedef} hedef={arsivHedef} sevkForm={depoIzin.sevkForm} admin={aktifEmail==='mustafa@csrplastic.com'} formaAktar={arsivdenSevkiyatDoldur} onSevkiyatTamamlandi={async()=>{const stok=await verileriGetir(); const listeler=await kayitliSevkiyatListeleriniGetir(); return stok&&listeler}}/>}
+        {anaBolum==='aritma' ? <AritmaArsiv key={oturum.user.id+arsivHedef}/> : anaBolum==='ayristirma' ? <AyristirmaPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} arsiveGit={arsiveGit}/> : anaBolum==='uretim' ? <UretimPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} onDepoVerileriYenile={verileriGetir}/> : anaBolum==='istek' ? <IstekPage key={oturum.user.id+arsivHedef} arsivModu kullanici={aktifKullaniciAdi} oturum={oturum} yetkiler={yetkiler} geri={arsivMenuyeDon}/> : <MerkeziArsivKayitlari user={oturum.user} key={oturum.user.id+arsivHedef} hedef={arsivHedef} sevkForm={depoIzin.sevkForm} admin={aktifEmail==='mustafa@csrplastic.com'} formaAktar={arsivdenSevkiyatDoldur} onSevkiyatTamamlandi={async()=>{const stok=await verileriGetir(); const listeler=await kayitliSevkiyatListeleriniGetir(); return stok&&listeler}}/>}
       </Suspense>
     </main>
   }
