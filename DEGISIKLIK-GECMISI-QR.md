@@ -163,3 +163,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Hat Kontrol formundaki elle yazılan "Revizyon tarihi/no" kutusu kaldırıldı (artık otomatik).
 - Arşivdeki eski kayıtlar kaydedildikleri numarayla görünür. Üretim kayıt detayı numarayı katalogdan gösterir (sunucudaki kayıt fonksiyonu hâlâ eski 'ÜRT.FR.001' yazıyor; veritabanı tarafı ayrıca, onayla düzeltilecek).
 - Test: npm test 174/174, build tamam; yeni test her form numarasının bir ekranda kullanıldığını ve eski üst bilgilerin kalmadığını denetler. Durum: daldaki, CANLIDA DEĞİL.
+
+## FORM-3 — Tüm form ekranlarında logolu tam başlık (kullanıcı isteği: "bütün ekranlar iş emri gibi")
+- Kısa üst bilgi satırı (FormEtiketi) kaldırıldı; aynı ekranlara İş Emri'ndeki logolu başlık (FormBaslik) panelin en üstüne kondu: Bakım (arıza, günlük bakım), Hammadde (mal kabul, bölge, tedarikçi, teslim), Forklift işleri (tır indirme, çekim, pres, ara mamul, arşiv), Depo (stok kaydı, günlük iş emirleri), QR Çuval, BigBag, Vardiya planı, Fazla mesai, Rol atama, İstek/Öneri.
+- Depo stok kaydı içindeki iş emri kutusunda ikinci başlık yok (aynı formun parçası).
+- Test: npm test 174/174, build tamam. Durum: daldaki, CANLIDA DEĞİL.

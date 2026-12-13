@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { stokRpc, sayi } from '../Hammadde/hammaddeService'
 import KontrolFormDetay from './KontrolFormDetay.jsx'
 import { gunYaz } from './kontrolFormKurallari.js'
-import { FormEtiketi } from '../../formlar/FormBaslik.jsx'
+import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 import './ForkliftPage.css'
 
 const SAYFA = 50
@@ -29,8 +29,8 @@ export default function ForkliftArsiv() {
   const gorunen = liste.filter(f => !arac || f.arac_adi === arac)
   return <main className="fk-page">
     <section className="fk-panel fk-indirme-form">
+      <FormBaslik no="ÜRT.FR.009" />
       <h2>Forklift Kontrol Formları</h2>
-      <FormEtiketi no="ÜRT.FR.009" />
       <p className="fk-note">Vardiya amirinin onayladığı formlar. Salt okunur.</p>
       <div className="fk-arsiv-filtre">
         <label>Başlangıç<input type="date" value={bas} max={bit} onChange={e => e.target.value && setBas(e.target.value)} /></label>

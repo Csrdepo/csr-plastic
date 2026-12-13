@@ -10,7 +10,7 @@ const DurumGrafigi = lazy(() => import('./DepoGrafikleri.jsx').then(m=>({default
 import BigBagYonetim from '../../components/BigBagYonetim.jsx'
 import { B5_AKTIF, b5Rpc } from '../../components/bigbagB5.js'
 import { CSR_URETIM_PILOT } from '../../supabaseClient'
-import { FormBaslik, FormEtiketi } from '../../formlar/FormBaslik.jsx'
+import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 // QR cuval aciksa ara urun cuvallari (eski acik cuvallar dahil) Uretim > QR Cuval'da yonetilir; depo yalniz Fiziksel Teslim'de bolge verir.
 const QR_CUVAL_ACIK = !CSR_URETIM_PILOT && import.meta.env.VITE_CSR_QR_CUVAL === '1'
 
@@ -882,7 +882,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
           {sekme === 'dashboard' && depoIzin.gunlukOku && !depoIzin.ekle && (
             <div style={{ border: '1px solid #86efac', borderRadius: '10px', padding: '9px', background: '#f0fdf4', marginBottom: '10px' }}>
-              <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" /><FormEtiketi no="DPL.FR.005" />
+              <FormBaslik no="DPL.FR.005" /><AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" />
               <div style={{ fontSize: '11px', color: '#166534', margin: '4px 0' }}>{bugunTarih} · Yalnız görüntüleme</div>
               {gunlukIsEmriYukleniyor ? <div>Yükleniyor...</div> : gunlukIsEmirleri.length ? gunlukIsEmirleri.map(ie => <div key={ie.id} style={{ padding: '5px', color: '#14532d' }}>{ie.is_emri_no}</div>) : <div>Bugünün listesi boş.</div>}
             </div>
@@ -1064,6 +1064,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                 gap: '15px'
               }}
             >
+              <FormBaslik no="DPL.FR.001" />
               <div
                 style={{
                   display: 'flex',
@@ -1076,7 +1077,6 @@ export default function DepoPage({ context, onStockRefresh }) {
               >
                 <div>
                   <h3 style={{ margin: 0, color: '#14532d', fontSize: '18px', fontWeight: 800 }}>Yeni BigBag Kaydı</h3>
-                  <FormEtiketi no="DPL.FR.001" />
                   <small style={{ color: '#15803d', fontSize: '12px' }}>Operatör üretim ve depo giriş formu</small>
                 </div>
                 <span
@@ -1278,7 +1278,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   {depoIzin.gunlukOku && <div style={{ ...labelStil, border: '1px solid #86efac', borderRadius: '10px', padding: '9px', background: '#f0fdf4' }}>
-                    <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" /><FormEtiketi no="DPL.FR.005" />
+                    <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" />
                     <div style={{ fontSize: '11px', color: '#166534', margin: '4px 0 7px' }}>Depocu gün başında iş emirlerini bir kez ekler. Bu BigBag kaydedilirken günlük listedeki iş emirlerinin tamamı kayda bağlanır. Liste gün temizlenene kadar ortak kullanılır.</div>
                     <div style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid #bbf7d0', borderRadius: '8px', background: 'white', padding: '7px' }}>
                       {gunlukIsEmriYukleniyor ? <div style={{ fontSize: '11px', padding: '6px' }}>Günlük liste yükleniyor...</div> : gunlukIsEmirleri.length ? gunlukIsEmirleri.map(ie => (
