@@ -148,3 +148,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test `13_v8f4_forklift_amir_plan.sql` TAMAM (planda T → göremez, plan 2/1 → görür ve onaylar).
 - Geri alma: V8F3'ü tekrar çalıştır + `supabase/rollback/20261213150000_csr_v8f4_geri_al.sql`; yerelde şema birebir döndü.
 - CANLI: yüklendi (CSR_V8F4_FORKLIFT_AMIR_PLAN_OK).
+
+## FORM-1 — Form kataloğu, ortak form başlığı, "Formlar" kartı (yalnız arayüz, veritabanı değişikliği yok)
+- `src/formlar/formKatalogu.js`: uygulamadaki 31 form, bölüm kısaltmalı numara (ÜRT/HMD/DPL/ÇEV/BKM/YNT.FR.xxx), ilk yayın 01.01.2027.
+- Otomatik revizyon: `npm run form-revizyon` alan değişikliğini imza ile algılar; 01.01.2027 sonrası revizyon no +1 ve tarih = o gün. `npm test` revizyon işlenmemiş değişikliği yakalar.
+- `FormBaslik.jsx`: logo · form adı · doküman no · ilk yayın · revizyon tarihi/no.
+- Ana sayfada "Formlar" kartı: tüm formların boş önizlemesi + boş formu yazdır.
+- Test: npm test geçti, build tamam. Durum: daldaki (claude/handover-env-example), CANLIDA DEĞİL.

@@ -1,0 +1,142 @@
+// CSR Plastic form kataloğu: uygulamadaki 31 formun doküman numarası, adı, ilk yayın tarihi ve alanları.
+// Alanlar değişince revizyon OTOMATİK artar: `npm run form-revizyon` imzaları formRevizyonlari.json'a işler,
+// `npm test` imza ile kayıt uyuşmazsa hata verir (revizyon girmeden form değiştirmek mümkün olmaz).
+// Mümkün olan formlarda alanlar ekranın kendi tanımından okunur (kaynak), böylece ekran değişince imza da değişir.
+import { mekanik, saatlik, bakim as aritmaBakim, cuval, dozajNedenleri } from '../modules/Aritma/aritmaFormlari.js'
+import { vardiyaSaatSatirlariOlustur, yeniSatir } from '../modules/Uretim/uretimFormKurallari.js'
+import { bosSevkiyatFormuOlustur, SEVKİYAT_KONTROL_MADDELERI } from '../modules/Depo/sevkiyatUtils.js'
+import { BASVURU_TURLERI } from '../modules/Istek/data/basvuruTurleri.js'
+import revizyonKaydi from './formRevizyonlari.json' with { type: 'json' }
+
+export const ILK_YAYIN = '01.01.2027'
+
+export const BOLUMLER = {
+  URT: 'Üretim / Ayrıştırma / Forklift', HMD: 'Hammadde', DPL: 'Depo', CEV: 'Arıtma', BKM: 'Bakım', YNT: 'Yönetim',
+}
+
+const anahtarlar = o => Object.keys(o).filter(k => k !== 'id').sort()
+
+// alanlar: [bölüm başlığı, [alan, ...]]  ·  kaynak: ekrandaki tanım (imzaya girer)
+export const FORMLAR = [
+  { no: 'ÜRT.FR.001', bolum: 'URT', ad: 'İş Emri Formu', alanlar: [
+    ['Genel', ['İş emri no', 'Tarih', 'Ürün kodu', 'Ayrıştırma LOT no', 'Üretim LOT no']],
+    ['Stok', ['Ayrıştırma stok bölgesi', 'Üretim stok bölgesi']],
+    ['Ayrıştırma', ['Ayrıştırma hattı', 'Manuel ayrıştırma', 'Besleme şekli', 'Ayrıştırma kapasitesi']],
+    ['Üretim', ['Yıkama hattı', 'Extruder hattı', 'Üretim kapasitesi', 'Mesh filtre basıncı', 'Mesh filtre elek tipi', 'Lazer filtre basıncı', 'Lazer filtre elek tipi', 'Dolum tipi', 'Silo boşaltımı']],
+    ['Onay', ['Not / açıklama', 'İmza']]] },
+  { no: 'ÜRT.FR.002', bolum: 'URT', ad: 'Üretim Kayıt Formu', alanlar: [
+    ['Genel', ['İş emri no', 'Tarih', 'Vardiya', 'Hammadde', 'Hammadde cinsi', 'Renkli detay', 'Hammadde LOT no', 'Hat kombinasyonu']],
+    ['Besleme', ['Hattan besleme (kg)', 'Stoktan balya (kg)']],
+    ['Üretim', ['Üretilen ürün', 'Üretilen (kg)', 'Kesintisiz süre (saat)', 'Saatlik kapasite', 'Dolum tipi', 'BigBag listesi (no / kg)']],
+    ['Ara mamul (kg)', ['Gaz', 'Renk', 'Koku', 'Yanık', 'Kirlilik']],
+    ['Filtre ve fire', ['Mesh filtre takoz (kg)', 'Lazer filtre takoz (kg)', 'Havuz altı (kg)', 'Lazer filtre elek', 'Mesh filtre elek tipi', 'Mesh filtre elek adedi']],
+    ['Onay', ['Operatör açıklaması', 'Formu dolduran', 'Kontrol eden']]] },
+  { no: 'ÜRT.FR.003', bolum: 'URT', ad: 'Üretim Hattı Kontrol Formu', alanlar: [
+    ['Genel', ['Tarih', 'İş emri no', 'Hammadde LOT no', 'Vardiya', 'Aktif hatlar']],
+    ['Saatlik kontrol (her saat)', ['Saat', 'Kapasite (kg/h)', 'Lazer filtre basıncı (bar)', 'Agromel sıcaklığı', 'Dengeleme silosu doluluk (%)', 'Yıkama havuzu çökme', 'Temiz su debisi (m³/h)', 'Chiller pompa kontrolü', 'Chiller su seviyesi (bar)', 'Chiller aktif soğutma (°C)', 'Kompresör hava basıncı (bar)', 'Makine etrafı temizlik']],
+    ['Onay', ['Formu dolduran', 'Kontrol eden']]],
+    kaynak: () => anahtarlar(vardiyaSaatSatirlariOlustur('GÜNDÜZ')[0]) },
+  { no: 'ÜRT.FR.004', bolum: 'URT', ad: 'Makina Kullanım Formu', alanlar: [
+    ['Genel', ['Tarih', 'Vardiya', 'İş emri no', 'Hammadde LOT no', 'Extruder', 'Yıkama hattı']],
+    ['Yıkama ve granül satırları', ['Başlangıç saati', 'Duruş saati', 'Çalışma süresi', 'Durma süresi', 'Durma sebebi']],
+    ['Onay', ['Formu dolduran', 'Kontrol eden']]],
+    kaynak: () => anahtarlar(yeniSatir('x')) },
+  { no: 'ÜRT.FR.005', bolum: 'URT', ad: 'QR Çuval Ara Ürün Kayıt Formu', alanlar: [
+    ['Çuval', ['QR çuval no', 'Ürün kodu', 'İş emri', 'Ara ürün sebebi (gaz / renk / koku / yanık / kirlilik)', 'Eklenen kg']],
+    ['Onay', ['Ekleyen operatör', 'Amir onayı / ret gerekçesi']]] },
+  { no: 'ÜRT.FR.006', bolum: 'URT', ad: 'Ayrıştırma Çizelgesi', alanlar: [
+    ['Genel', ['İş emri no', 'Tarih', 'Vardiya', 'Verilen balya no', 'Verilen toplam (kg)', 'Hat 1 / Hat 2', 'Elle ayrıştırma']],
+    ['Ayrışan malzeme (kg)', ['Bal köpüğü', 'Renkli', 'Jelatin', 'PP/PET şerit', 'Hammadde torbası', 'Demir', 'Kasa', 'Çöp']],
+    ['Pres (kg)', ['Pres ara şeffaf', 'Pres renkli', 'Pres bal köpüğü', 'Pres hammadde torbası']],
+    ['Onay', ['Toplam (kg)', 'Açıklama', 'Yapan', 'Kontrol eden']]] },
+  { no: 'ÜRT.FR.007', bolum: 'URT', ad: 'Ayrıştırma Makina Kullanım Formu', alanlar: [
+    ['Genel', ['Tarih', 'Vardiya', 'Makineye verilen (kg)', 'Ortalama konveyör hızı (Hz)', 'Balya adedi', 'Kırıcı sıkışma adedi']],
+    ['Çalışma satırları', ['Başlangıç', 'Duruş', 'Durma sebebi']],
+    ['Onay', ['Formu dolduran', 'Vardiya sorumlusu']]] },
+  { no: 'ÜRT.FR.008', bolum: 'URT', ad: 'Ayrıştırma Teslim Formu', alanlar: [
+    ['Teslim', ['Tarih', 'Vardiya', 'Gönderen forklift operatörü', 'İş emri', 'LOT', 'Balya adedi', 'Teslim alınan (kg)']],
+    ['Onay', ['Teslim alan', 'Karar (kabul / ret)', 'Düzeltme gerekçesi']]] },
+  { no: 'ÜRT.FR.009', bolum: 'URT', ad: 'Forklift Günlük Kontrol Formu', alanlar: [
+    ['Araç', ['Forklift', 'Takılı kafa (bıçaklı / ataşmanlı)', 'Saat sayacı']],
+    ['Kontrol kriterleri (Evet / Hayır)', ['Forklift göz ile kontrol edildi mi? (Vuruk-Ezik-Yağ Kaçağı)', 'Günlük temizlik yapıldı mı?', 'Motor iç kısmı temizliği yapıldı mı?', 'Yakıt, hidrolik, motor yağı, radyatör suyu vb. kaçak var mı?', 'Hidrolik yağ kaçağı var mı?', 'Lastiklerde deformasyon var mı?', 'Göstergeler (yağ basıncı, çalışma saati, yakıt vb.) çalışıyor mu?', 'Çatalların durumu kontrol edildi mi?', "Ataşman'da sorun var mı?", 'Operatör korkuluğu takılı mı?', 'Motor kayışları gözle muayene edildi mi?', 'Hidrolik yağ seviyesi kontrol edildi mi?', 'Motor yağ seviyesi kontrol edildi mi?', 'Forklift tanıtım etiketi mevcut mu?', 'Gaz veya yön kontrol pedalı çalışıyor mu?', 'Ayak freni düzgün çalışıyor mu?', 'Park freni düzgün çalışıyor mu?', 'Direksiyon ve/veya sürüş kumandası düzgün çalışıyor mu?', 'Asansör eğim kumandası çalışıyor mu? (Öne/Arkaya)', 'Yük kaldırma ve indirme düzgün çalışıyor mu?', 'Korna ve ışıklar düzgün çalışıyor mu?', 'Akü şarjı yeterli mi? (Değilse yedek akü takıldı mı?)', 'Akü kabloları ve soketi sağlam mı?']],
+    ['Sonuç', ['Notlar', 'Kontrol sonucu (Uygundur / Uygun değildir)', 'Dolduran', 'Onaylayan vardiya amiri']]] },
+  { no: 'ÜRT.FR.010', bolum: 'URT', ad: 'Tır İndirme Formu', alanlar: [
+    ['İndirme', ['Stok bölgesi', 'LOT', 'Forklift', 'İndirilen balya adedi', 'Dağınık malzeme var mı', 'Bölge tamamlandı mı']],
+    ['Onay', ['Operatör', 'Mal kabul son onayı']]] },
+  { no: 'ÜRT.FR.011', bolum: 'URT', ad: 'Hammadde Çekim Formu', alanlar: [
+    ['Çekim', ['İş emri', 'Kaynak bölge', 'LOT', 'Hedef ayrıştırma hattı', 'Forklift', 'Taşınan balya', 'Dağınık malzeme taşındı mı', 'Dağınık malzemenin tamamı alındı mı']],
+    ['Onay', ['Operatör', 'Ayrıştırma teslim onayı']]] },
+  { no: 'ÜRT.FR.012', bolum: 'URT', ad: 'Presten Balya Taşıma Formu', alanlar: [
+    ['Taşıma', ['Malzeme türü (bal köpüğü / ara şeffaf / renkli)', 'Hedef bölge', 'Forklift', 'Taşınan balya adedi', 'Tartılmış toplam (kg)']],
+    ['Onay', ['Operatör']]] },
+  { no: 'ÜRT.FR.013', bolum: 'URT', ad: 'Üretime Ara Mamul Taşıma Formu', alanlar: [
+    ['Taşıma', ['İş emri', 'Ürün kodu', 'Hedef hat', 'Kaynak bölge', 'Forklift', 'Taşınan balya', 'Tartılmış toplam (kg)']],
+    ['Onay', ['Operatör']]] },
+
+  { no: 'HMD.FR.001', bolum: 'HMD', ad: 'Mal Kabul Formu', alanlar: [
+    ['Sevkiyat', ['Sipariş no', 'Tedarikçi', 'Giriş tarihi', 'Araç plakası', 'Konteyner no', 'Nakliye firması', 'Navlun tipi', 'Menşei', 'Yurt dışı']],
+    ['Malzeme', ['Hammadde cinsi', 'Oran', 'Balya adedi', 'Kantar fiş no', 'Net (kg)', 'Stok bölgesi']],
+    ['Onay', ['Açıklama', 'Mal kabul kararı']]] },
+  { no: 'HMD.FR.002', bolum: 'HMD', ad: 'Stok Sahası Bölge Formu', alanlar: [
+    ['Bölge', ['Bölge adı', 'Sabit malzeme türü', 'Aktif / pasif', 'Açıklama']]] },
+  { no: 'HMD.FR.003', bolum: 'HMD', ad: 'Tedarikçi Kayıt Formu', alanlar: [
+    ['Tedarikçi', ['Firma adı', 'Kısaltma', 'Yurt dışı', 'Aktif / pasif']]] },
+
+  { no: 'DPL.FR.001', bolum: 'DPL', ad: 'Depo Stok Kayıt Formu (CSR/QR)', alanlar: [
+    ['Ürün', ['CSR no', 'Ürün kodu', 'Miktar (kg)', 'Üretim tarihi', 'İş emri', 'Hat', 'Kaynak']],
+    ['Kalite', ['MFI', 'Nem (%)', 'Back-flush filtre', 'Lazer filtre elek', 'Laboratuvar açıklaması', 'Numune fotoğrafı']],
+    ['Depo', ['BigBag bölgesi', 'Durum', 'Müşteri', 'Satış tarihi', 'Sayım durumu']]] },
+  { no: 'DPL.FR.002', bolum: 'DPL', ad: 'BigBag Kayıt / Teslim Formu', alanlar: [
+    ['BigBag', ['CSR no', 'Ürün kodu', 'İş emri', 'Operatör', 'KG', 'Depo bölgesi']],
+    ['Teslim', ['Teslim alan', 'Teslim zamanı', 'KG düzeltme gerekçesi']]] },
+  { no: 'DPL.FR.003', bolum: 'DPL', ad: 'Sevkiyat Listesi', alanlar: [
+    ['Sevkiyat', ['Firma', 'Tarih', 'Ürün', 'CSR / BigBag listesi', 'Toplam miktar']]] },
+  { no: 'DPL.FR.004', bolum: 'DPL', ad: 'Sevkiyat Formu', alanlar: [
+    ['Sevkiyat', ['Firma', 'Sevk adresi', 'Araç plakası', 'Ürün kodu', 'Tarih']],
+    ['Ürün satırları', ['Sıra no', 'Ürün', 'İş emri', 'LOT no', 'Üretim / dolum tarihi', 'BigBag no', 'Miktar']],
+    ['Araç kontrolü (Uygun / Uygun değil)', SEVKİYAT_KONTROL_MADDELERI],
+    ['Onay', ['Açıklamalar', 'Teslim eden (Adı-Soyadı, İmza)', 'Teslim alan (Kurum, Adı-Soyadı, İmza, Kaşe)']]],
+    kaynak: () => [anahtarlar(bosSevkiyatFormuOlustur('2027-01-01')), anahtarlar(bosSevkiyatFormuOlustur('2027-01-01').satirlar[0])] },
+  { no: 'DPL.FR.005', bolum: 'DPL', ad: 'Depo Günlük İş Emri Formu', alanlar: [
+    ['İş emri', ['Tarih', 'Çalışılan hat', 'İş emri no', 'Ürün kodu', 'Açıklama']]] },
+
+  { no: 'ÇEV.FR.001', bolum: 'CEV', ad: 'Arıtma Mekanik Kontrol Formu', alanlar: mekanik.map(([b, l]) => [b, l]) },
+  { no: 'ÇEV.FR.002', bolum: 'CEV', ad: 'Arıtma Saatlik Kontrol Formu', alanlar: [...saatlik.map(([b, l]) => [b + ' (2 saatte bir)', l]), ['Dozaj değişikliği nedenleri', dozajNedenleri]] },
+  { no: 'ÇEV.FR.003', bolum: 'CEV', ad: 'Arıtma Vardiya Teslim Formu', alanlar: [
+    ['Vardiya', ['Tarih', 'Vardiya', 'Teslim eden', 'Teslim alan']],
+    ['Çuval sayımı', cuval],
+    ['Notlar', ['Açıklama']]] },
+  { no: 'ÇEV.FR.004', bolum: 'CEV', ad: 'Arıtma Bakım Formu', alanlar: [['Bakım işleri', aritmaBakim]] },
+
+  { no: 'BKM.FR.001', bolum: 'BKM', ad: 'Arıza Bildirim Formu', alanlar: [
+    ['Arıza', ['Ekipman', 'Konum', 'Açıklama', 'Öncelik (Düşük / Normal / Yüksek / Acil)', 'Fotoğraf', 'Bildiren']],
+    ['Müdahale', ['Atanan personel', 'Müdahale notu', 'Çözüm açıklaması', 'Kapanış fotoğrafı', 'Kapatan']]] },
+  { no: 'BKM.FR.002', bolum: 'BKM', ad: 'Günlük Bakım İşleri Formu', alanlar: [
+    ['Bakım işi', ['Bakım tarihi', 'Başlık', 'Açıklama', 'Yapan personel', 'Ekleyen']]] },
+
+  { no: 'YNT.FR.001', bolum: 'YNT', ad: 'Haftalık Vardiya Planı', alanlar: [
+    ['Plan', ['Hafta', 'Personel', 'Pazartesi – Pazar (Sabah / Gece / Normal mesai / İzin / Rapor / Tatil)', 'İşlem gerekçesi']]] },
+  { no: 'YNT.FR.002', bolum: 'YNT', ad: 'Fazla Mesai Formu', alanlar: [
+    ['Fazla mesai', ['Personel', 'Başlangıç', 'Bitiş', 'Gerekçe']]] },
+  { no: 'YNT.FR.003', bolum: 'YNT', ad: 'Rol / Yetki Atama Formu', alanlar: [
+    ['Atama', ['Kullanıcı', 'Görünen isim', 'Rol', 'Atayan']]] },
+  { no: 'YNT.FR.004', bolum: 'YNT', ad: 'İstek / Öneri Başvuru Formu', alanlar: [
+    ['Başvuru', ['Başvuru türü', 'Konu', 'Açıklama', 'Başvuran']],
+    ['Başvuru türleri', BASVURU_TURLERI.map(t => t.ad)],
+    ['Cevap', ['Durum', 'Yönetim cevabı']]] },
+]
+
+// İmza: alanlar + ekrandaki kaynak tanımı. Görsel/yazı değişiklikleri imzayı etkilemez.
+export function formImzaVerisi(f) {
+  return JSON.stringify({ alanlar: f.alanlar, kaynak: f.kaynak ? f.kaynak() : null })
+}
+
+export function formBul(no) { return FORMLAR.find(f => f.no === no) || null }
+
+// "—" (revizyonsuz) ya da "15.03.2027 / 01"
+export function revizyonMetni(no) {
+  const r = revizyonKaydi[no]?.revizyonlar || []
+  const son = r[r.length - 1]
+  return son ? `${son.tarih} / ${String(son.no).padStart(2, '0')}` : '— / 00'
+}
+export function revizyonGecmisi(no) { return revizyonKaydi[no]?.revizyonlar || [] }

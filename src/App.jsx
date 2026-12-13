@@ -21,6 +21,7 @@ import { uretimIsEmirleriniGetir, uretimIsEmriAra } from './modules/Uretim/ureti
 const BakimPage = lazy(() => import('./modules/Bakim/BakimPage.jsx'))
 const AritmaPage = lazy(() => import('./modules/Aritma/AritmaPage.jsx'))
 const ForkliftArsiv = lazy(() => import('./modules/Forklift/ForkliftArsiv.jsx'))
+const FormlarPage = lazy(() => import('./formlar/FormlarPage.jsx'))
 const AritmaArsiv = lazy(() => import('./modules/Aritma/AritmaPage.jsx').then(m => ({ default: m.AritmaArsiv })))
 const AyristirmaPage = lazy(() => import('./modules/Ayristirma/AyristirmaPage.jsx'))
 const UretimPage = lazy(() => import('./modules/Uretim/UretimPage.jsx'))
@@ -56,6 +57,7 @@ export default function App() {
 
   const [anaBolum, setAnaBolum] = useState(null)
   const [arsivMenu, setArsivMenu] = useState(false)
+  const [formlarAcik, setFormlarAcik] = useState(false)
   const [arsivHedef, setArsivHedef] = useState(null)
 
   const [oturum, setOturum] = useState(null)
@@ -1792,6 +1794,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   if (oturum?.user?.id && bildirimSayfasi === oturum.user.id) {
     return <ArizaBildirimleri key={oturum.user.id} uid={oturum.user.id} bildirimler={bildirimler} geri={bildirimMerkeziKapat} bakimAc={bolumAcik('bakim') ? () => { bildirimMerkeziKapat(); bolumSec('bakim') } : null}/>
   }
+  if (oturum && !anaBolum && formlarAcik) {
+    return <Suspense fallback={<p role="status">Formlar açılıyor…</p>}><FormlarPage geri={()=>{setFormlarAcik(false);window.scrollTo(0,0)}}/></Suspense>
+  }
   if (oturum && !anaBolum && arsivMenu && arsivSecenekleri.length>0) {
     return <main className="csr-home csr-central-archive">
       <header className="csr-home-hero"><div className="csr-brand"><img src="/csr-menu/arsiv.webp" alt=""/><div><h1>Dijital Arşiv</h1><span>Geçmiş kayıtlar tek merkezde</span></div></div><button type="button" className="csr-archive-back" onClick={()=>setArsivMenu(false)}>← Ana sayfa</button></header>
@@ -1819,6 +1824,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} onClick={()=>bolumSec(k.id)}/>)}
           {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'Bildirimler ve ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}
           {oturum && arsivSecenekleri.length>0 && <MenuKart kart={{id:'arsiv',baslik:'Dijital Arşiv',aciklama:'Geçmiş kayıtlar',renk:'mint'}} onClick={()=>{setArsivHedef(null);setAnaBolum(null);setArsivMenu(true);window.scrollTo(0,0)}} expanded={arsivMenu}/>}
+          {oturum && <MenuKart kart={{id:'formlar',baslik:'Formlar',aciklama:'Tüm formların boş halleri',renk:'cream',gorsel:'/csr-menu/formlar.svg'}} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(true);window.scrollTo(0,0)}}/>}
           {vardiyaAcik && <MenuKart kart={{id:'vardiya',baslik:'Vardiya Planı',aciklama:'Haftalık çalışma programı',renk:'mint',gorsel:'/csr-menu/arsiv.webp'}} onClick={()=>bolumSec('vardiya')}/>}
           {yetkiler.includes('rol_yonet') && <MenuKart kart={{id:'yetki',baslik:'Yetki Yönetimi',aciklama:'Personel yetkileri',renk:'peach'}} onClick={()=>bolumSec('yetki')}/>}
         </div>
