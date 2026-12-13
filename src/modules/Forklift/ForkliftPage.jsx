@@ -8,7 +8,7 @@ import TeslimPanel,{tahminiKg} from '../Hammadde/TeslimPanel.jsx'
 import KontrolFormu from './KontrolFormu.jsx'
 import KontrolOnay from './KontrolOnay.jsx'
 const etiket = v => ({HAM:'HAM MADDE',KULLANIM_DISI:'KULLANIM DIŞI',KULLANIMA_ACIK:'KULLANIMA AÇIK',DURUM_KAYDI_YOK:'DURUM KAYDI YOK',BAKIM_ZAMANI_GELDI:'BAKIM ZAMANI GELDİ',BAKIM_ZAMANI_GELMEDI:'BAKIM ZAMANI GELMEDİ',BELIRSIZ:'BELİRSİZ'}[v] || v || '—')
-export default function ForkliftPage({yetki}) {
+export default function ForkliftPage({yetki,rol}) {
  const [bilgi,setBilgi]=useState(yetki), [araclar,setAraclar]=useState([]), [bolgeler,setBolgeler]=useState([]), [gorevler,setGorevler]=useState([]), [uretimGorevler,setUretimGorevler]=useState([])
  const [arac,setArac]=useState(''), [sekme,setSekme]=useState('durum'), [hata,setHata]=useBildirimState(''), [yuk,setYuk]=useState(true), [yaz,setYaz]=useState(false)
  const nesil=useRef(0), kilit=useRef(false)
@@ -104,14 +104,14 @@ export default function ForkliftPage({yetki}) {
  }
  const secili=araclar.find(a=>String(a.id)===arac)
  const [onaySayi,setOnaySayi]=useState(null)
- const tabs=[['durum','Araç Durumu'],...(bilgi?.saha&&!bilgi?.operator?[['onay','Form Onayı'+(onaySayi?` (${onaySayi})`:'')]]:[]),...(bilgi?.saha?[['saha','Stok Sahası'],['indirme','Tır İndirme']]:[]),...(bilgi?.operator?[['kontrol','Vardiya Kontrol Formu'],['cekim','Malzeme Çekimi'],['teslim','Gönderdiğim Teslimler'],['pres','Presten Balya Taşıma'],['uretimcekim','Üretime Ara Mamul Taşıma']]:[])]
+ const tabs=[['durum','Araç Durumu'],...(rol==='vardiya_amiri'?[['onay','Form Onayı'+(onaySayi?` (${onaySayi})`:'')]]:[]),...(bilgi?.saha?[['saha','Stok Sahası'],['indirme','Tır İndirme']]:[]),...(bilgi?.operator?[['kontrol','Vardiya Kontrol Formu'],['cekim','Malzeme Çekimi'],['teslim','Gönderdiğim Teslimler'],['pres','Presten Balya Taşıma'],['uretimcekim','Üretime Ara Mamul Taşıma']]:[])]
  const kart=b=><article className="fk-card" key={b.bolge_id}><strong>{b.bolge_adi} · {b.durum}</strong><span>{etiket(b.malzeme_turu||b.sabit_tur||'ESNEK BÖLGE')}</span>{b.lot_no&&<span>LOT: {b.lot_no} · {b.hammadde_cinsi} · {b.oran}</span>}{b.arac_plaka&&<span>Plaka: {b.arac_plaka}</span>}{b.kullanim_id&&<span>{sayi(b.balya_adedi)} balya {b.malzeme_turu==='HAM'?(`${b.daginik_malzeme?'· Dağınık var':'· Dağınık yok'} · ${tahminiKg(b.kalan_tahmini_kg)}`):`· ${sayi(b.kg)} kg`}</span>}</article>
  return <main className="fk-page"><header className="fk-head"><div><h1>FORKLİFT</h1><p>Araç durumu, vardiya ve stok görevleri</p></div><button disabled={yuk||yaz} onClick={yenile}>Yenile</button></header>
  {hata&&<p role="alert" className="fk-error">{hata}</p>}{yuk&&<p role="status">Yükleniyor…</p>}
  {bilgi?.operator&&<section className="fk-panel"><strong>Vardiya · {bilgi.uretim_gunu}</strong><p>{bilgi.aktif?'Aktif vardiya seçildi.':'Devam etmek için mevcut vardiyayı seç.'}</p>{bilgi.aktif&&araclar.some(a=>a.kontrol_sablonu_var&&!a.vardiya_kontrolu_var&&a.kullanim_durumu!=='KULLANIM_DISI')&&<p className="fk-error">⚠️ Kontrol formu doldurulmayan araç var: {araclar.filter(a=>a.kontrol_sablonu_var&&!a.vardiya_kontrolu_var&&a.kullanim_durumu!=='KULLANIM_DISI').map(a=>a.arac_adi).join(', ')} · <button onClick={()=>setSekme('kontrol')}>Formu doldur</button></p>}<div className="fk-tabs">{[1,2].map(v=><button key={v} aria-pressed={Boolean(bilgi.aktif&&Number(bilgi.vardiya)===v)} disabled={yuk||yaz||Number(bilgi.vardiya)!==v||bilgi.aktif} onClick={()=>vardiyaSec(v)}>{v}. Vardiya · {v===1?'08:00–20:00':'20:00–08:00'}{bilgi.aktif&&Number(bilgi.vardiya)===v?' ✓':''}</button>)}</div></section>}
  <nav className="fk-tabs">{tabs.map(([k,t])=><button key={k} aria-pressed={sekme===k} onClick={()=>setSekme(k)}>{t}</button>)}</nav>
  {sekme==='durum'&&<><div className="fk-grid">{araclar.map(a=><button className="fk-card fk-vehicle" key={a.id} aria-pressed={arac===String(a.id)} onClick={()=>setArac(String(a.id))}><strong>{a.arac_adi}</strong><span>{etiket(a.kullanim_durumu)}</span><span>{etiket(a.mevcut_atasman)} · {etiket(a.enerji_turu)}</span><span>Son sayaç: {sayi(a.son_saat)} saat</span><span>{etiket(a.bakim_durumu)}</span></button>)}</div>{secili&&<section className="fk-panel"><h2>{secili.arac_adi}</h2><p>Son bakım: {sayi(secili.son_bakim_saati)} saat · Bakıma kalan: {sayi(secili.bakima_kalan_saat)} saat</p><p>{!secili.kontrol_sablonu_var?'Kontrol formu şablonu henüz tanımlanmadı.':secili.vardiya_kontrolu_var?'Bu vardiyanın kontrol formu dolduruldu.':'Bu vardiyanın kontrol formu henüz doldurulmadı.'}</p></section>}</>}
- {sekme==='onay'&&bilgi?.saha&&!bilgi?.operator&&<KontrolOnay onSayi={setOnaySayi}/>}
+ {sekme==='onay'&&rol==='vardiya_amiri'&&<KontrolOnay onSayi={setOnaySayi}/>}
  {sekme==='kontrol'&&bilgi?.operator&&<KontrolFormu araclar={araclar} aktif={!!bilgi.aktif} yenile={yenile}/>}
  {sekme==='teslim'&&bilgi?.operator&&(bilgi.aktif?<TeslimPanel mod="forklift"/>:<p>Önce aktif vardiyayı seçin.</p>)}
  {sekme==='saha'&&bilgi?.saha&&<div className="fk-grid">{bolgeler.filter(b=>b.aktif).map(kart)}{!yuk&&!bolgeler.length&&!hata&&<p>Stok bölgesi bulunamadı.</p>}</div>}

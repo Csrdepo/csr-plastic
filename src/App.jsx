@@ -2543,7 +2543,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
         ) : anaBolum === 'aritma' ? (
           <AritmaPage key={oturum.user.id} operator={aktifKullaniciAdi} geri={() => setAnaBolum(null)} />
         ) : anaBolum === 'forklift' ? (
-          <ForkliftPage key={oturum.user.id} yetki={forkliftYetki} />
+          <ForkliftPage key={oturum.user.id} yetki={forkliftYetki} rol={rol} />
         ) : anaBolum === 'hammadde' ? (
           <HammaddePage key={oturum.user.id} yetki={hammaddeYetki} />
         ) : anaBolum === 'ayristirma' ? (

@@ -87,7 +87,10 @@ test('V8F3: araç başına form durumu (onay / bekliyor / geri gönderildi)', ()
 
 test('V8F3: amir onay sekmesi ve Dijital Arşiv Forklift kartı bağlı', () => {
   const fp = readFileSync(new URL('../src/modules/Forklift/ForkliftPage.jsx', import.meta.url), 'utf8')
+  const app0 = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
   assert.ok(fp.includes('<KontrolOnay ') && fp.includes("['onay','Form Onayı'"))
+  // onay sekmesi yalnız vardiya amirine görünür (sistem sahibinde "yetkisiz" hatası çıkmasın)
+  assert.ok(fp.includes("rol==='vardiya_amiri'?[['onay'") && app0.includes('rol={rol}'))
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
   assert.ok(app.includes("['forklift','forklift_kontrol','Forklift kontrol formları']"))
   assert.ok(app.includes("anaBolum==='forklift' ? <ForkliftArsiv"))
