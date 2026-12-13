@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { stokRpc, sayi } from '../Hammadde/hammaddeService'
-import { KAFALAR, etkinKafa, aracMaddeleri, formDurumu, gonderilecekCevaplar, sorunlu } from './kontrolFormKurallari.js'
-
-const kafaAdi = k => ({ BIÇAKLI: 'Bıçaklı (çatal)', ATAŞMANLI: 'Ataşmanlı' }[k] || k)
-const yeniKimlik = () => globalThis.crypto?.randomUUID?.() || Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (v, i) => ((i === 6 ? (v & 15) | 64 : i === 8 ? (v & 63) | 128 : v).toString(16).padStart(2, '0'))).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+import { KAFALAR, etkinKafa, aracMaddeleri, formDurumu, gonderilecekCevaplar, sorunlu, yeniKimlik, aracFormDurumu, kafaAdi } from './kontrolFormKurallari.js'
 
 // Vardiya başı forklift kontrol formu (ÜRT.FR.006). Yalnız aktif vardiyadaki forklift operatörü doldurur.
 export default function KontrolFormu({ araclar, aktif, yenile }) {
   const [sablon, setSablon] = useState(null), [sablonHata, setSablonHata] = useState('')
   const [aracId, setAracId] = useState(''), [kafa, setKafa] = useState(''), [cevaplar, setCevaplar] = useState({}), [saat, setSaat] = useState(''), [not, setNot] = useState('')
   const [yaz, setYaz] = useState(false), [mesaj, setMesaj] = useState(null), [tekrar, setTekrar] = useState(false)
+  const [benim, setBenim] = useState([])
   const bekleyen = useRef(null), kilit = useRef(false)
 
   useEffect(() => {
@@ -19,6 +17,13 @@ export default function KontrolFormu({ araclar, aktif, yenile }) {
       .catch(e => { if (canli) setSablonHata(e.message) })
     return () => { canli = false }
   }, [aktif])
+  // Bu vardiyada doldurduğum formların onay durumu (araç değişince / kayıttan sonra yenilenir).
+  useEffect(() => {
+    if (!aktif) return
+    let canli = true
+    stokRpc('forklift_kontrol_listesi', { p_mod: 'BENIM' }).then(d => { if (canli) setBenim(Array.isArray(d) ? d : []) }).catch(() => {})
+    return () => { canli = false }
+  }, [aktif, araclar])
 
   if (!aktif) return <p>Önce aktif vardiyayı seçin.</p>
   if (sablonHata) return <p role="alert" className="fk-error">Form yüklenemedi: {sablonHata}</p>
@@ -49,8 +54,8 @@ export default function KontrolFormu({ araclar, aktif, yenile }) {
       if (!r?.id) throw Error('Kayıt numarası alınamadı')
       bekleyen.current = null; setTekrar(false); setAracId(''); setCevaplar({}); setSaat(''); setNot('')
       setMesaj(r.sonuc === 'UYGUN'
-        ? { metin: `Form #${r.id} kaydedildi. Sonuç: UYGUNDUR.` }
-        : { hata: true, metin: `Form #${r.id} kaydedildi. Sonuç: UYGUN DEĞİLDİR. Sorunlu maddeler kayda geçti. Amirine haber ver; gerekiyorsa Bakım ekranından arıza bildir.` })
+        ? { metin: `Form #${r.id} kaydedildi. Sonuç: UYGUNDUR. Vardiya amirinin onayına gönderildi.` }
+        : { hata: true, metin: `Form #${r.id} kaydedildi. Sonuç: UYGUN DEĞİLDİR. Sorunlu maddeler kayda geçti ve amir onayına gönderildi. Amirine haber ver; gerekiyorsa Bakım ekranından arıza bildir.` })
       try { await yenile() } catch { /* kayıt başarılı; liste Yenile ile güncellenir */ }
     } catch (e) {
       setTekrar(true); setMesaj({ hata: true, metin: 'Kayıt doğrulanamadı: ' + e.message + ' — Aynı formu tekrar deneyin; yeni form açmayın.' })
@@ -64,7 +69,7 @@ export default function KontrolFormu({ araclar, aktif, yenile }) {
     {mesaj && <p role="status" className={mesaj.hata ? 'fk-error' : 'fk-indirme-mesaj'}>{mesaj.metin}</p>}
     <div className="fk-grid">{araclar.map(a => <button key={a.id} className="fk-card fk-vehicle" aria-pressed={aracId === String(a.id)} disabled={kilitli || a.vardiya_kontrolu_var} onClick={() => aracSec(a)}>
       <strong>{a.arac_adi}</strong><span>{a.enerji_turu === 'MAZOT' ? 'Mazotlu' : 'Elektrikli'} · {a.degisebilir_atasman ? 'Kafa değişebilir' : kafaAdi(a.mevcut_atasman)}</span>
-      <span>{a.vardiya_kontrolu_var ? '✓ Bu vardiya dolduruldu' : '⚠️ Bu vardiya doldurulmadı'}</span></button>)}</div>
+      {(() => { const d = aracFormDurumu(benim, a.id); return d.tur === 'ONAYLANDI' ? <span>✓ Dolduruldu · amir onayladı</span> : d.tur === 'BEKLIYOR' || a.vardiya_kontrolu_var ? <span>⏳ Dolduruldu · amir onayı bekliyor</span> : d.tur === 'GERI' ? <span className="fk-geri">↩ Amir geri gönderdi{d.kim ? ` (${d.kim})` : ''}: {d.gerekce} — yeniden doldurun</span> : <span>⚠️ Bu vardiya doldurulmadı</span> })()}</button>)}</div>
     {arac && <div className="fk-indirme-form">
       <h2>{arac.arac_adi}</h2>
       {arac.degisebilir_atasman && <><label>Şu an takılı kafa (zorunlu)</label><div className="fk-tabs">{KAFALAR.map(x => <button key={x} aria-pressed={kafa === x} disabled={kilitli} onClick={() => { setKafa(x); setCevaplar({}) }}>{kafaAdi(x)}</button>)}</div></>}

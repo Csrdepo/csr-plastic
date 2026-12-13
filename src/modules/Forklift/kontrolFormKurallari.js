@@ -30,3 +30,27 @@ export function formDurumu(maddeler, cevaplar, saat) {
 export function gonderilecekCevaplar(maddeler, cevaplar) {
   return Object.fromEntries(maddeler.map(m => [m.kod, cevaplar[m.kod]]))
 }
+
+// Tekrar denemede aynı kalan işlem kimliği (çift kayıt önler).
+export const yeniKimlik = () => globalThis.crypto?.randomUUID?.() || Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), (v, i) => ((i === 6 ? (v & 15) | 64 : i === 8 ? (v & 63) | 128 : v).toString(16).padStart(2, '0'))).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+
+// Operatörün bu vardiyadaki formlarından araç başına durum: geçerli form varsa onun durumu, yoksa son geri gönderme.
+export function aracFormDurumu(formlar, aracId) {
+  const l = (formlar || []).filter(f => String(f.forklift_id) === String(aracId))
+  const gecerli = l.find(f => !f.iptal_zamani)
+  if (gecerli) return gecerli.onay_durumu === 'ONAYLANDI' ? { tur: 'ONAYLANDI' } : { tur: 'BEKLIYOR' }
+  const geri = l.filter(f => f.iptal_zamani).sort((a, b) => b.id - a.id)[0]
+  return geri ? { tur: 'GERI', gerekce: geri.iptal_gerekcesi, kim: geri.iptal_eden } : { tur: 'YOK' }
+}
+
+// Ekran yazıları (form detayı, arşiv, operatör ekranı ortak).
+export const kafaAdi = k => ({ BIÇAKLI: 'Bıçaklı (çatal)', ATAŞMANLI: 'Ataşmanlı' }[k] || k || '—')
+export const zamanYaz = z => z ? new Date(z).toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—'
+export const gunYaz = g => g ? g.split('-').reverse().join('.') : '—'
+
+export function durumEtiketi(f) {
+  if (f.iptal_zamani) return ['GERİ GÖNDERİLDİ', 'fk-durum-geri']
+  if (f.onay_durumu === 'ONAYLANDI') return ['ONAYLANDI', 'fk-durum-onay']
+  return ['AMİR ONAYI BEKLİYOR', 'fk-durum-bekliyor']
+}
+

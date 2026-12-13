@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { etkinKafa, aracMaddeleri, formDurumu, gonderilecekCevaplar, sorunlu } from '../src/modules/Forklift/kontrolFormKurallari.js'
+import { etkinKafa, aracMaddeleri, formDurumu, gonderilecekCevaplar, sorunlu, aracFormDurumu } from '../src/modules/Forklift/kontrolFormKurallari.js'
 
 const sql = readFileSync(new URL('../supabase/migrations/20261213120000_csr_v8f1_forklift_kontrol_formu.sql', import.meta.url), 'utf8')
 const sablon = { tur: 'VARDIYA_KONTROL', maddeler: JSON.parse(sql.match(/\$j\$(\[[\s\S]*?\])\$j\$/)[1]) }
@@ -72,4 +72,26 @@ test('V8F2: otomatik arıza açılmaz, ekran da öyle söyler', () => {
   assert.ok(!v2.includes('bakim_ariza_kayitlari'))
   const k = readFileSync(new URL('../src/modules/Forklift/KontrolFormu.jsx', import.meta.url), 'utf8')
   assert.ok(k.includes('Otomatik arıza açılmaz') && !k.includes('Arıza kaydı #'))
+})
+
+test('V8F3: araç başına form durumu (onay / bekliyor / geri gönderildi)', () => {
+  assert.deepEqual(aracFormDurumu([], 1), { tur: 'YOK' })
+  assert.equal(aracFormDurumu([{ id: 1, forklift_id: 1, onay_durumu: 'BEKLIYOR' }], 1).tur, 'BEKLIYOR')
+  assert.equal(aracFormDurumu([{ id: 1, forklift_id: 1, onay_durumu: 'ONAYLANDI' }], '1').tur, 'ONAYLANDI')
+  const geri = aracFormDurumu([{ id: 1, forklift_id: 1, onay_durumu: 'BEKLIYOR', iptal_zamani: 'x', iptal_gerekcesi: 'Sayaç yanlış', iptal_eden: 'Amir' }], 1)
+  assert.deepEqual(geri, { tur: 'GERI', gerekce: 'Sayaç yanlış', kim: 'Amir' })
+  // geri gönderildikten sonra yeniden doldurulan form geçerlidir
+  assert.equal(aracFormDurumu([{ id: 1, forklift_id: 1, iptal_zamani: 'x' }, { id: 2, forklift_id: 1, onay_durumu: 'BEKLIYOR' }], 1).tur, 'BEKLIYOR')
+  assert.equal(aracFormDurumu([{ id: 1, forklift_id: 2, onay_durumu: 'ONAYLANDI' }], 1).tur, 'YOK')
+})
+
+test('V8F3: amir onay sekmesi ve Dijital Arşiv Forklift kartı bağlı', () => {
+  const fp = readFileSync(new URL('../src/modules/Forklift/ForkliftPage.jsx', import.meta.url), 'utf8')
+  assert.ok(fp.includes('<KontrolOnay ') && fp.includes("['onay','Form Onayı'"))
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
+  assert.ok(app.includes("['forklift','forklift_kontrol','Forklift kontrol formları']"))
+  assert.ok(app.includes("anaBolum==='forklift' ? <ForkliftArsiv"))
+  const sql = readFileSync(new URL('../supabase/migrations/20261213140000_csr_v8f3_forklift_form_onay_arsiv.sql', import.meta.url), 'utf8')
+  // ekrandaki arşiv rolleri sunucudakiyle aynı olmalı
+  for (const r of ['vardiya_amiri','bakim_sefi','vardiya_izleme','vardiya_sevkiyat','sistem_sahibi']) { assert.ok(app.includes(`'${r}'`)); assert.ok(sql.includes(`'${r}'`)) }
 })

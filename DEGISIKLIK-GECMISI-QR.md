@@ -126,3 +126,15 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Geri alma: V8F1 dosyasını tekrar çalıştırmak (yerelde şema birebir aynı döndüğü doğrulandı).
 - Ekran: mesajlar "amirine haber ver; gerekiyorsa Bakım'dan arıza bildir" oldu. Yerel senaryo TAMAM, npm test 167/167.
 - CANLI: yüklendi (CSR_V8F2_FORKLIFT_ARIZA_KAPALI_OK); doğrulama true,true,true,0,0 (henüz form kaydı yok, arıza açılmamış).
+
+## V8F3 — Forklift formu amir onayı + Dijital Arşiv "Forklift" kartı (2026-12-13)
+- Kararlar: formu o vardiyada planlı vardiya amiri onaylar; itirazda gerekçeyle geri gönderir (form iptal sayılır,
+  operatör aynı vardiyada yeniden doldurur, iptal edilen form gerekçesiyle kayıtta kalır). Onaylanan form arşive geçer.
+- Migration `20261213140000_csr_v8f3_forklift_form_onay_arsiv.sql` (yalnız ekleme): onay_durumu/onaylayan_uid/onay_zamani,
+  `csr_15_forklift_kontrol_onay`, `csr_15_forklift_kontrol_listesi` (BENIM/ONAY/ARSIV).
+  Arşiv rolleri: vardiya_amiri, bakim_sefi, vardiya_izleme, vardiya_sevkiyat, sistem_sahibi.
+- Geri alma `supabase/rollback/20261213140000_csr_v8f3_geri_al.sql` (onaylı form varsa durur); yerelde şema birebir döndü.
+- Yerel test `12_v8f3_forklift_onay.sql` 26 kontrol TAMAM (önceki senaryolar da TAMAM).
+- Ekran: Forklift > "Form Onayı (N)" sekmesi (amir), operatör kartında onay/geri gönderme durumu,
+  Dijital Arşiv > "Forklift kontrol formları" (`ForkliftArsiv.jsx`, görsel `forklift_kontrol.webp`). npm test 169/169, build OK.
+- Durum: canlıya YÜKLENMEDİ.
