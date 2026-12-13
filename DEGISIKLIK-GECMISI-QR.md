@@ -95,6 +95,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 ## Planlanan: İnsan Kaynakları kartı (2026-12-13 kararları)
 - Ana ekrana yeni "İnsan Kaynakları" kartı; içinde Yıllık izin formu + Günlük izin formu (kağıt formlar kullanıcıdan gelecek, birebir yapılacak).
 - Onay: önce herhangi bir vardiya amiri (kendi talebini onaylayamaz), sonra İK son onay. Ret gerekçeli.
+- Güncelleme: bakım ekibinin izin talepleri için ilk onay Furkan Bey, arıtma personelinin ilk onayı Kubilay Bey; diğer personel vardiya amirleri. (Sistemdeki hesapları/rolleri SQL ile doğrulanacak.)
 - Kalan izin günü takibi şimdilik yok.
 - İstek/Öneri'den "İzin Talebi" türü kaldırılacak; eski "İzin Talebi" kayıtları deneme kaydı → silinecek (önce sayım SQL'i, silme İK kartı canlıya çıkarken).
 - Bekleyen: kağıt form fotoğrafları, eski kayıt sayım sonucu.
