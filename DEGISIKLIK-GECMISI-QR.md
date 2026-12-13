@@ -78,4 +78,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL: `supabase/migrations/20261213100000_csr_v8e6_rapor_qr_ara.sql` — yalnız EKLER: `public.csr_rapor_qr_ara_gun(date)`, yalnız service_role çağırabilir; yalnız ONAYLANDI QR kg; vardiya + iş emri + sebep kırılımı. Geri alma: `supabase/rollback/20261213100000_csr_v8e6_geri_al.sql`.
 - Edge Function `gunluk-uretim-raporu`: ara mamul = form + onaylı QR; "QR ara ürün çuvalları" tablosu; QR okunamazsa mail yine gider, kırmızı uyarı yazar.
 - Test: yerel senaryo V8E_SENARYO_TAMAM (7 yeni V8E6 testi); geri alma birebir (662); rapor kodu sahte veriyle çalıştırıldı (QR var / QR okunamadı senaryoları doğru). npm test geçti.
-- Canlı: HENÜZ YÜKLENMEDİ.
+- Canlı SQL: YÜKLENDİ (CSR_V8E6_RAPOR_QR_ARA_OK). Edge Function: henüz yayınlanmadı (önce canlı sürüm indirilip karşılaştırılacak).
