@@ -60,3 +60,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 ## Canlı yayın — Açık ara ürün kartı (2026-12-12)
 - Yerel kontrol (kullanıcı): kart yalnız Üretim > QR Çuval'da; Üretim Kayıt ve Depo'da yok.
 - Test 155/155, build OK. Kullanıcı onayıyla main'e push edildi (5c66f00), Vercel otomatik yayın.
+
+## Yedek scripti (2026-12-13)
+- `scripts/yedek/canli-yedek-al.ps1`: canlının TAM yedeği (veri + şema), yalnız okur. Yöntem V8D_PAKET\UYGULA.ps1 ile aynı (Docker postgres:17.12 pg_dump, şifre her seferinde sorulur), migration adımı yok.
+- Kontroller: boyut ≥ 1 MB, pg_restore -l okunabilir, tablo verisi ≥ 50; başarısızsa boş dosya bırakmaz. `-Kopya` ile ikinci yere kopyalar.
+- Not: son tam yedek 11.12 (V8E0–V8E5 öncesi); 9.12 12:52 tarihli yedek 0 MB (başarısız).
