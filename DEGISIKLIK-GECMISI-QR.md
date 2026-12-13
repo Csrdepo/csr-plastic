@@ -125,4 +125,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   arıza bloğu çıktı; sonuç (UYGUN/UYGUN_DEGIL), sorunlu cevaplar ve not yine kayıtlı. ariza_id boş kalır.
 - Geri alma: V8F1 dosyasını tekrar çalıştırmak (yerelde şema birebir aynı döndüğü doğrulandı).
 - Ekran: mesajlar "amirine haber ver; gerekiyorsa Bakım'dan arıza bildir" oldu. Yerel senaryo TAMAM, npm test 167/167.
-- Durum: canlıya YÜKLENMEDİ.
+- CANLI: yüklendi (CSR_V8F2_FORKLIFT_ARIZA_KAPALI_OK); doğrulama true,true,true,0,0 (henüz form kaydı yok, arıza açılmamış).
