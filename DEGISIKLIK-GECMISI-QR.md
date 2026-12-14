@@ -222,3 +222,13 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Arayüz: ÜRT.FR.014 / ÜRT.FR.015 kataloğa eklendi (33 form). src/modules/BigBagForm/*, src/modules/Onay/* ; App: "Onay Bekleyenler" kartı (vardiya amiri + depo şefi), Dijital Arşiv > BigBag dolum formları.
 - npm test 184/184, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
 - CANLIYA ALINDI 14.12.2026: main 134daec (V8G4 arayüzü: Onay Bekleyenler kartı, ÜRT.FR.014/015, arşiv), Vercel success.
+
+## V8G5 — İnsan Kaynakları kartı: İzin Talep Formu İK.FR.004 (14.12.2026, SQL hazır, canlıya uygulanmadı; arayüz daldaki)
+- Kağıt form (İK.FR.004, kullanıcı fotoğrafı) birebir: personel bilgileri, izin türü (9 seçenek), başlangıç/bitiş tarih-saat, gün/saat süre (günlük/saatlik izin dahil), dönüş, gerekçe, iletişim, ekler; Onay: 1) Yönetici 2) Mali ve İdari İşler 3) Nihai durum (Onaylandı/Reddedildi/Revize).
+- 13.12 kararlarıyla onay yolu (rolle): mekanik/elektrik_bakim→bakim_sefi; aritma_operatoru→aritma_sefi; bakim_sefi/aritma_sefi/vardiya_amiri→üst yönetim (vardiya_izleme|vardiya_sevkiyat); insan_kaynaklari→vardiya_izleme tek adım; diğer herkes→vardiya_amiri; son onay insan_kaynaklari. Kendi talebine karar yok; ret/revize gerekçeli; revizede personel düzeltip yeniden gönderir.
+- Varsayım (kullanıcıya bildirildi): üst yönetimin kendi izni → diğer üst yönetim rolü, sonra İK.
+- SQL: supabase/migrations/20261214140000_csr_v8g5_ik_izin_talepleri.sql — yeni şema csr_ik (izin_talepleri, izin_gecmisi; RLS açık, şemaya doğrudan erişim yok) + public.csr_izin_profilim / csr_izin_kaydet / csr_izin_karar / csr_izin_listesi. Mevcut nesne değişmez.
+- Geri alma: supabase/rollback/20261214140000_csr_v8g5_geri_al.sql (kayıt varsa durur). Yerelde pg_dump AYNI.
+- Yerel test 18_v8g5: 28 kontrol TAMAM.
+- Arayüz: src/modules/IK/* ; ana sayfada "İnsan Kaynakları" kartı (herkes; onaycılara bekleyen sayısı); Onay Bekleyenler'e "İzin talepleri" satırı; İstek/Öneri'den "İzin Talebi" seçeneği kaldırıldı (eski kayıtlar ayrı adımda silinecek). Katalog 34 form (İK bölümü).
+- npm test 189/189, build OK, örnek veriyle ekran görüntüsü kontrol edildi.

@@ -23,6 +23,7 @@ const AritmaPage = lazy(() => import('./modules/Aritma/AritmaPage.jsx'))
 const ForkliftArsiv = lazy(() => import('./modules/Forklift/ForkliftArsiv.jsx'))
 const FormlarPage = lazy(() => import('./formlar/FormlarPage.jsx'))
 const OnayMerkezi = lazy(() => import('./modules/Onay/OnayMerkezi.jsx'))
+const IkPage = lazy(() => import('./modules/IK/IkPage.jsx'))
 const BigBagDolumFormlari = lazy(() => import('./modules/BigBagForm/BigBagDolumFormlari.jsx'))
 const AritmaArsiv = lazy(() => import('./modules/Aritma/AritmaPage.jsx').then(m => ({ default: m.AritmaArsiv })))
 const AyristirmaPage = lazy(() => import('./modules/Ayristirma/AyristirmaPage.jsx'))
@@ -62,6 +63,8 @@ export default function App() {
   const [arsivMenu, setArsivMenu] = useState(false)
   const [formlarAcik, setFormlarAcik] = useState(false)
   const [onayAcik, setOnayAcik] = useState(false)
+  const [ikAcik, setIkAcik] = useState(false)
+  const [ikSayi, setIkSayi] = useState(0)
   const [onaySayi, setOnaySayi] = useState(null)
   const [arsivHedef, setArsivHedef] = useState(null)
 
@@ -99,6 +102,14 @@ export default function App() {
     if (onayKartGorunur && !anaBolum && !onayAcik) import('./modules/Onay/onaySayaci.js').then(m => m.onaySayaci(rol)).then(n => { if (aktif) setOnaySayi(n) }).catch(() => {})
     return () => { aktif = false }
   }, [onayKartGorunur, rol, anaBolum, onayAcik])
+  // İnsan Kaynakları kartı: giriş yapan herkes (kendi izin talebi). Onaycı rollere bekleyen izin sayısı.
+  const ikKartGorunur = Boolean(oturum?.user?.id && yetkilerHazir && rol)
+  const izinOnaycisi = ['bakim_sefi','aritma_sefi','vardiya_amiri','vardiya_izleme','vardiya_sevkiyat','insan_kaynaklari'].includes(rol)
+  useEffect(() => {
+    let aktif = true
+    if (izinOnaycisi && !anaBolum && !ikAcik) supabase.rpc('csr_izin_listesi', { p_mod: 'ONAY' }).then(({ data, error }) => { if (aktif) setIkSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})
+    return () => { aktif = false }
+  }, [izinOnaycisi, anaBolum, ikAcik])
   const bolumAcik = (b) => Boolean(yetkilerHazir && (b === 'aritma' ? Boolean(oturum?.user?.id && (rol === 'sistem_sahibi' && yetkiler.includes('rol_yonet') || bolumler.includes('aritma') && ['aritma_operatoru','aritma_sefi'].includes(rol))) : b === 'vardiya' ? vardiyaAcik : b === 'hammadde' ? hammaddeYetki?.menu : b === 'forklift' ? forkliftYetki?.menu : bolumler.includes(b)))
   const kartGorunur = (b) => b === 'aritma' ? bolumAcik(b) : (!oturum || bolumAcik(b))
   const [oturumKontrolEdildi, setOturumKontrolEdildi] = useState(false)
@@ -1806,8 +1817,11 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   if (oturum?.user?.id && bildirimSayfasi === oturum.user.id) {
     return <ArizaBildirimleri key={oturum.user.id} uid={oturum.user.id} bildirimler={bildirimler} geri={bildirimMerkeziKapat} bakimAc={bolumAcik('bakim') ? () => { bildirimMerkeziKapat(); bolumSec('bakim') } : null}/>
   }
+  if (oturum && !anaBolum && ikAcik && ikKartGorunur) {
+    return <Suspense fallback={<p role="status">İnsan Kaynakları açılıyor…</p>}><IkPage key={oturum.user.id} baslangicSekme={ikSayi>0?'onay':'yeni'} geri={()=>{setIkAcik(false);window.scrollTo(0,0)}}/></Suspense>
+  }
   if (oturum && !anaBolum && onayAcik && onayKartGorunur) {
-    return <Suspense fallback={<p role="status">Onaylar açılıyor…</p>}><OnayMerkezi rol={rol} geri={()=>{setOnayAcik(false);window.scrollTo(0,0)}} bolumAc={b=>{setOnayAcik(false);bolumSec(b);window.scrollTo(0,0)}}/></Suspense>
+    return <Suspense fallback={<p role="status">Onaylar açılıyor…</p>}><OnayMerkezi rol={rol} geri={()=>{setOnayAcik(false);window.scrollTo(0,0)}} bolumAc={b=>{setOnayAcik(false);if(b==='ik')setIkAcik(true);else bolumSec(b);window.scrollTo(0,0)}}/></Suspense>
   }
   if (oturum && !anaBolum && formlarAcik) {
     return <Suspense fallback={<p role="status">Formlar açılıyor…</p>}><FormlarPage geri={()=>{setFormlarAcik(false);window.scrollTo(0,0)}}/></Suspense>
@@ -1839,7 +1853,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} onClick={()=>bolumSec(k.id)}/>)}
           {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'Bildirimler ve ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}
           {oturum && arsivSecenekleri.length>0 && <MenuKart kart={{id:'arsiv',baslik:'Dijital Arşiv',aciklama:'Geçmiş kayıtlar',renk:'mint'}} onClick={()=>{setArsivHedef(null);setAnaBolum(null);setArsivMenu(true);window.scrollTo(0,0)}} expanded={arsivMenu}/>}
-          {onayKartGorunur && <MenuKart kart={{id:'onay',baslik:'Onay Bekleyenler',aciklama:'Onaylarınız tek yerde',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={onaySayi||0} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(true);window.scrollTo(0,0)}}/>}
+          {onayKartGorunur && <MenuKart kart={{id:'onay',baslik:'Onay Bekleyenler',aciklama:'Onaylarınız tek yerde',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={onaySayi||0} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setIkAcik(false);setOnayAcik(true);window.scrollTo(0,0)}}/>}
+          {ikKartGorunur && <MenuKart kart={{id:'ik',baslik:'İnsan Kaynakları',aciklama:'İzin talepleri',renk:'lime',gorsel:'/csr-menu/formlar.svg'}} sayac={ikSayi} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(true);window.scrollTo(0,0)}}/>}
           {oturum && <MenuKart kart={{id:'formlar',baslik:'Formlar',aciklama:'Tüm formların boş halleri',renk:'cream',gorsel:'/csr-menu/formlar.svg'}} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(true);window.scrollTo(0,0)}}/>}
           {vardiyaAcik && <MenuKart kart={{id:'vardiya',baslik:'Vardiya Planı',aciklama:'Haftalık çalışma programı',renk:'mint',gorsel:'/csr-menu/arsiv.webp'}} onClick={()=>bolumSec('vardiya')}/>}
           {yetkiler.includes('rol_yonet') && <MenuKart kart={{id:'yetki',baslik:'Yetki Yönetimi',aciklama:'Personel yetkileri',renk:'peach'}} onClick={()=>bolumSec('yetki')}/>}

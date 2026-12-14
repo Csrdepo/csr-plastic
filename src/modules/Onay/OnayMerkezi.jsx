@@ -8,11 +8,13 @@ import '../../formlar/formlar.css'
 // Onay Bekleyenler: vardiya amirinin (ve yetkili depo şefinin) onaylarının toplandığı sayfa.
 export default function OnayMerkezi({ rol, geri, bolumAc }) {
   const amir = rol === 'vardiya_amiri'
-  const [bbSayi, setBbSayi] = useState(null), [fkSayi, setFkSayi] = useState(null)
+  const [bbSayi, setBbSayi] = useState(null), [fkSayi, setFkSayi] = useState(null), [izSayi, setIzSayi] = useState(null)
   const fkYukle = useCallback(async () => {
     if (!amir) return
     const { data, error } = await supabase.rpc('csr_15_forklift_kontrol_listesi', { p_mod: 'ONAY' })
     setFkSayi(error || !Array.isArray(data) ? null : data.length)
+    const iz = await supabase.rpc('csr_izin_listesi', { p_mod: 'ONAY' })
+    setIzSayi(iz.error || !Array.isArray(iz.data) ? null : iz.data.length)
   }, [amir])
   useEffect(() => { fkYukle() }, [fkYukle])
   const satir = (ad, aciklama, sayi, bolum) => <button type="button" className="bbf-kart" onClick={() => bolumAc(bolum)}>
@@ -29,6 +31,7 @@ export default function OnayMerkezi({ rol, geri, bolumAc }) {
           {satir('Üretim formları', 'Üretim Kayıt, Hat Kontrol, Makina Kullanım ve QR çuval (ara ürün) kg onayları — Üretim ekranı', null, 'uretim')}
           {satir('Ayrıştırma çizelgesi', 'Ayrıştırma çizelge ve makina formları onayı — Ayrıştırma ekranı', null, 'ayristirma')}
           {satir('Forklift kontrol formları', 'Forklift ekranı → Onay sekmesi', fkSayi, 'forklift')}
+          {satir('İzin talepleri', 'İnsan Kaynakları → Onay bekleyenler (İK.FR.004)', izSayi, 'ik')}
         </div>
       </section>}
       <p className="bbf-not no-print"><b>BigBag dolum formları{bbSayi != null ? ` · ${bbSayi} bekleyen` : ''}</b></p>

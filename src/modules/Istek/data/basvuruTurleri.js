@@ -1,11 +1,5 @@
 ﻿export const BASVURU_TURLERI = [
   {
-    ad: 'İzin Talebi',
-    aciklama: 'Yıllık izin, mazeret izni, ücretsiz izin veya diğer izinler.',
-    renk: '#2563eb',
-    ikon: '📅',
-  },
-  {
     ad: 'Genel İstek',
     aciklama: 'Yönetime iletmek istediğiniz kişisel veya işle ilgili talepler.',
     renk: '#7c3aed',
