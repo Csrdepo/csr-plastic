@@ -202,3 +202,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Filtre: üretim günü aralığı, işlem türü (varsayılan Presten taşıma), personel. Üstte tür+malzeme toplamı (sefer/balya/kg); iptal satırları kırmızı kenarlı, toplamdan düşülmez.
 - Dosyalar: src/modules/Forklift/HareketArsivi.jsx, hareketKurallari.js, ForkliftArsiv.jsx, ForkliftPage.css, tests/forklift-hareket-arsivi.test.mjs
 - Test: npm test 180/180, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
+- CANLIYA ALINDI 14.12.2026: main 480fc7f (FK-UI-1 pres uyarı düzeltmesi + FK-ARSIV-1), Vercel success.
