@@ -1,6 +1,6 @@
 import {fmSure} from './fmMakinaSure.mjs'
 export const M='ayristirma_makina', C='ayristirma_cizelge'
-export const labels=[['bal_kopugu_kg','Bal köpüğü'],['renkli_kg','Renkli'],['jelatin_kg','Jelatin'],['pp_pet_serit_kg','PP/PET şerit'],['hammadde_torbasi_kg','Hammadde torbası'],['demir_kg','Demir'],['kasa_kg','Kasa'],['cop_kg','Çöp'],['pres_ara_seffaf_kg','Pres ara şeffaf'],['pres_renkli_kg','Pres renkli'],['pres_bal_kopugu_kg','Pres bal köpüğü'],['pres_hammadde_torbasi_kg','Pres hammadde torbası']]
+export const labels=[['ara_seffaf_kg','Ara şeffaf'],['bal_kopugu_kg','Bal köpüğü'],['renkli_kg','Renkli'],['jelatin_kg','Jelatin'],['pp_pet_serit_kg','PP/PET şerit'],['hammadde_torbasi_kg','Hammadde torbası'],['demir_kg','Demir'],['kasa_kg','Kasa'],['cop_kg','Çöp'],['pres_ara_seffaf_kg','Pres ara şeffaf'],['pres_renkli_kg','Pres renkli'],['pres_bal_kopugu_kg','Pres bal köpüğü'],['pres_hammadde_torbasi_kg','Pres hammadde torbası']]
 export const ratios=['98.2','95.5','90.10','80.20','RENKLİ']
 export const emptyRow=()=>({baslangic:'',durus:'',durma_dk:'',sebep:''})
 export function trTime(s){if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(s||''))throw Error('Tarih ve saat gerekli.');const t=Date.parse(s+':00+03:00');if(!Number.isFinite(t)||new Date(t+10800000).toISOString().slice(0,16)!==s)throw Error('Geçersiz tarih.');return t}

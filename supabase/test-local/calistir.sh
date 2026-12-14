@@ -38,3 +38,6 @@ $P -f "$(dirname "$0")/12_v8f3_forklift_onay.sql" 2>&1 | grep -E "tamam|BASARISI
 $P -f "$KOK/supabase/migrations/20261213150000_csr_v8f4_forklift_amir_plandan.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261213150000_csr_v8f4_forklift_amir_plandan.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/13_v8f4_forklift_amir_plan.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$KOK/supabase/migrations/20261214100000_csr_v8g1_ayristirma_ara_seffaf.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261214100000_csr_v8g1_ayristirma_ara_seffaf.sql" >/dev/null   # tekrar
+$P -f "$(dirname "$0")/14_v8g1_ara_seffaf.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

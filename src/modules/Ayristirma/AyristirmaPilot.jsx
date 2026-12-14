@@ -15,7 +15,7 @@ const C='ayristirma_cizelge', M='ayristirma_makina'
 const formAdi=f=>f===C?'Ayrıştırma çizelgesi':'Ayrıştırma makina kullanım formu'
 const draftKey=r=>`${r.is_emri_id}:${r.uretim_gunu}:${r.vardiya}:${r.form_kodu}`
 const draftEmir=r=>({...r,id:r.is_emri_id,tarih:r.uretim_gunu,ayristirma_hatti:r.hat,ayristirma_lot_no:r.lot_no})
-const labels=[['bal_kopugu_kg','Bal köpüğü'],['renkli_kg','Renkli'],['jelatin_kg','Jelatin'],['pp_pet_serit_kg','PP/PET şerit'],['hammadde_torbasi_kg','Hammadde torbası'],['demir_kg','Demir'],['kasa_kg','Kasa'],['cop_kg','Çöp'],['pres_ara_seffaf_kg','Pres ara şeffaf'],['pres_renkli_kg','Pres renkli'],['pres_bal_kopugu_kg','Pres bal köpüğü'],['pres_hammadde_torbasi_kg','Pres hammadde torbası']]
+const labels=[['ara_seffaf_kg','Ara şeffaf'],['bal_kopugu_kg','Bal köpüğü'],['renkli_kg','Renkli'],['jelatin_kg','Jelatin'],['pp_pet_serit_kg','PP/PET şerit'],['hammadde_torbasi_kg','Hammadde torbası'],['demir_kg','Demir'],['kasa_kg','Kasa'],['cop_kg','Çöp'],['pres_ara_seffaf_kg','Pres ara şeffaf'],['pres_renkli_kg','Pres renkli'],['pres_bal_kopugu_kg','Pres bal köpüğü'],['pres_hammadde_torbasi_kg','Pres hammadde torbası']]
 const bosSatir=()=>({baslangic:'',durus:'',calismaManuel:null,durmaManuel:null,sebep:''})
 const vardiyaAdi=v=>Number(v)===1?'SABAH':'GECE'
 const fmt=n=>n==null?'Girilmedi':Number(n).toLocaleString('tr-TR')+' kg'

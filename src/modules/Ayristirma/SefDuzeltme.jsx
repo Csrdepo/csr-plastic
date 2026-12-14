@@ -2,7 +2,7 @@ import { useBildirimState } from '../../components/csrBildirim.js'
 import {useEffect,useRef,useState} from 'react'
 import {supabase} from '../../supabaseClient'
 import {sureHesapla} from './makinaSure'
-const kgAlan=[['verilen_toplam_kg','Giriş kg'],['bal_kopugu_kg','Bal köpüğü'],['renkli_kg','Renkli'],['jelatin_kg','Jelatin'],['pp_pet_serit_kg','PP PET şerit'],['hammadde_torbasi_kg','Hammadde torbası'],['demir_kg','Demir'],['kasa_kg','Kasa'],['cop_kg','Çöp'],['pres_ara_seffaf_kg','Pres ara şeffaf'],['pres_renkli_kg','Pres renkli'],['pres_bal_kopugu_kg','Pres bal köpüğü'],['pres_hammadde_torbasi_kg','Pres hammadde torbası']]
+const kgAlan=[['verilen_toplam_kg','Giriş kg'],['ara_seffaf_kg','Ara şeffaf'],['bal_kopugu_kg','Bal köpüğü'],['renkli_kg','Renkli'],['jelatin_kg','Jelatin'],['pp_pet_serit_kg','PP PET şerit'],['hammadde_torbasi_kg','Hammadde torbası'],['demir_kg','Demir'],['kasa_kg','Kasa'],['cop_kg','Çöp'],['pres_ara_seffaf_kg','Pres ara şeffaf'],['pres_renkli_kg','Pres renkli'],['pres_bal_kopugu_kg','Pres bal köpüğü'],['pres_hammadde_torbasi_kg','Pres hammadde torbası']]
 const makAlan=[['verilen_kg','Makineye verilen kg'],['konveyor_hz','Konveyör Hz'],['balya_adedi','Balya adedi'],['kirici_sikisma','Kırıcı sıkışma']]
 const bos=()=>({baslangic:'',durus:'',calismaManuel:null,durmaManuel:null,durma:'',sebep:''})
 export default function SefDuzeltme(){

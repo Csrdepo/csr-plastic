@@ -44,7 +44,7 @@ export const FORMLAR = [
     ['Onay', ['Ekleyen operatör', 'Amir onayı / ret gerekçesi']]] },
   { no: 'ÜRT.FR.006', bolum: 'URT', ad: 'Ayrıştırma Çizelgesi', alanlar: [
     ['Genel', ['İş emri no', 'Tarih', 'Vardiya', 'Verilen balya no', 'Verilen toplam (kg)', 'Hat 1 / Hat 2', 'Elle ayrıştırma']],
-    ['Ayrışan malzeme (kg)', ['Bal köpüğü', 'Renkli', 'Jelatin', 'PP/PET şerit', 'Hammadde torbası', 'Demir', 'Kasa', 'Çöp']],
+    ['Ayrışan malzeme (kg)', ['Ara şeffaf (dağınık, üretime)', 'Bal köpüğü', 'Renkli', 'Jelatin', 'PP/PET şerit', 'Hammadde torbası', 'Demir', 'Kasa', 'Çöp']],
     ['Pres (kg)', ['Pres ara şeffaf', 'Pres renkli', 'Pres bal köpüğü', 'Pres hammadde torbası']],
     ['Onay', ['Toplam (kg)', 'Açıklama', 'Yapan', 'Kontrol eden']]] },
   { no: 'ÜRT.FR.007', bolum: 'URT', ad: 'Ayrıştırma Makina Kullanım Formu', alanlar: [

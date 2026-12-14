@@ -260,6 +260,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
     hat_1: true,
     hat_2: false,
     elle_ayristirma: false,
+    ara_seffaf_kg: '',
     bal_kopugu_kg: '',
     renkli_kg: '',
     jelatin_kg: '',
@@ -422,6 +423,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   }, [aktifKullaniciAdi])
 
   const hesaplananAyristirmaToplamKg =
+    sayiCevir(acf.ara_seffaf_kg) +
     sayiCevir(acf.bal_kopugu_kg) +
     sayiCevir(acf.renkli_kg) +
     sayiCevir(acf.jelatin_kg) +
@@ -488,6 +490,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         hat_1: Boolean(kayit.hat_1),
         hat_2: Boolean(kayit.hat_2),
         elle_ayristirma: Boolean(kayit.elle_ayristirma),
+        ara_seffaf_kg: sayiCevir(kayit.ara_seffaf_kg),
         bal_kopugu_kg: sayiCevir(kayit.bal_kopugu_kg),
         renkli_kg: sayiCevir(kayit.renkli_kg),
         jelatin_kg: sayiCevir(kayit.jelatin_kg),
@@ -1240,6 +1243,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
                 })()}
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', fontSize: '12px', backgroundColor: '#f8fafc', padding: '12px', borderRadius: '10px', border: '1px solid #cbd5e1' }}>
+                  <div><b>Ara Şeffaf:</b> {sayiCevir(detayModal.kayit.ara_seffaf_kg)} kg</div>
                   <div><b>Bal Köpüğü:</b> {sayiCevir(detayModal.kayit.bal_kopugu_kg)} kg</div>
                   <div><b>Renkli:</b> {sayiCevir(detayModal.kayit.renkli_kg)} kg</div>
                   <div><b>Jelatin:</b> {sayiCevir(detayModal.kayit.jelatin_kg)} kg</div>
@@ -1595,6 +1599,10 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
 
           <div style={baslikStil}>AYRIŞTIRMA KALEMLERİ (KG)</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
+            <label style={etiketStil}>
+              ARA ŞEFFAF (KG)
+              <input type="number" min="0" step="any" value={acf.ara_seffaf_kg} onChange={e => setAcf({ ...acf, ara_seffaf_kg: e.target.value })} placeholder="kg" style={inputStil} />
+            </label>
             <label style={etiketStil}>
               BAL KÖPÜĞÜ (KG)
               <input type="number" min="0" step="any" value={acf.bal_kopugu_kg} onChange={e => setAcf({ ...acf, bal_kopugu_kg: e.target.value })} placeholder="kg" style={inputStil} />
