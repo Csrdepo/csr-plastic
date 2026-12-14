@@ -44,3 +44,4 @@ $P -f "$(dirname "$0")/14_v8g1_ara_seffaf.sql" 2>&1 | grep -E "tamam|BASARISIZ|S
 $P -f "$KOK/supabase/migrations/20261214110000_csr_v8g2_qr_vardiya_plandan.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261214110000_csr_v8g2_qr_vardiya_plandan.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/15_v8g2_qr_vardiya_plan.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$(dirname "$0")/16_v8g3_hareket_arsivi_yetki.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR|sonuc|_OK|GERI"

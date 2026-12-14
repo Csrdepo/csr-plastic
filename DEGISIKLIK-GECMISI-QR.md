@@ -203,3 +203,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Dosyalar: src/modules/Forklift/HareketArsivi.jsx, hareketKurallari.js, ForkliftArsiv.jsx, ForkliftPage.css, tests/forklift-hareket-arsivi.test.mjs
 - Test: npm test 180/180, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
 - CANLIYA ALINDI 14.12.2026: main 480fc7f (FK-UI-1 pres uyarı düzeltmesi + FK-ARSIV-1), Vercel success.
+
+## V8G3 — hareket arşivi yetkisi (14.12.2026, SQL hazır, canlıya uygulanmadı)
+- Hata (canlı): Taşıma hareketleri sekmesi "permission denied for function csr_15_hareket_arsivi". Sebep: fonksiyon yalnız service_role'a açıktı; FK-ARSIV-1'de yetkiyi kontrol etmemiştim (benim hatam).
+- Çözüm: supabase/migrations/20261214120000_csr_v8g3_hareket_arsivi_yetki.sql — fonksiyonu değiştirmez, yalnız `GRANT EXECUTE ... TO authenticated`. Önce fonksiyonun SECURITY DEFINER/STABLE, rol kontrollü ve yazmasız olduğunu doğrular; anon kapalı kalır.
+- Geri alma: supabase/rollback/20261214120000_csr_v8g3_geri_al.sql (REVOKE).
+- Yerel test 16_v8g3: canlı hata üretildi → düzeltildi; amir görür, üretim operatörü 'Yetkisiz işlem', anon kapalı. TAMAM.
