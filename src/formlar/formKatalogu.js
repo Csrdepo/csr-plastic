@@ -70,6 +70,12 @@ export const FORMLAR = [
   { no: 'ÜRT.FR.013', bolum: 'URT', ad: 'Üretime Ara Mamul Taşıma Formu', alanlar: [
     ['Taşıma', ['İş emri', 'Ürün kodu', 'Hedef hat', 'Kaynak bölge', 'Forklift', 'Taşınan balya', 'Tartılmış toplam (kg)']],
     ['Onay', ['Operatör']]] },
+  { no: 'ÜRT.FR.014', bolum: 'URT', ad: 'Homojenizasyon Silosu BigBag Dolum Formu', alanlar: [
+    ['BigBag satırları (günlük, otomatik)', ['Ürün kodu', 'İş emri numarası', 'Dolum miktarı (kg)', 'Tarih', 'Çuval no', 'Dolumu yapan operatör']],
+    ['Onay', ['Formu dolduran', 'Kontrol eden (vardiya amiri / depo şefi)']]] },
+  { no: 'ÜRT.FR.015', bolum: 'URT', ad: 'Dolum İstasyonu BigBag Dolum Formu', alanlar: [
+    ['BigBag satırları (vardiya, otomatik)', ['Ürün kodu', 'İş emri numarası', 'Dolum miktarı (kg)', 'Tarih', 'Çuval no', 'Ara ürün QR çuvalı', 'Dolumu yapan operatör']],
+    ['Onay', ['Formu dolduran', 'Kontrol eden (vardiya amiri / depo şefi)']]] },
 
   { no: 'HMD.FR.001', bolum: 'HMD', ad: 'Mal Kabul Formu', alanlar: [
     ['Sevkiyat', ['Sipariş no', 'Tedarikçi', 'Giriş tarihi', 'Araç plakası', 'Konteyner no', 'Nakliye firması', 'Navlun tipi', 'Menşei', 'Yurt dışı']],

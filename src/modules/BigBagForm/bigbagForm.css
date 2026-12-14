@@ -1,0 +1,36 @@
+.bbf-sayfa{display:grid;gap:14px;color:#173f32}
+.bbf-panel,.bbf-a4{background:#fff;border:1px solid #cfe1d6;border-radius:14px;padding:16px}
+.bbf-panel h2{margin:0 0 6px}
+.bbf-not{color:#4b6358;font-size:14px;margin:4px 0 10px}
+.bbf-filtre{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.bbf-filtre label{display:grid;gap:4px;font-size:14px}
+.bbf-filtre input[type=date]{min-height:44px;padding:6px 10px;border:1px solid #b8d2c3;border-radius:10px;font-size:16px}
+.bbf-onay-kutu{display:flex!important;align-items:center;gap:8px;min-height:44px}
+.bbf-onay-kutu input{width:22px;height:22px}
+.bbf-liste{display:grid;gap:10px}
+.bbf-kart{display:grid;gap:3px;text-align:left;background:#fff;border:1px solid #cfe1d6;border-left:6px solid #ca8a04;border-radius:12px;padding:12px 14px;font-size:15px;color:#173f32;cursor:pointer;min-height:44px}
+.bbf-kart.bbf-ONAYLANDI{border-left-color:#176a47}
+.bbf-kart.bbf-DEGISTI{border-left-color:#b91c1c}
+.bbf-durum{font-size:13px;font-weight:600}
+.bbf-arac{display:flex;gap:10px}
+.bbf-arac button,.bbf-onayla{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid #b8d2c3;background:#fff;font-size:15px;cursor:pointer}
+.bbf-onayla{background:#176a47;color:#fff;border-color:#176a47;font-weight:700;width:100%}
+.bbf-onayla:disabled{opacity:.6}
+.bbf-ust{margin:12px 0}
+.bbf-tablo-kap{overflow-x:auto}
+.bbf-tablo{border-collapse:collapse;width:100%;font-size:14px}
+.bbf-tablo th,.bbf-tablo td{border:1px solid #9fb8aa;padding:6px 8px;text-align:left;vertical-align:top}
+.bbf-tablo thead th{background:#eef6f1}
+.bbf-tablo small{color:#61786d;font-size:11px}
+.bbf-sag{text-align:right!important}
+.bbf-imza{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
+.bbf-imza div{border:1px solid #9fb8aa;border-radius:8px;padding:8px 10px}
+.bbf-imza dt{font-size:12px;color:#4b6358;font-weight:700;text-transform:uppercase}
+.bbf-imza dd{margin:4px 0 0}
+.bbf-uyari{margin-top:12px;background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:10px;color:#7f1d1d}
+.bbf-onay{margin-top:14px}
+.bbf-hata{background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px}
+.bbf-mesaj{font-weight:600}
+@media (max-width:560px){.bbf-imza{grid-template-columns:1fr}}
+@media print{.no-print{display:none!important}.bbf-a4{border:0;padding:0}.bbf-tablo-kap{overflow:visible}}
+.bbf-sayfa>*,.bbf-a4>*{min-width:0}.bbf-a4{overflow:hidden}

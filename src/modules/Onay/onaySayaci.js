@@ -1,0 +1,13 @@
+import { supabase } from '../../supabaseClient'
+import { bekleyenSayisi } from '../BigBagForm/bigbagFormKurallari.js'
+
+const gunStr = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+
+// Ana sayfa kartının sayacı: BigBag dolum formları + (amir ise) forklift kontrol formları. Hata olursa 0 sayılır.
+export async function onaySayaci(rol) {
+  const istekler = [supabase.rpc('csr_bbf_liste', { p_baslangic: gunStr(new Date(Date.now() - 6 * 864e5)), p_bitis: gunStr(new Date()) }).then(({ data, error }) => error ? 0 : bekleyenSayisi(data))]
+  if (rol === 'vardiya_amiri') istekler.push(supabase.rpc('csr_15_forklift_kontrol_listesi', { p_mod: 'ONAY' }).then(({ data, error }) => error || !Array.isArray(data) ? 0 : data.length))
+  const s = await Promise.all(istekler.map(p => p.catch(() => 0)))
+  return s.reduce((a, b) => a + b, 0)
+}
+

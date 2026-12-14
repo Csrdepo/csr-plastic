@@ -1,0 +1,38 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from '../../supabaseClient'
+import BigBagDolumFormlari from '../BigBagForm/BigBagDolumFormlari.jsx'
+import '../BigBagForm/bigbagForm.css'
+import '../../formlar/formlar.css'
+
+
+// Onay Bekleyenler: vardiya amirinin (ve yetkili depo şefinin) onaylarının toplandığı sayfa.
+export default function OnayMerkezi({ rol, geri, bolumAc }) {
+  const amir = rol === 'vardiya_amiri'
+  const [bbSayi, setBbSayi] = useState(null), [fkSayi, setFkSayi] = useState(null)
+  const fkYukle = useCallback(async () => {
+    if (!amir) return
+    const { data, error } = await supabase.rpc('csr_15_forklift_kontrol_listesi', { p_mod: 'ONAY' })
+    setFkSayi(error || !Array.isArray(data) ? null : data.length)
+  }, [amir])
+  useEffect(() => { fkYukle() }, [fkYukle])
+  const satir = (ad, aciklama, sayi, bolum) => <button type="button" className="bbf-kart" onClick={() => bolumAc(bolum)}>
+    <strong>{ad}{sayi != null ? ` · ${sayi} bekleyen` : ''}</strong><span>{aciklama}</span>
+  </button>
+  return <main className="csr-formlar">
+    <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div><h1>Onay Bekleyenler</h1><span>Onaylarınız tek yerde</span></div></div>
+      <button type="button" className="csr-archive-back" onClick={geri}>← Ana sayfa</button></header>
+    <div className="bbf-sayfa" >
+      {amir && <section className="bbf-panel no-print">
+        <h2>Diğer onaylar</h2>
+        <p className="bbf-not">Bu onaylar kendi ekranlarında verilir; dokununca o ekran açılır.</p>
+        <div className="bbf-liste">
+          {satir('Üretim formları', 'Üretim Kayıt, Hat Kontrol, Makina Kullanım ve QR çuval (ara ürün) kg onayları — Üretim ekranı', null, 'uretim')}
+          {satir('Ayrıştırma çizelgesi', 'Ayrıştırma çizelge ve makina formları onayı — Ayrıştırma ekranı', null, 'ayristirma')}
+          {satir('Forklift kontrol formları', 'Forklift ekranı → Onay sekmesi', fkSayi, 'forklift')}
+        </div>
+      </section>}
+      <p className="bbf-not no-print"><b>BigBag dolum formları{bbSayi != null ? ` · ${bbSayi} bekleyen` : ''}</b></p>
+      <BigBagDolumFormlari mod="onay" onSayi={setBbSayi} />
+    </div>
+  </main>
+}

@@ -22,6 +22,8 @@ const BakimPage = lazy(() => import('./modules/Bakim/BakimPage.jsx'))
 const AritmaPage = lazy(() => import('./modules/Aritma/AritmaPage.jsx'))
 const ForkliftArsiv = lazy(() => import('./modules/Forklift/ForkliftArsiv.jsx'))
 const FormlarPage = lazy(() => import('./formlar/FormlarPage.jsx'))
+const OnayMerkezi = lazy(() => import('./modules/Onay/OnayMerkezi.jsx'))
+const BigBagDolumFormlari = lazy(() => import('./modules/BigBagForm/BigBagDolumFormlari.jsx'))
 const AritmaArsiv = lazy(() => import('./modules/Aritma/AritmaPage.jsx').then(m => ({ default: m.AritmaArsiv })))
 const AyristirmaPage = lazy(() => import('./modules/Ayristirma/AyristirmaPage.jsx'))
 const UretimPage = lazy(() => import('./modules/Uretim/UretimPage.jsx'))
@@ -59,6 +61,8 @@ export default function App() {
   const [anaBolum, setAnaBolum] = useState(null)
   const [arsivMenu, setArsivMenu] = useState(false)
   const [formlarAcik, setFormlarAcik] = useState(false)
+  const [onayAcik, setOnayAcik] = useState(false)
+  const [onaySayi, setOnaySayi] = useState(null)
   const [arsivHedef, setArsivHedef] = useState(null)
 
   const [oturum, setOturum] = useState(null)
@@ -88,6 +92,13 @@ export default function App() {
     return ()=>{aktif=false}
   },[oturum?.user?.id])
   const vardiyaAcik = Boolean(oturum?.user?.id && vardiyaMenu?.uid===oturum.user.id && vardiyaMenu.acik)
+  // Onay Bekleyenler kartı: vardiya amiri ve depo şefi görür; BigBag formu yetkisi sunucuda (csr_bbf_liste) ayrıca denetlenir.
+  const onayKartGorunur = Boolean(oturum?.user?.id && yetkilerHazir && ['vardiya_amiri','depo_sefi'].includes(rol))
+  useEffect(() => {
+    let aktif = true
+    if (onayKartGorunur && !anaBolum && !onayAcik) import('./modules/Onay/onaySayaci.js').then(m => m.onaySayaci(rol)).then(n => { if (aktif) setOnaySayi(n) }).catch(() => {})
+    return () => { aktif = false }
+  }, [onayKartGorunur, rol, anaBolum, onayAcik])
   const bolumAcik = (b) => Boolean(yetkilerHazir && (b === 'aritma' ? Boolean(oturum?.user?.id && (rol === 'sistem_sahibi' && yetkiler.includes('rol_yonet') || bolumler.includes('aritma') && ['aritma_operatoru','aritma_sefi'].includes(rol))) : b === 'vardiya' ? vardiyaAcik : b === 'hammadde' ? hammaddeYetki?.menu : b === 'forklift' ? forkliftYetki?.menu : bolumler.includes(b)))
   const kartGorunur = (b) => b === 'aritma' ? bolumAcik(b) : (!oturum || bolumAcik(b))
   const [oturumKontrolEdildi, setOturumKontrolEdildi] = useState(false)
@@ -246,6 +257,8 @@ export default function App() {
   if (bolumAcik('aritma') && rol !== 'aritma_operatoru') arsivSecenekleri.push(['aritma','aritma_arsiv','Arıtma kayıtları'])
   // Forklift: amirin onayladığı vardiya kontrol formları (yetki sunucuda csr_15_forklift_kontrol_listesi ARSIV ile aynı).
   if (['vardiya_amiri','bakim_sefi','vardiya_izleme','vardiya_sevkiyat','sistem_sahibi'].includes(rol)) arsivSecenekleri.push(['forklift','forklift_kontrol','Forklift kontrol formları'])
+  // BigBag dolum formları (ÜRT.FR.014/015): onaylayabilenler arşivde de görür (yetki sunucuda csr_bbf_liste).
+  if (['vardiya_amiri','depo_sefi'].includes(rol)) arsivSecenekleri.push(['bigbag_form','bigbag_dolum','BigBag dolum formları'])
   function arsiveGit(bolum, hedef) {
     if (!oturum || !arsivSecenekleri.some(([b,h])=>b===bolum && h===hedef)) return
     if (anaBolum && !arsivHedef && ['uretim','bakim','istek','ayristirma'].includes(anaBolum) && !window.confirm('Kaydedilmemiş form girişleri kapanabilir. Arşive geçilsin mi?')) return
@@ -1793,6 +1806,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   if (oturum?.user?.id && bildirimSayfasi === oturum.user.id) {
     return <ArizaBildirimleri key={oturum.user.id} uid={oturum.user.id} bildirimler={bildirimler} geri={bildirimMerkeziKapat} bakimAc={bolumAcik('bakim') ? () => { bildirimMerkeziKapat(); bolumSec('bakim') } : null}/>
   }
+  if (oturum && !anaBolum && onayAcik && onayKartGorunur) {
+    return <Suspense fallback={<p role="status">Onaylar açılıyor…</p>}><OnayMerkezi rol={rol} geri={()=>{setOnayAcik(false);window.scrollTo(0,0)}} bolumAc={b=>{setOnayAcik(false);bolumSec(b);window.scrollTo(0,0)}}/></Suspense>
+  }
   if (oturum && !anaBolum && formlarAcik) {
     return <Suspense fallback={<p role="status">Formlar açılıyor…</p>}><FormlarPage geri={()=>{setFormlarAcik(false);window.scrollTo(0,0)}}/></Suspense>
   }
@@ -1806,7 +1822,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     return <main className="csr-module-shell csr-central-archive csr-archive-shell">
       <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/arsiv.webp" alt=""/><div><h1>Dijital Arşiv</h1><span>{seciliArsiv[2]}</span></div></div><button type="button" className="csr-archive-back" onClick={arsivMenuyeDon}>← Arşiv kategorileri</button><button type="button" className="csr-archive-back" onClick={()=>{setArsivHedef(null);setArsivMenu(false);setAnaBolum(null);window.scrollTo(0,0)}}>Ana sayfa</button></header>
       <Suspense fallback={<p role="status">Arşiv açılıyor…</p>}>
-        {anaBolum==='aritma' ? <AritmaArsiv key={oturum.user.id+arsivHedef}/> : anaBolum==='forklift' ? <ForkliftArsiv key={oturum.user.id+arsivHedef}/> : anaBolum==='ayristirma' ? <AyristirmaPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} arsiveGit={arsiveGit}/> : anaBolum==='uretim' ? <UretimPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} onDepoVerileriYenile={verileriGetir}/> : anaBolum==='istek' ? <IstekPage key={oturum.user.id+arsivHedef} arsivModu kullanici={aktifKullaniciAdi} oturum={oturum} yetkiler={yetkiler} geri={arsivMenuyeDon}/> : <MerkeziArsivKayitlari user={oturum.user} key={oturum.user.id+arsivHedef} hedef={arsivHedef} sevkForm={depoIzin.sevkForm} admin={aktifEmail==='mustafa@csrplastic.com'} formaAktar={arsivdenSevkiyatDoldur} onSevkiyatTamamlandi={async()=>{const stok=await verileriGetir(); const listeler=await kayitliSevkiyatListeleriniGetir(); return stok&&listeler}}/>}
+        {anaBolum==='bigbag_form' ? <BigBagDolumFormlari mod="arsiv" key={oturum.user.id+arsivHedef}/> : anaBolum==='aritma' ? <AritmaArsiv key={oturum.user.id+arsivHedef}/> : anaBolum==='forklift' ? <ForkliftArsiv key={oturum.user.id+arsivHedef}/> : anaBolum==='ayristirma' ? <AyristirmaPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} arsiveGit={arsiveGit}/> : anaBolum==='uretim' ? <UretimPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} onDepoVerileriYenile={verileriGetir}/> : anaBolum==='istek' ? <IstekPage key={oturum.user.id+arsivHedef} arsivModu kullanici={aktifKullaniciAdi} oturum={oturum} yetkiler={yetkiler} geri={arsivMenuyeDon}/> : <MerkeziArsivKayitlari user={oturum.user} key={oturum.user.id+arsivHedef} hedef={arsivHedef} sevkForm={depoIzin.sevkForm} admin={aktifEmail==='mustafa@csrplastic.com'} formaAktar={arsivdenSevkiyatDoldur} onSevkiyatTamamlandi={async()=>{const stok=await verileriGetir(); const listeler=await kayitliSevkiyatListeleriniGetir(); return stok&&listeler}}/>}
       </Suspense>
     </main>
   }
@@ -1823,6 +1839,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} onClick={()=>bolumSec(k.id)}/>)}
           {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'Bildirimler ve ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}
           {oturum && arsivSecenekleri.length>0 && <MenuKart kart={{id:'arsiv',baslik:'Dijital Arşiv',aciklama:'Geçmiş kayıtlar',renk:'mint'}} onClick={()=>{setArsivHedef(null);setAnaBolum(null);setArsivMenu(true);window.scrollTo(0,0)}} expanded={arsivMenu}/>}
+          {onayKartGorunur && <MenuKart kart={{id:'onay',baslik:'Onay Bekleyenler',aciklama:'Onaylarınız tek yerde',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={onaySayi||0} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(true);window.scrollTo(0,0)}}/>}
           {oturum && <MenuKart kart={{id:'formlar',baslik:'Formlar',aciklama:'Tüm formların boş halleri',renk:'cream',gorsel:'/csr-menu/formlar.svg'}} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(true);window.scrollTo(0,0)}}/>}
           {vardiyaAcik && <MenuKart kart={{id:'vardiya',baslik:'Vardiya Planı',aciklama:'Haftalık çalışma programı',renk:'mint',gorsel:'/csr-menu/arsiv.webp'}} onClick={()=>bolumSec('vardiya')}/>}
           {yetkiler.includes('rol_yonet') && <MenuKart kart={{id:'yetki',baslik:'Yetki Yönetimi',aciklama:'Personel yetkileri',renk:'peach'}} onClick={()=>bolumSec('yetki')}/>}

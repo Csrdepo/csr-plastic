@@ -209,3 +209,15 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Çözüm: supabase/migrations/20261214120000_csr_v8g3_hareket_arsivi_yetki.sql — fonksiyonu değiştirmez, yalnız `GRANT EXECUTE ... TO authenticated`. Önce fonksiyonun SECURITY DEFINER/STABLE, rol kontrollü ve yazmasız olduğunu doğrular; anon kapalı kalır.
 - Geri alma: supabase/rollback/20261214120000_csr_v8g3_geri_al.sql (REVOKE).
 - Yerel test 16_v8g3: canlı hata üretildi → düzeltildi; amir görür, üretim operatörü 'Yetkisiz işlem', anon kapalı. TAMAM.
+
+## V8G4 — BigBag dolum formları + Onay Bekleyenler kartı (14.12.2026, SQL hazır, canlıya uygulanmadı; arayüz daldaki)
+- İstek: silodan alınan BigBag'ler günlük forma; dolum istasyonu BigBag'leri (kapanan ara ürün çuvalları dahil) vardiyalık forma; vardiya amiri VEYA yetkili depo şefi onaylasın (biri yeter). Vardiya amirinin onayları tek kartta.
+- SQL: supabase/migrations/20261214130000_csr_v8g4_bigbag_dolum_formlari.sql
+  - Yeni tablo csr_hammadde.bigbag_dolum_onaylari (RLS açık, doğrudan erişim yok). Yeni fonksiyonlar d_bbf_* (kapalı) + public.csr_bbf_liste / csr_bbf_detay / csr_bbf_onayla (oturumlu; içeride rol kontrolü).
+  - Satırlar otomatik: bigbag_uretim_teslimleri + bigbag_kayitlari (iptaller hariç). SILO = kaynak HOMOJENİZASYON SİLOSU (günlük), DOLUM = diğerleri (vardiya).
+  - Onay o anki satırların md5 imzasını saklar; satır değişirse 'Onaydan sonra değişti' + yeniden onay. Kendi doldurduğu BigBag'in formunu onaylayamaz.
+  - MEVCUT TABLO/FONKSİYON DEĞİŞMEDİ; stok/depo akışı aynı.
+- Geri alma: supabase/rollback/20261214130000_csr_v8g4_geri_al.sql (onay kaydı varsa durur). Yerelde: kaldırınca şema birebir aynı (pg_dump AYNI).
+- Yerel test 17_v8g4: 15 kontrol TAMAM (yetki, iptal hariç, toplam, imza, idempotent onay, depo şefi onayı, DEGISTI, kendi onayı yasak, tablo erişimi yok).
+- Arayüz: ÜRT.FR.014 / ÜRT.FR.015 kataloğa eklendi (33 form). src/modules/BigBagForm/*, src/modules/Onay/* ; App: "Onay Bekleyenler" kartı (vardiya amiri + depo şefi), Dijital Arşiv > BigBag dolum formları.
+- npm test 184/184, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
