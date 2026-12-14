@@ -240,3 +240,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   Diğer personel değişmedi (amir/şef → İK).
 - SQL: supabase/migrations/20261214150000_csr_v8g6_izin_ust_yonetim_tek_adim.sql — yalnız csr_ik.d_onay_yolu + bu rollerin ILK_ONAY bekleyen taleplerinden İK adımı kaldırılır. Arayüz değişmedi (tek adım zaten destekli).
 - Geri alma: supabase/rollback/20261214150000_csr_v8g6_geri_al.sql. Yerel test 19_v8g6: 6 kontrol TAMAM.
+
+## Planlanan: Uygunsuzluk Formu KYS.FR.010 (14.12.2026 kararları)
+- Kağıt form (2 sayfa) kullanıcıdan geldi. İstek/Öneri sayfasına "Uygunsuzluk Bildir" olarak eklenecek; tüm personel doldurabilir.
+- 1. sayfa personel: rapor no (otomatik), uygunsuzluk tarihi, tespit edilen süreç (Kalite, Üretim, Satın Alma, Bakım ve YRD. İşletmeler, Çevre ve Atık Yönetimi, Satış, İnsan Kaynakları, Depolama ve Lojistik, İdari İşler, İSG), uygunsuzluk tanımı, tespit eden (otomatik), önerilen düzeltici faaliyet.
+- Akış: vardiya amiri ONAYLAR (Yıldız Hanım'a gider) veya DÜZELTME İSTER (gerekçeli; personel düzeltip yeniden gönderir). Amir REDDEDEMEZ. Kendi formuna karar yok.
+- 2. sayfa (değerlendirme + sonuç) Yıldız Hanım: değerlendirme metni, Kabul / Red / Şartlı Kabul, DÖF Gerekli / Gereksiz, DÖF No.
+- Bekleyen: Yıldız Hanım'ın hesap/rol bilgisi (salt okuma SQL'i verildi).
