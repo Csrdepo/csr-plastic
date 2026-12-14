@@ -182,3 +182,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test: tüm senaryolar + 14_v8g1 tamam; migration iki kez çalıştı.
 - Arayüz: pilot çizelge, FM çizelge ve eski ekranda "Ara şeffaf" ilk alan; toplam ve arşiv detayına dahil. npm test 178/178, build tamam.
 - SIRA ÖNEMLİ: önce SQL canlıya, sonra arayüz (tersi olursa onayda "toplam uyuşmuyor" hatası).
+
+## V8G2 — QR çuval: üretim operatörünün vardiyası yayınlanmış plandan (HATA DÜZELTME) — HAZIR, CANLIYA YÜKLENMEDİ
+- Belirti (14.12.2026): QR Çuval > KG ekle'de iş emri listesi boş.
+- Sebep (V8E4 tasarım hatası): csr_qr_is_emirleri ve d_qr_kg_ekle vardiyayı aktif_vardiya() (personel_vardiyalari) ile okuyor; o tabloyu yalnız forklift/ayrıştırma operatörleri doldurabiliyor (csr_15_vardiya_sec). Canlı sorgu: bugün yalnız Davut (forklift) ve Orhan (ayrıştırma) satırı var. Yerel testte satır elle eklendiği için yakalanmadı.
+- Düzeltme: `csr_hammadde.d_qr_aktif_vardiya()` = saatteki mevcut vardiya; kişi yayınlanmış planda/fazla mesaide aktifse (planli_calisma, üretim formlarıyla aynı kaynak) veya eski usul vardiya seçmişse. İki fonksiyonda tek çağrı değişir (/*V8G2*/). Yardımcı fonksiyon oturumlu kullanıcıya kapalı.
+- SQL: `supabase/migrations/20261214110000_csr_v8g2_qr_vardiya_plandan.sql`; geri alma: `supabase/rollback/20261214110000_csr_v8g2_geri_al.sql` (pg_dump ile birebir doğrulandı).
+- Yerel test: tüm senaryolar + 15_v8g2 tamam (plandaki operatör görür/ekler, planda olmayan göremez/ekleyemez, eski usul çalışır).
