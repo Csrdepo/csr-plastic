@@ -254,7 +254,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Açık nokta: Yıldız Hanım kendi formunu değerlendiremez (tek kalite kullanıcısı) — kendisi form açarsa amir onayından sonra bekler; kim değerlendirecek kullanıcıya soruldu.
 
 
-## V8G8 — Mal Kabul (HMD.FR.001) Kalite onayı (SQL: CANLIYA VERİLMEDİ, UI: CANLIYA GİTMEDİ)
+## V8G8 — Mal Kabul (HMD.FR.001) Kalite onayı (SQL: CANLIDA — CSR_V8G8_MAL_KABUL_KALITE_OK, başlangıç 2026-12-14 14:32:42 UTC; UI: CANLIYA GÖNDERİLİYOR)
 - İnceleme (14.12.2026): mal kabul formunu vardiya amiri / Melik Başak doldurur; son onay (csr_15_mal_kabul_onayla, yetki 'menu_onay') vardiya amiri / Melik Başak / sistem sahibi. Kalite (uid 56def887… = YILDIZ BÜYÜKTÜRK, canlı sorguyla doğrulandı) yalnız görür + tedarikçi yönetir; onay vermiyordu.
 - Karar (kullanıcı: "b"): son onaydan SONRA ek olarak Yıldız Hanım da onaylasın.
 - Etki analizi: kalite onayı stok kullanımını ENGELLEMEZ (malzeme son onayla kullanıma açılmaya devam eder; Yıldız Hanım yokken üretim durmasın). Mevcut tablo/fonksiyon/yetki değişmedi.
