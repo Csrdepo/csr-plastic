@@ -13,11 +13,12 @@ export default function BildirimFormu({
   bildirimGonder,
   gonderiliyor,
   mesaj,
+  ekKart,
 }) {
   return (
     <div style={kartStili}>
       <FormBaslik no="YNT.FR.004" />
-      <h2 style={{ fontSize: 19, marginTop: 0 }}>
+      <h2 style={{ fontSize: 19, marginTop: 0, color: '#1f2937' }}>
         + Yeni Bildirim Oluştur
       </h2>
 
@@ -29,6 +30,7 @@ export default function BildirimFormu({
         <BasvuruTurleri
           seciliTur={tur}
           onSecim={setTur}
+          ekKart={ekKart}
         />
 
         <label style={{ display: 'block', fontWeight: 600, marginBottom: 8 }}>

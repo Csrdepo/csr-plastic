@@ -105,16 +105,6 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsi
           </p>
         </div>}
 
-        {!arsivModu && <div style={{ ...kartStili, marginBottom: 22, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between', borderLeft: '6px solid #b45309' }}>
-          <div style={{ minWidth: 0 }}>
-            <h2 style={{ fontSize: 18, margin: 0 }}>Uygunsuzluk Formu <span style={{ fontSize: 13, color: '#6b7280', fontWeight: 400 }}>KYS.FR.010</span></h2>
-            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#4b5563' }}>Tespit ettiğiniz bir uygunsuzluğu bildirin. Önce vardiya amiri onaylar, sonra Kalite değerlendirir.</p>
-          </div>
-          <button type="button" onClick={() => { setUygAcik(true); window.scrollTo(0, 0) }} style={{ minHeight: 48, padding: '10px 18px', borderRadius: 10, border: 0, background: '#b45309', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
-            Uygunsuzluk bildir{uygSayi > 0 ? ` · ${uygSayi} bekleyen` : ''}
-          </button>
-        </div>}
-
         {!arsivModu && <BildirimFormu
           kartStili={kartStili}
           alanStili={alanStili}
@@ -127,6 +117,14 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsi
           bildirimGonder={bildirimGonder}
           gonderiliyor={gonderiliyor}
           mesaj={mesaj}
+          ekKart={{
+            ad: 'Uygunsuzluk Formu',
+            aciklama: 'Tespit ettiğiniz uygunsuzluğu bildirin (KYS.FR.010). Vardiya amiri onaylar, Kalite değerlendirir.',
+            renk: '#b45309',
+            ikon: '⚠️',
+            sayi: uygSayi,
+            onClick: () => { setUygAcik(true); window.scrollTo(0, 0) },
+          }}
         />}
         {arsivModu && mesaj && <p role="status">{mesaj}</p>}
         {okuyabilir && (

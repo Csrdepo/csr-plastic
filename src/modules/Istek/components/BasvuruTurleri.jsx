@@ -1,6 +1,7 @@
 ﻿import { BASVURU_TURLERI } from '../data/basvuruTurleri'
 
-export default function BasvuruTurleri({ seciliTur, onSecim }) {
+// ekKart: tür seçmeyen, kendi formunu açan ek kart (ör. Uygunsuzluk Formu KYS.FR.010).
+export default function BasvuruTurleri({ seciliTur, onSecim, ekKart }) {
   return (
     <div style={{
       display: 'grid',
@@ -66,6 +67,33 @@ export default function BasvuruTurleri({ seciliTur, onSecim }) {
           </button>
         )
       })}
+      {ekKart && (
+        <button
+          type="button"
+          onClick={ekKart.onClick}
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            textAlign: 'left',
+            gap: 7,
+            minHeight: 112,
+            padding: 14,
+            borderRadius: 11,
+            border: `2px solid ${ekKart.sayi > 0 ? ekKart.renk : '#e5e7eb'}`,
+            background: '#fff',
+            color: '#1f2937',
+            cursor: 'pointer',
+          }}
+        >
+          <span style={{ fontSize: 21 }}>{ekKart.ikon}</span>
+          <strong style={{ color: ekKart.renk, fontSize: 14 }}>{ekKart.ad}</strong>
+          <span style={{ color: '#6b7280', fontSize: 12, lineHeight: 1.45, fontWeight: 400 }}>{ekKart.aciklama}</span>
+          <span style={{ color: ekKart.renk, fontSize: 11, fontWeight: 700 }}>
+            {ekKart.sayi > 0 ? `${ekKart.sayi} bekleyen form · Aç →` : 'Formu aç →'}
+          </span>
+        </button>
+      )}
     </div>
   )
 }
