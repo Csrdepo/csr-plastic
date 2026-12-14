@@ -55,3 +55,6 @@ $P -f "$(dirname "$0")/19_v8g6_izin_tek_adim.sql" 2>&1 | grep -E "tamam|BASARISI
 $P -f "$KOK/supabase/migrations/20261214160000_csr_v8g7_uygunsuzluk_formu.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261214160000_csr_v8g7_uygunsuzluk_formu.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/20_v8g7_uygunsuzluk.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$KOK/supabase/migrations/20261214170000_csr_v8g8_mal_kabul_kalite_onayi.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261214170000_csr_v8g8_mal_kabul_kalite_onayi.sql" >/dev/null   # tekrar
+$P -f "$(dirname "$0")/21_v8g8_mal_kabul_kalite.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

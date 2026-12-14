@@ -1,6 +1,8 @@
 import { useBildirimState } from '../../components/csrBildirim.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { stokRpc, bugun, sayi, TUR, CINS, ORAN } from './hammaddeService'
+import { supabase } from '../../supabaseClient'
+import KaliteOnayPanel from './KaliteOnayPanel.jsx'
 import './HammaddePage.css'
 import TeslimPanel,{tahminiKg} from './TeslimPanel.jsx'
 import { FormBaslik } from '../../formlar/FormBaslik.jsx'
@@ -51,6 +53,10 @@ function SahaHaritasi({bolgeler,arsiv}) {
 }
 
 export default function HammaddePage({yetki}) {
+  // V8G8: kalite rolü (bekleyen listesi açılırsa) Kalite onayı sekmesini görür; son onay yetkilileri kalite onaylarını izler.
+  const [kaliteSayi,setKaliteSayi] = useState(null)
+  useEffect(()=>{let aktif=true;supabase.rpc('csr_mkk_liste',{p_mod:'BEKLEYEN'}).then(({data,error})=>{if(aktif&&!error&&Array.isArray(data))setKaliteSayi(data.length)}).catch(()=>{});return()=>{aktif=false}},[])
+  const kaliteRol = kaliteSayi!==null
   const [sekme,setSekme] = useState(yetki.saha?'saha':'arsiv')
   const [bolgeler,setBolgeler] = useState([]), [tedarikciler,setTedarikciler] = useState([]), [arsiv,setArsiv] = useState([])
   const [filtre,setFiltre] = useState({p_baslangic:bugun().slice(0,7)+'-01',p_bitis:bugun()})
@@ -91,13 +97,14 @@ export default function HammaddePage({yetki}) {
   const tsec = (k,v)=>setTed(o=>({...o,[k]:v}))
   const bosBolgeler=bolgeler.filter(b=>b.aktif&&b.durum==='BOŞ'&&(!b.sabit_tur||b.sabit_tur==='HAM'))
   const gosterilen=bolgeler.filter(b=>(!durum||b.durum===durum)&&[b.bolge_adi,b.lot_no,b.malzeme_turu,b.sabit_tur,turEtiketi(b.malzeme_turu),turEtiketi(b.sabit_tur)].some(x=>(x||'').toLocaleLowerCase('tr-TR').includes(arama.toLocaleLowerCase('tr-TR'))))
-  const sekmeler=[...(yetki.saha?[['saha','Stok Sahası'],['teslim','Teslim Takibi']]:[]),...(yetki.kabul?[['kabul','Mal Kabul']]:[]),...(yetki.bolge?[['bolge','Bölge Yönetimi']]:[]),['arsiv','Mal Kabul Arşivi'],...(yetki.tedarikci?[['tedarikci','Tedarikçiler']]:[])]
+  const sekmeler=[...(yetki.saha?[['saha','Stok Sahası'],['teslim','Teslim Takibi']]:[]),...(yetki.kabul?[['kabul','Mal Kabul']]:[]),...(yetki.bolge?[['bolge','Bölge Yönetimi']]:[]),['arsiv','Mal Kabul Arşivi'],...(kaliteRol?[['kalite',`Kalite onayı${kaliteSayi?` (${kaliteSayi})`:''}`]]:yetki.onay?[['kalite','Kalite onayları']]:[]),...(yetki.tedarikci?[['tedarikci','Tedarikçiler']]:[])]
   const pasif=yaziyor||yukleniyor
   return <main className="hs-page">
     <div className="hs-baslik"><div><h1>Hammadde Stok</h1><p>Mal kabul, LOT ve fiziksel stok yönetimi</p></div><button className="hs-ikincil" disabled={pasif} onClick={yenile}>↻ Yenile</button></div>
     <nav className="hs-tabs" aria-label="Hammadde menüsü">{sekmeler.map(([k,ad])=><button key={k} aria-pressed={sekme===k} className={sekme===k?'secili':''} onClick={()=>{setSekme(k);setDetay(null)}}>{ad}</button>)}</nav>
     {hata&&<div role="alert" className="hs-hata">{hata}</div>}{mesaj&&<div role="status" className="hs-mesaj">{mesaj}</div>}{yukleniyor&&<p role="status">Veriler yükleniyor…</p>}
     {sekme==='saha'&&yetki.saha&&<><div className="hs-ozet">{[['Aktif bölge',bolgeler.filter(b=>b.aktif).length],['Boş bölge',bolgeler.filter(b=>b.aktif&&b.durum==='BOŞ').length],['Dolu bölge',bolgeler.filter(b=>b.aktif&&b.durum==='DOLU').length],['İşlem bekleyen',bolgeler.filter(b=>b.aktif&&!['BOŞ','DOLU'].includes(b.durum)).length]].map(([ad,n])=><div key={ad}><small>{ad}</small><strong>{yukleniyor||hata.includes('stok bölgeleri:')?'—':n}</strong></div>)}</div><div className="hs-filtre"><input placeholder="Bölge, LOT veya malzeme ara" aria-label="Stok bölgesi ara" value={arama} onChange={e=>setArama(e.target.value)}/><Secenek deger={durum} degistir={setDurum} liste={['BOŞ','REZERVE','İNDİRİLİYOR','ONAY BEKLİYOR','DOLU']} bos="Tüm durumlar"/></div>{!yukleniyor&&!hata.includes('stok bölgeleri:')&&gosterilen.length>0&&<SahaHaritasi bolgeler={gosterilen} arsiv={arsiv}/>}{!yukleniyor&&!gosterilen.length&&!hata&&<p className="hs-bosmetin">{bolgeler.length?'Filtreye uygun bölge yok.':'Henüz stok bölgesi tanımlanmamış. Gerçek bölge isimleri Bölge Yönetimi üzerinden girilecek.'}</p>}</>}
+    {sekme==='kalite'&&(kaliteRol||yetki.onay)&&<KaliteOnayPanel kalite={kaliteRol} onSayi={setKaliteSayi}/>}
     {sekme==='teslim'&&yetki.saha&&<TeslimPanel mod="amir" onChange={yenile}/>}
     {sekme==='bolge'&&yetki.bolge&&<section className="hs-panel"><FormBaslik no="HMD.FR.002" /><h2>Yeni stok bölgesi</h2><form onSubmit={e=>{e.preventDefault();kaydet('bolge_ekle',{...bolge,p_sabit_tur:bolge.p_sabit_tur||null},()=>setBolge({p_ad:'',p_sabit_tur:''}))}}><fieldset disabled={pasif}><div className="hs-formgrid"><Alan etiket="Bölge adı"><input required value={bolge.p_ad} onChange={e=>setBolge(o=>({...o,p_ad:e.target.value}))}/></Alan><Alan etiket="Sabit malzeme türü"><Secenek deger={bolge.p_sabit_tur} degistir={v=>setBolge(o=>({...o,p_sabit_tur:v}))} liste={TUR} bos="ESNEK BÖLGE"/></Alan></div><button className="hs-birincil">Bölge ekle</button></fieldset></form><div className="hs-grid">{bolgeler.map(b=><BolgeKart key={b.bolge_id} b={b}/>)}</div><p className="hs-not">Mevcut bölgelerin tür değişikliği ve pasife alma sonraki güvenlik paketinde açılacak.</p></section>}
     {sekme==='tedarikci'&&yetki.tedarikci&&<section className="hs-panel"><FormBaslik no="HMD.FR.003" /><h2>{ted.p_id?'Tedarikçiyi düzenle':'Yeni tedarikçi'}</h2><form onSubmit={e=>{e.preventDefault();kaydet('tedarikci_kaydet',{...ted,p_kisaltma:ted.p_kisaltma.trim().toUpperCase()},()=>setTed(bosTedarikci()))}}><fieldset disabled={pasif}><div className="hs-formgrid"><Alan etiket="Firma adı"><input required value={ted.p_firma} onChange={e=>tsec('p_firma',e.target.value)}/></Alan><Alan etiket="LOT firma kısaltması"><input required pattern="[A-Za-z0-9]+" value={ted.p_kisaltma} onChange={e=>tsec('p_kisaltma',e.target.value)}/></Alan><Alan etiket="Menşei"><input value={ted.p_mensei||''} onChange={e=>tsec('p_mensei',e.target.value)}/></Alan><label className="hs-check"><input type="checkbox" checked={ted.p_aktif} onChange={e=>tsec('p_aktif',e.target.checked)}/> Aktif tedarikçi</label></div><button className="hs-birincil">Kaydet</button> <button type="button" className="hs-ikincil" onClick={()=>setTed(bosTedarikci())}>Temizle</button></fieldset></form><div className="hs-tablewrap"><table><thead><tr><th>Firma</th><th>Kısaltma</th><th>Menşei</th><th>Durum</th><th></th></tr></thead><tbody>{tedarikciler.map(t=><tr key={t.id}><td>{t.firma_adi}</td><td>{t.kisaltma}</td><td>{t.mensei||'—'}</td><td>{t.aktif?'Aktif':'Pasif'}</td><td><button className="hs-ikincil" disabled={pasif} onClick={()=>setTed({p_id:t.id,p_firma:t.firma_adi,p_kisaltma:t.kisaltma,p_mensei:t.mensei,p_aktif:t.aktif})}>Düzenle</button></td></tr>)}</tbody></table></div>{!tedarikciler.length&&!yukleniyor&&!hata&&<p>Henüz tedarikçi yok.</p>}</section>}

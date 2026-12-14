@@ -253,3 +253,12 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Karar (14.12.2026): vardiya amirinin açtığı formu diğer vardiya amirlerinden biri onaylar (kullanıcı: "BÖYLE KALSIN"); değişiklik yok.
 - Açık nokta: Yıldız Hanım kendi formunu değerlendiremez (tek kalite kullanıcısı) — kendisi form açarsa amir onayından sonra bekler; kim değerlendirecek kullanıcıya soruldu.
 
+
+## V8G8 — Mal Kabul (HMD.FR.001) Kalite onayı (SQL: CANLIYA VERİLMEDİ, UI: CANLIYA GİTMEDİ)
+- İnceleme (14.12.2026): mal kabul formunu vardiya amiri / Melik Başak doldurur; son onay (csr_15_mal_kabul_onayla, yetki 'menu_onay') vardiya amiri / Melik Başak / sistem sahibi. Kalite (uid 56def887… = YILDIZ BÜYÜKTÜRK, canlı sorguyla doğrulandı) yalnız görür + tedarikçi yönetir; onay vermiyordu.
+- Karar (kullanıcı: "b"): son onaydan SONRA ek olarak Yıldız Hanım da onaylasın.
+- Etki analizi: kalite onayı stok kullanımını ENGELLEMEZ (malzeme son onayla kullanıma açılmaya devam eder; Yıldız Hanım yokken üretim durmasın). Mevcut tablo/fonksiyon/yetki değişmedi.
+- SQL: `supabase/migrations/20261214170000_csr_v8g8_mal_kabul_kalite_onayi.sql` — yeni tablolar csr_hammadde.mal_kabul_kalite_onaylari, mal_kabul_kalite_ayar (başlangıç zamanı: yalnız bundan sonra son onayı verilen kayıtlar bekleyene düşer). RPC: csr_mkk_liste (BEKLEYEN: kalite; TUMU: kalite + son onay yetkilileri), csr_mkk_onayla (kalite; TAMAMLANDI/REDDEDİLDİ; tekrar çağrıda çift kayıt yok). Beklenen: `CSR_V8G8_MAL_KABUL_KALITE_OK`.
+- Geri alma: `supabase/rollback/20261214170000_csr_v8g8_geri_al.sql` (onay kaydı varsa durur).
+- Yerel test `supabase/test-local/21_v8g8_mal_kabul_kalite.sql`: 15 kontrol TAMAM; 2 kez çalıştırma; geri alma durdu (kayıt varken); pg_dump AYNI.
+- UI: Hammadde Stok → "Kalite onayı (n)" sekmesi (kalite: not + "Kalite onayı ver"; amir/Melik: "Kalite onayları" izleme). Kalite rolüne Hammadde kartında bekleyen sayısı. npm test 197/197, build OK.

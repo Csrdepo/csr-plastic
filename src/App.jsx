@@ -68,6 +68,7 @@ export default function App() {
   const [ikSayi, setIkSayi] = useState(0)
   const [uygAcik, setUygAcik] = useState(false)
   const [uygSayi, setUygSayi] = useState(0)
+  const [mkkSayi, setMkkSayi] = useState(0)
   const [onaySayi, setOnaySayi] = useState(null)
   const [arsivHedef, setArsivHedef] = useState(null)
 
@@ -120,6 +121,13 @@ export default function App() {
     if (uygOnaycisi && !anaBolum && !uygAcik) supabase.rpc('csr_uyg_listesi', { p_mod: 'BEKLEYEN' }).then(({ data, error }) => { if (aktif) setUygSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})
     return () => { aktif = false }
   }, [uygOnaycisi, anaBolum, uygAcik])
+  // Mal kabul kalite onayı (V8G8): kalite rolüne Hammadde kartında bekleyen sayısı.
+  const mkkKalite = Boolean(oturum?.user?.id && yetkilerHazir && rol === 'kalite')
+  useEffect(() => {
+    let aktif = true
+    if (mkkKalite && !anaBolum) supabase.rpc('csr_mkk_liste', { p_mod: 'BEKLEYEN' }).then(({ data, error }) => { if (aktif) setMkkSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})
+    return () => { aktif = false }
+  }, [mkkKalite, anaBolum])
   const bolumAcik = (b) => Boolean(yetkilerHazir && (b === 'aritma' ? Boolean(oturum?.user?.id && (rol === 'sistem_sahibi' && yetkiler.includes('rol_yonet') || bolumler.includes('aritma') && ['aritma_operatoru','aritma_sefi'].includes(rol))) : b === 'vardiya' ? vardiyaAcik : b === 'hammadde' ? hammaddeYetki?.menu : b === 'forklift' ? forkliftYetki?.menu : bolumler.includes(b)))
   const kartGorunur = (b) => b === 'aritma' ? bolumAcik(b) : (!oturum || bolumAcik(b))
   const [oturumKontrolEdildi, setOturumKontrolEdildi] = useState(false)
@@ -1863,7 +1871,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
         <div className="csr-home-toolbar csr-notify-toolbar"><h2>Ana Sayfa</h2>{oturum?.user?.id && <BildirimZili say={bildirimler.say} onClick={bildirimMerkeziAc}/>}</div>
         {oturum && !yetkilerHazir && <div role="status">{yetkiHatasi || 'Yetki profili yükleniyor…'}</div>}
         <div className="csr-menu-grid">
-          {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} sayac={k.id==='istek'?uygSayi:0} onClick={()=>bolumSec(k.id)}/>)}
+          {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} sayac={k.id==='istek'?uygSayi:k.id==='hammadde'?mkkSayi:0} onClick={()=>bolumSec(k.id)}/>)}
           {uygOnaycisi && !bolumAcik('istek') && <MenuKart kart={{id:'uygunsuzluk',baslik:'Uygunsuzluk Formu',aciklama:'KYS.FR.010',renk:'lime',gorsel:'/csr-menu/formlar.svg'}} sayac={uygSayi} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(true);window.scrollTo(0,0)}}/>}
           {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'Bildirimler ve ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}
           {oturum && arsivSecenekleri.length>0 && <MenuKart kart={{id:'arsiv',baslik:'Dijital Arşiv',aciklama:'Geçmiş kayıtlar',renk:'mint'}} onClick={()=>{setArsivHedef(null);setAnaBolum(null);setArsivMenu(true);window.scrollTo(0,0)}} expanded={arsivMenu}/>}
