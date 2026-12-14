@@ -232,3 +232,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test 18_v8g5: 28 kontrol TAMAM.
 - Arayüz: src/modules/IK/* ; ana sayfada "İnsan Kaynakları" kartı (herkes; onaycılara bekleyen sayısı); Onay Bekleyenler'e "İzin talepleri" satırı; İstek/Öneri'den "İzin Talebi" seçeneği kaldırıldı (eski kayıtlar ayrı adımda silinecek). Katalog 34 form (İK bölümü).
 - npm test 189/189, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
+- CANLIYA ALINDI 14.12.2026: main 7c89ab5 (V8G5 arayüzü: İnsan Kaynakları kartı, İK.FR.004, İstek'ten İzin Talebi kaldırıldı), Vercel success.
