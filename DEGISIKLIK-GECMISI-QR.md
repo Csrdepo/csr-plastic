@@ -223,7 +223,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - npm test 184/184, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
 - CANLIYA ALINDI 14.12.2026: main 134daec (V8G4 arayüzü: Onay Bekleyenler kartı, ÜRT.FR.014/015, arşiv), Vercel success.
 
-## V8G5 — İnsan Kaynakları kartı: İzin Talep Formu İK.FR.004 (14.12.2026, SQL hazır, canlıya uygulanmadı; arayüz daldaki)
+## V8G5 — İnsan Kaynakları kartı: İzin Talep Formu İK.FR.004 (14.12.2026, SQL CANLIDA: CSR_V8G5_IK_IZIN_OK; arayüz daldaki)
 - Kağıt form (İK.FR.004, kullanıcı fotoğrafı) birebir: personel bilgileri, izin türü (9 seçenek), başlangıç/bitiş tarih-saat, gün/saat süre (günlük/saatlik izin dahil), dönüş, gerekçe, iletişim, ekler; Onay: 1) Yönetici 2) Mali ve İdari İşler 3) Nihai durum (Onaylandı/Reddedildi/Revize).
 - 13.12 kararlarıyla onay yolu (rolle): mekanik/elektrik_bakim→bakim_sefi; aritma_operatoru→aritma_sefi; bakim_sefi/aritma_sefi/vardiya_amiri→üst yönetim (vardiya_izleme|vardiya_sevkiyat); insan_kaynaklari→vardiya_izleme tek adım; diğer herkes→vardiya_amiri; son onay insan_kaynaklari. Kendi talebine karar yok; ret/revize gerekçeli; revizede personel düzeltip yeniden gönderir.
 - Varsayım (kullanıcıya bildirildi): üst yönetimin kendi izni → diğer üst yönetim rolü, sonra İK.
