@@ -3,13 +3,26 @@ import { stokRpc, sayi } from '../Hammadde/hammaddeService'
 import KontrolFormDetay from './KontrolFormDetay.jsx'
 import { gunYaz } from './kontrolFormKurallari.js'
 import { FormBaslik } from '../../formlar/FormBaslik.jsx'
+import HareketArsivi from './HareketArsivi.jsx'
 import './ForkliftPage.css'
 
 const SAYFA = 50
 const gunStr = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
-// Dijital Arşiv > Forklift: amirin onayladığı vardiya kontrol formları (salt okunur).
+// Dijital Arşiv > Forklift: kontrol formları ve taşıma hareketleri sekmeleri.
 export default function ForkliftArsiv() {
+  const [sekme, setSekme] = useState('form')
+  return <main className="fk-page">
+    <div className="fk-tabs" role="tablist">
+      <button role="tab" aria-selected={sekme === 'form'} aria-pressed={sekme === 'form'} onClick={() => setSekme('form')}>Kontrol formları</button>
+      <button role="tab" aria-selected={sekme === 'hareket'} aria-pressed={sekme === 'hareket'} onClick={() => setSekme('hareket')}>Taşıma hareketleri</button>
+    </div>
+    {sekme === 'form' ? <KontrolArsivi /> : <HareketArsivi />}
+  </main>
+}
+
+// Amirin onayladığı vardiya kontrol formları (salt okunur).
+function KontrolArsivi() {
   const [bas, setBas] = useState(() => gunStr(new Date(Date.now() - 6 * 864e5))), [bit, setBit] = useState(() => gunStr(new Date()))
   const [liste, setListe] = useState([]), [devam, setDevam] = useState(false), [yuk, setYuk] = useState(false), [hata, setHata] = useState('')
   const [arac, setArac] = useState(''), [acik, setAcik] = useState(null)
@@ -27,7 +40,7 @@ export default function ForkliftArsiv() {
 
   const araclar = [...new Set(liste.map(f => f.arac_adi))].sort()
   const gorunen = liste.filter(f => !arac || f.arac_adi === arac)
-  return <main className="fk-page">
+  return <>
     <section className="fk-panel fk-indirme-form">
       <FormBaslik no="ÜRT.FR.009" />
       <h2>Forklift Kontrol Formları</h2>
@@ -49,5 +62,5 @@ export default function ForkliftArsiv() {
       {acik === f.id && <KontrolFormDetay form={f} />}
     </div>)}</div>
     {devam && !arac && <button disabled={yuk} onClick={() => getir(liste[liste.length - 1]?.id)}>Daha fazla göster</button>}
-  </main>
+  </>
 }

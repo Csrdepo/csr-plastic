@@ -194,3 +194,11 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Önceki genel uyarı ("Forklift, hedef bölge, pozitif balya adedi ve tartılmış toplam kg girin") yerine eksik alanlar tek tek yazılır (örn. "Eksik: hedef bölge kartına dokunun.").
 - Tipi belirtilmemiş/ondalık girişli kutular (tartılmış kg) diğer kutularla aynı stil.
 - Test: npm test 178/178, build tamam. Durum: daldaki, CANLIDA DEĞİL.
+
+## FK-ARSIV-1 — Dijital Arşiv > Forklift > Taşıma hareketleri (14.12.2026, daldaki)
+- Soru: vardiya amiri forkliftçilerin presten stok alanına götürdüğü balyaları nereden takip edecek?
+- Çözüm: ForkliftArsiv iki sekme oldu: "Kontrol formları" (aynen korunur, ÜRT.FR.009) + "Taşıma hareketleri" (yeni, salt okunur).
+- Veri: canlıda zaten olan `csr_15_hareket_arsivi` RPC'si (yalnız vardiya amiri + yetkili 2 şef). VERİTABANI DEĞİŞİKLİĞİ YOK.
+- Filtre: üretim günü aralığı, işlem türü (varsayılan Presten taşıma), personel. Üstte tür+malzeme toplamı (sefer/balya/kg); iptal satırları kırmızı kenarlı, toplamdan düşülmez.
+- Dosyalar: src/modules/Forklift/HareketArsivi.jsx, hareketKurallari.js, ForkliftArsiv.jsx, ForkliftPage.css, tests/forklift-hareket-arsivi.test.mjs
+- Test: npm test 180/180, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
