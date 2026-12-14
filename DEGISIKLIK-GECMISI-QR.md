@@ -221,3 +221,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test 17_v8g4: 15 kontrol TAMAM (yetki, iptal hariç, toplam, imza, idempotent onay, depo şefi onayı, DEGISTI, kendi onayı yasak, tablo erişimi yok).
 - Arayüz: ÜRT.FR.014 / ÜRT.FR.015 kataloğa eklendi (33 form). src/modules/BigBagForm/*, src/modules/Onay/* ; App: "Onay Bekleyenler" kartı (vardiya amiri + depo şefi), Dijital Arşiv > BigBag dolum formları.
 - npm test 184/184, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
+- CANLIYA ALINDI 14.12.2026: main 134daec (V8G4 arayüzü: Onay Bekleyenler kartı, ÜRT.FR.014/015, arşiv), Vercel success.
