@@ -234,7 +234,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - npm test 189/189, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
 - CANLIYA ALINDI 14.12.2026: main 7c89ab5 (V8G5 arayüzü: İnsan Kaynakları kartı, İK.FR.004, İstek'ten İzin Talebi kaldırıldı), Vercel success.
 
-## V8G6 — Amir/şef/üst yönetim izni tek adım (14.12.2026, SQL hazır, canlıya uygulanmadı)
+## V8G6 — Amir/şef/üst yönetim izni tek adım (14.12.2026, CANLIDA: CSR_V8G6_IZIN_UST_YONETIM_TEK_ADIM_OK, güncellenen bekleyen talep 1)
 - Kullanıcı kararı (canlı denemede): vardiya amirinin izni Seçil Hanım/Ulaş Bey onaylayınca biter, İK (Gülcan Hanım) adımı yok.
   Aynı kural üst yönetimin ilk onay verdiği tüm talepler için: bakim_sefi, aritma_sefi, vardiya_amiri, vardiya_izleme, vardiya_sevkiyat.
   Diğer personel değişmedi (amir/şef → İK).
