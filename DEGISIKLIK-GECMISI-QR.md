@@ -233,3 +233,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Arayüz: src/modules/IK/* ; ana sayfada "İnsan Kaynakları" kartı (herkes; onaycılara bekleyen sayısı); Onay Bekleyenler'e "İzin talepleri" satırı; İstek/Öneri'den "İzin Talebi" seçeneği kaldırıldı (eski kayıtlar ayrı adımda silinecek). Katalog 34 form (İK bölümü).
 - npm test 189/189, build OK, örnek veriyle ekran görüntüsü kontrol edildi.
 - CANLIYA ALINDI 14.12.2026: main 7c89ab5 (V8G5 arayüzü: İnsan Kaynakları kartı, İK.FR.004, İstek'ten İzin Talebi kaldırıldı), Vercel success.
+
+## V8G6 — Amir/şef/üst yönetim izni tek adım (14.12.2026, SQL hazır, canlıya uygulanmadı)
+- Kullanıcı kararı (canlı denemede): vardiya amirinin izni Seçil Hanım/Ulaş Bey onaylayınca biter, İK (Gülcan Hanım) adımı yok.
+  Aynı kural üst yönetimin ilk onay verdiği tüm talepler için: bakim_sefi, aritma_sefi, vardiya_amiri, vardiya_izleme, vardiya_sevkiyat.
+  Diğer personel değişmedi (amir/şef → İK).
+- SQL: supabase/migrations/20261214150000_csr_v8g6_izin_ust_yonetim_tek_adim.sql — yalnız csr_ik.d_onay_yolu + bu rollerin ILK_ONAY bekleyen taleplerinden İK adımı kaldırılır. Arayüz değişmedi (tek adım zaten destekli).
+- Geri alma: supabase/rollback/20261214150000_csr_v8g6_geri_al.sql. Yerel test 19_v8g6: 6 kontrol TAMAM.

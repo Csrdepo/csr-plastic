@@ -51,3 +51,4 @@ $P -f "$(dirname "$0")/17_v8g4_bigbag_dolum_formlari.sql" 2>&1 | grep -E "tamam|
 $P -f "$KOK/supabase/migrations/20261214140000_csr_v8g5_ik_izin_talepleri.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261214140000_csr_v8g5_ik_izin_talepleri.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/18_v8g5_ik_izin.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$(dirname "$0")/19_v8g6_izin_tek_adim.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

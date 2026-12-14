@@ -14,7 +14,7 @@ CREATE OR REPLACE FUNCTION test_yardim.kimu(u text) RETURNS void LANGUAGE plpgsq
 BEGIN RESET ROLE; PERFORM set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000'||u,false);
   PERFORM set_config('request.jwt.claim.role','authenticated',false); SET ROLE authenticated; END $$;
 GRANT EXECUTE ON FUNCTION test_yardim.kimu(text) TO authenticated;
-CREATE TEMP TABLE IF NOT EXISTS t_id(ad text PRIMARY KEY, id bigint);
+CREATE TABLE IF NOT EXISTS public.t_id(ad text PRIMARY KEY, id bigint);  -- 19 numarali test de kullanir
 GRANT ALL ON t_id TO authenticated;
 \set form '{"izin_turu":"YILLIK","baslangic":"2026-12-20T08:00","bitis":"2026-12-23T08:00","sure_gun":3,"gerekce":"aile","sicil_no":"123","ekler":["RESMI_EVRAK"]}'
 
