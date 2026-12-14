@@ -210,7 +210,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Geri alma: supabase/rollback/20261214120000_csr_v8g3_geri_al.sql (REVOKE).
 - Yerel test 16_v8g3: canlı hata üretildi → düzeltildi; amir görür, üretim operatörü 'Yetkisiz işlem', anon kapalı. TAMAM.
 
-## V8G4 — BigBag dolum formları + Onay Bekleyenler kartı (14.12.2026, SQL hazır, canlıya uygulanmadı; arayüz daldaki)
+## V8G4 — BigBag dolum formları + Onay Bekleyenler kartı (14.12.2026, SQL CANLIDA: CSR_V8G4_BIGBAG_DOLUM_FORMLARI_OK; arayüz daldaki)
 - İstek: silodan alınan BigBag'ler günlük forma; dolum istasyonu BigBag'leri (kapanan ara ürün çuvalları dahil) vardiyalık forma; vardiya amiri VEYA yetkili depo şefi onaylasın (biri yeter). Vardiya amirinin onayları tek kartta.
 - SQL: supabase/migrations/20261214130000_csr_v8g4_bigbag_dolum_formlari.sql
   - Yeni tablo csr_hammadde.bigbag_dolum_onaylari (RLS açık, doğrudan erişim yok). Yeni fonksiyonlar d_bbf_* (kapalı) + public.csr_bbf_liste / csr_bbf_detay / csr_bbf_onayla (oturumlu; içeride rol kontrolü).
