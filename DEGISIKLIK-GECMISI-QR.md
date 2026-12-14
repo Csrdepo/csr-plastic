@@ -250,5 +250,6 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Testler: npm test 194/194, build OK.
 - Kontrol (canlı, salt okuma): İstek menüsü kapalı personel sorgusu → 0 satır; herkes İstek sayfasını görüyor.
 - Düzeltme (kullanıcı isteği): Uygunsuzluk ayrı kutu yerine İstek sayfasındaki "Bildirim Türü" kartlarının yanında kart olarak (dokununca form açılır). "+ Yeni Bildirim Oluştur" başlığı görünmüyordu, rengi düzeltildi. npm test 194/194, build OK. CANLIDA 883a84c (Vercel success).
+- Karar (14.12.2026): vardiya amirinin açtığı formu diğer vardiya amirlerinden biri onaylar (kullanıcı: "BÖYLE KALSIN"); değişiklik yok.
 - Açık nokta: Yıldız Hanım kendi formunu değerlendiremez (tek kalite kullanıcısı) — kendisi form açarsa amir onayından sonra bekler; kim değerlendirecek kullanıcıya soruldu.
 
