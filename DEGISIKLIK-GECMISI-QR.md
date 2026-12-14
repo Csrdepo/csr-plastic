@@ -249,6 +249,6 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - UI: `src/modules/Uygunsuzluk/*` (form, 2 sayfalık yazdırılabilir detay, amir onay / düzeltme, kalite değerlendirme, listeler). İstek/Öneri sayfasına kart; Onay Bekleyenler'e "Uygunsuzluk formları" satırı ve sayaç; İstek kartında amir/kalite için bekleyen sayısı; kalite rolünün İstek menüsü yoksa ayrı "Uygunsuzluk Formu" kartı. Katalog: KYS.FR.010 (yeni bölüm KYS — Kalite Yönetim Sistemi), 35 form.
 - Testler: npm test 194/194, build OK.
 - Kontrol (canlı, salt okuma): İstek menüsü kapalı personel sorgusu → 0 satır; herkes İstek sayfasını görüyor.
-- Düzeltme (kullanıcı isteği): Uygunsuzluk ayrı kutu yerine İstek sayfasındaki "Bildirim Türü" kartlarının yanında kart olarak (dokununca form açılır). "+ Yeni Bildirim Oluştur" başlığı görünmüyordu, rengi düzeltildi. npm test 194/194, build OK. (Canlıya: onay bekliyor)
+- Düzeltme (kullanıcı isteği): Uygunsuzluk ayrı kutu yerine İstek sayfasındaki "Bildirim Türü" kartlarının yanında kart olarak (dokununca form açılır). "+ Yeni Bildirim Oluştur" başlığı görünmüyordu, rengi düzeltildi. npm test 194/194, build OK. CANLIDA 883a84c (Vercel success).
 - Açık nokta: Yıldız Hanım kendi formunu değerlendiremez (tek kalite kullanıcısı) — kendisi form açarsa amir onayından sonra bekler; kim değerlendirecek kullanıcıya soruldu.
 
