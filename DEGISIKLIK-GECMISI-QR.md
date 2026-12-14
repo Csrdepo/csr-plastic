@@ -241,7 +241,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL: supabase/migrations/20261214150000_csr_v8g6_izin_ust_yonetim_tek_adim.sql — yalnız csr_ik.d_onay_yolu + bu rollerin ILK_ONAY bekleyen taleplerinden İK adımı kaldırılır. Arayüz değişmedi (tek adım zaten destekli).
 - Geri alma: supabase/rollback/20261214150000_csr_v8g6_geri_al.sql. Yerel test 19_v8g6: 6 kontrol TAMAM.
 
-## V8G7 — Uygunsuzluk Formu KYS.FR.010 (SQL: CANLIYA VERİLMEDİ, UI: CANLIYA GİTMEDİ)
+## V8G7 — Uygunsuzluk Formu KYS.FR.010 (SQL: CANLIDA 14.12.2026 — CSR_V8G7_UYGUNSUZLUK_OK; UI: CANLIYA GİTMEDİ)
 - Kararlar (14.12.2026): tüm personel doldurur (İstek/Öneri sayfası → "Uygunsuzluk bildir"). Vardiya amiri ONAYLAR (Kalite'ye gider) veya DÜZELTME İSTER (gerekçeli; personel düzeltip yeniden gönderir). Amir REDDEDEMEZ. Değerlendirme + Sonuç (Kabul/Red/Şartlı Kabul) + DÖF Gerekli/Gereksiz + DÖF No: `kalite` rolü (Yıldız Büyüktürk). Kimse kendi formuna karar veremez.
 - SQL: `supabase/migrations/20261214160000_csr_v8g7_uygunsuzluk_formu.sql` — yeni şema `csr_kys` (uygunsuzluklar, uygunsuzluk_gecmisi, rapor_sayac; RLS açık, doğrudan erişim yok). Rapor No kağıttaki biçimde AAYYYY-sıra (ör. 122026-1), ay içinde sıralı. RPC'ler: csr_uyg_profilim, csr_uyg_kaydet, csr_uyg_amir_karar (ONAYLA/DUZELTME), csr_uyg_degerlendir, csr_uyg_listesi (BENIM/BEKLEYEN/TUMU). Tümünü görebilen: kalite, vardiya amirleri, üst yönetim, sistem sahibi. Mevcut hiçbir nesne değişmedi. Beklenen sonuç: `CSR_V8G7_UYGUNSUZLUK_OK`.
 - Geri alma: `supabase/rollback/20261214160000_csr_v8g7_geri_al.sql` (kayıt varsa durur).
