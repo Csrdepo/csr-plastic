@@ -3,8 +3,19 @@ import BildirimListesi from './components/BildirimListesi'
 import BildirimFormu from './components/BildirimFormu'
 import AdminSekmeler from './components/AdminSekmeler'
 import BildirimFiltreleri from './components/BildirimFiltreleri'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { supabase } from '../../supabaseClient'
+const UygunsuzlukPage = lazy(() => import('../Uygunsuzluk/UygunsuzlukPage.jsx'))
 
 export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsivModu = false, arsiveGit }) {
+  const [uygAcik, setUygAcik] = useState(false)
+  const [uygSayi, setUygSayi] = useState(0)
+  // Uygunsuzluk (KYS.FR.010): vardiya amiri / kalite için bekleyen sayısı; sunucu rolü kendisi denetler.
+  useEffect(() => {
+    let aktif = true
+    if (!arsivModu && !uygAcik) supabase.rpc('csr_uyg_listesi', { p_mod: 'BEKLEYEN' }).then(({ data, error }) => { if (aktif) setUygSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})
+    return () => { aktif = false }
+  }, [arsivModu, uygAcik])
   const {
     tur, setTur,
     konu, setKonu,
@@ -48,6 +59,8 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsi
     fontFamily: 'inherit',
   }
 
+  if (uygAcik && !arsivModu) return <Suspense fallback={<p role="status">Uygunsuzluk formu açılıyor…</p>}><UygunsuzlukPage baslangicSekme={uygSayi > 0 ? 'bekleyen' : 'yeni'} geri={() => { setUygAcik(false); window.scrollTo(0, 0) }} /></Suspense>
+
   return (
     <div style={{
       minHeight: '100vh',
@@ -90,6 +103,16 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsi
           <p style={{ margin: 0, opacity: 0.9, fontSize: 14 }}>
             Merhaba {kullaniciAdi}.
           </p>
+        </div>}
+
+        {!arsivModu && <div style={{ ...kartStili, marginBottom: 22, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between', borderLeft: '6px solid #b45309' }}>
+          <div style={{ minWidth: 0 }}>
+            <h2 style={{ fontSize: 18, margin: 0 }}>Uygunsuzluk Formu <span style={{ fontSize: 13, color: '#6b7280', fontWeight: 400 }}>KYS.FR.010</span></h2>
+            <p style={{ margin: '4px 0 0', fontSize: 14, color: '#4b5563' }}>Tespit ettiğiniz bir uygunsuzluğu bildirin. Önce vardiya amiri onaylar, sonra Kalite değerlendirir.</p>
+          </div>
+          <button type="button" onClick={() => { setUygAcik(true); window.scrollTo(0, 0) }} style={{ minHeight: 48, padding: '10px 18px', borderRadius: 10, border: 0, background: '#b45309', color: '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+            Uygunsuzluk bildir{uygSayi > 0 ? ` · ${uygSayi} bekleyen` : ''}
+          </button>
         </div>}
 
         {!arsivModu && <BildirimFormu

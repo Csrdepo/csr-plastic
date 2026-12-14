@@ -31,6 +31,7 @@ const UretimPage = lazy(() => import('./modules/Uretim/UretimPage.jsx'))
 const MerkeziArsivKayitlari = lazy(() => import('./components/MerkeziArsivKayitlari.jsx'))
 const DepoPage = lazy(() => import('./modules/Depo/DepoPage.jsx'))
 const IstekPage = lazy(() => import('./modules/Istek/IstekPage.jsx'))
+const UygunsuzlukPage = lazy(() => import('./modules/Uygunsuzluk/UygunsuzlukPage.jsx'))
 const VardiyaPage = lazy(() => import('./modules/Vardiya/VardiyaPage.jsx'))
 const YetkiPage = lazy(() => import('./modules/Yetki/YetkiPage.jsx'))
 import { bigbagKaydiEkle, bigbagKaydiGuncelle, bigbagKaydiSil, bigbagKayitlariniGetir, bigbagNumunesiniGetir, bigbagDetayiniGuncelle, sevkiyatListeleriniGetir as sevkiyatListeleriniGetirServis, sevkiyatListesiEkle as sevkiyatListesiEkleServis, sevkiyatFormuKaydet as sevkiyatFormuKaydetServis, gunlukIsEmirleriniGetir as gunlukIsEmirleriniGetirServis, gunlukIsEmriEkle as gunlukIsEmriEkleServis, gunlukIsEmriSil as gunlukIsEmriSilServis, gunlukIsEmirleriniTemizle as gunlukIsEmirleriniTemizleServis } from './modules/Depo/depoService.js'
@@ -65,6 +66,8 @@ export default function App() {
   const [onayAcik, setOnayAcik] = useState(false)
   const [ikAcik, setIkAcik] = useState(false)
   const [ikSayi, setIkSayi] = useState(0)
+  const [uygAcik, setUygAcik] = useState(false)
+  const [uygSayi, setUygSayi] = useState(0)
   const [onaySayi, setOnaySayi] = useState(null)
   const [arsivHedef, setArsivHedef] = useState(null)
 
@@ -110,6 +113,13 @@ export default function App() {
     if (izinOnaycisi && !anaBolum && !ikAcik) supabase.rpc('csr_izin_listesi', { p_mod: 'ONAY' }).then(({ data, error }) => { if (aktif) setIkSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})
     return () => { aktif = false }
   }, [izinOnaycisi, anaBolum, ikAcik])
+  // Uygunsuzluk (KYS.FR.010): amire onay, kaliteye değerlendirme bekleyen sayısı (İstek kartında gösterilir).
+  const uygOnaycisi = Boolean(oturum?.user?.id && yetkilerHazir && ['vardiya_amiri','kalite'].includes(rol))
+  useEffect(() => {
+    let aktif = true
+    if (uygOnaycisi && !anaBolum && !uygAcik) supabase.rpc('csr_uyg_listesi', { p_mod: 'BEKLEYEN' }).then(({ data, error }) => { if (aktif) setUygSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})
+    return () => { aktif = false }
+  }, [uygOnaycisi, anaBolum, uygAcik])
   const bolumAcik = (b) => Boolean(yetkilerHazir && (b === 'aritma' ? Boolean(oturum?.user?.id && (rol === 'sistem_sahibi' && yetkiler.includes('rol_yonet') || bolumler.includes('aritma') && ['aritma_operatoru','aritma_sefi'].includes(rol))) : b === 'vardiya' ? vardiyaAcik : b === 'hammadde' ? hammaddeYetki?.menu : b === 'forklift' ? forkliftYetki?.menu : bolumler.includes(b)))
   const kartGorunur = (b) => b === 'aritma' ? bolumAcik(b) : (!oturum || bolumAcik(b))
   const [oturumKontrolEdildi, setOturumKontrolEdildi] = useState(false)
@@ -1820,8 +1830,11 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   if (oturum && !anaBolum && ikAcik && ikKartGorunur) {
     return <Suspense fallback={<p role="status">İnsan Kaynakları açılıyor…</p>}><IkPage key={oturum.user.id} baslangicSekme={ikSayi>0?'onay':'yeni'} geri={()=>{setIkAcik(false);window.scrollTo(0,0)}}/></Suspense>
   }
+  if (oturum && !anaBolum && uygAcik) {
+    return <Suspense fallback={<p role="status">Uygunsuzluk formu açılıyor…</p>}><UygunsuzlukPage key={oturum.user.id} baslangicSekme={uygSayi>0?'bekleyen':'yeni'} geri={()=>{setUygAcik(false);window.scrollTo(0,0)}}/></Suspense>
+  }
   if (oturum && !anaBolum && onayAcik && onayKartGorunur) {
-    return <Suspense fallback={<p role="status">Onaylar açılıyor…</p>}><OnayMerkezi rol={rol} geri={()=>{setOnayAcik(false);window.scrollTo(0,0)}} bolumAc={b=>{setOnayAcik(false);if(b==='ik')setIkAcik(true);else bolumSec(b);window.scrollTo(0,0)}}/></Suspense>
+    return <Suspense fallback={<p role="status">Onaylar açılıyor…</p>}><OnayMerkezi rol={rol} geri={()=>{setOnayAcik(false);window.scrollTo(0,0)}} bolumAc={b=>{setOnayAcik(false);if(b==='ik')setIkAcik(true);else if(b==='uygunsuzluk')setUygAcik(true);else bolumSec(b);window.scrollTo(0,0)}}/></Suspense>
   }
   if (oturum && !anaBolum && formlarAcik) {
     return <Suspense fallback={<p role="status">Formlar açılıyor…</p>}><FormlarPage geri={()=>{setFormlarAcik(false);window.scrollTo(0,0)}}/></Suspense>
@@ -1850,7 +1863,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
         <div className="csr-home-toolbar csr-notify-toolbar"><h2>Ana Sayfa</h2>{oturum?.user?.id && <BildirimZili say={bildirimler.say} onClick={bildirimMerkeziAc}/>}</div>
         {oturum && !yetkilerHazir && <div role="status">{yetkiHatasi || 'Yetki profili yükleniyor…'}</div>}
         <div className="csr-menu-grid">
-          {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} onClick={()=>bolumSec(k.id)}/>)}
+          {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} sayac={k.id==='istek'?uygSayi:0} onClick={()=>bolumSec(k.id)}/>)}
+          {uygOnaycisi && !bolumAcik('istek') && <MenuKart kart={{id:'uygunsuzluk',baslik:'Uygunsuzluk Formu',aciklama:'KYS.FR.010',renk:'lime',gorsel:'/csr-menu/formlar.svg'}} sayac={uygSayi} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(true);window.scrollTo(0,0)}}/>}
           {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'Bildirimler ve ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}
           {oturum && arsivSecenekleri.length>0 && <MenuKart kart={{id:'arsiv',baslik:'Dijital Arşiv',aciklama:'Geçmiş kayıtlar',renk:'mint'}} onClick={()=>{setArsivHedef(null);setAnaBolum(null);setArsivMenu(true);window.scrollTo(0,0)}} expanded={arsivMenu}/>}
           {onayKartGorunur && <MenuKart kart={{id:'onay',baslik:'Onay Bekleyenler',aciklama:'Onaylarınız tek yerde',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={onaySayi||0} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setIkAcik(false);setOnayAcik(true);window.scrollTo(0,0)}}/>}

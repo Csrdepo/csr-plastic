@@ -9,7 +9,7 @@ import { BASVURU_TURLERI } from '../modules/Istek/data/basvuruTurleri.js'
 export { ILK_YAYIN, revizyonMetni, revizyonGecmisi, formUstBilgi, formEtiketMetni } from './formUstBilgi.js'
 
 export const BOLUMLER = {
-  URT: 'Üretim / Ayrıştırma / Forklift', HMD: 'Hammadde', DPL: 'Depo', CEV: 'Arıtma', BKM: 'Bakım', YNT: 'Yönetim', IK: 'İnsan Kaynakları',
+  URT: 'Üretim / Ayrıştırma / Forklift', HMD: 'Hammadde', DPL: 'Depo', CEV: 'Arıtma', BKM: 'Bakım', YNT: 'Yönetim', IK: 'İnsan Kaynakları', KYS: 'Kalite Yönetim Sistemi',
 }
 
 const anahtarlar = o => Object.keys(o).filter(k => k !== 'id').sort()
@@ -133,6 +133,10 @@ export const FORMLAR = [
     ['Personel', ['Ad Soyad', 'Sicil No', 'Birim/Departman', 'Görevi/Ünvanı', 'İşe Giriş Tarihi', 'Telefon/Dahili', 'E-posta', 'Çalışma Lokasyonu', 'Vekil (İzin Süresince)', 'Vekil İletişim', 'Talep Tarihi']],
     ['İzin Detayları', ['İzin Türü (Yıllık / Ücretsiz / Raporlu (Sağlık) / Mazeret / Doğum / Babalık / Evlilik / Ölüm / Diğer)', 'İzin Başlangıç Tarihi/Saati', 'İzin Bitiş Tarihi/Saati', 'Toplam Süre (gün / saat)', 'Çalışmaya Dönüş Tarihi', 'İzin Gerekçesi / Açıklama', 'İzin Süresince Ulaşılabilecek İletişim Bilgileri', 'Ek/Belge (Sağlık raporu / Resmi evrak / Diğer)']],
     ['Onay', ['1) Yönetici Onayı', '2) Mali ve İdari İşler', '3) Nihai Durum (Onaylandı / Reddedildi / Revize Edilecek)']]] },
+  { no: 'KYS.FR.010', bolum: 'KYS', ad: 'Uygunsuzluk Formu', alanlar: [
+    ['Bildirim', ['Uygunsuzluk Rapor No', 'Uygunsuzluk Tarihi', 'Uygunsuzluğun Tespit Edildiği Süreç (Kalite / Üretim / Satın Alma / Bakım ve Yrd. İşletmeler / Çevre ve Atık Yönetimi / Satış / İnsan Kaynakları / Depolama ve Lojistik / İdari İşler / İSG)', 'Uygunsuzluk Tanımı', 'Uygunsuzluğu Tespit Eden', 'Önerilen Düzeltici Faaliyet']],
+    ['Değerlendirme', ['Uygunsuzluğun Değerlendirilmesi', 'Sonuç (Kabul / Red / Şartlı Kabul)', 'DÖF Gerekli / DÖF Gereksiz', 'DÖF No']],
+    ['İmza', ['Kalite Yönetim Sorumlusu', 'Bölüm Sorumlusu', 'İlgili Bölüm Yöneticisi']]] },
 ]
 
 // İmza: alanlar + ekrandaki kaynak tanımı. Görsel/yazı değişiklikleri imzayı etkilemez.

@@ -1,0 +1,76 @@
+import { useRef, useState } from 'react'
+import { supabase } from '../../supabaseClient'
+import { FormBaslik } from '../../formlar/FormBaslik.jsx'
+import { SURECLER, SONUCLAR, DOFLAR, DURUM, ISLEM, tarih, zamanYaz, degerlendirmeHatalari } from './uygunsuzlukKurallari.js'
+
+// KYS.FR.010 dolu hali (2 sayfa, yazdırılabilir). mod: 'amir' → Onayla / Düzeltme iste; 'kalite' → değerlendirme.
+export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt }) {
+  const [gerekce, setGerekce] = useState(''), [d, setD] = useState({ degerlendirme: '', sonuc: '', dof: '', dof_no: '' })
+  const [mesaj, setMesaj] = useState(''), [yaz, setYaz] = useState(false), kilit = useRef(false)
+  async function cagir(ad, p, onayMetni) {
+    if (kilit.current) return
+    if (onayMetni && !window.confirm(onayMetni)) return
+    kilit.current = true; setYaz(true); setMesaj('')
+    try {
+      const { data, error } = await supabase.rpc(ad, p)
+      if (error) throw new Error(error.message)
+      onDegisti?.(data)
+    } catch (e) { setMesaj(e.message) }
+    finally { kilit.current = false; setYaz(false) }
+  }
+  function amirKarar(k) {
+    if (k === 'DUZELTME' && !gerekce.trim()) { setMesaj('Düzeltme istemek için ne düzeltilmesi gerektiğini yazın.'); return }
+    cagir('csr_uyg_amir_karar', { p_id: u.id, p_surum: u.surum, p_karar: k, p_gerekce: gerekce.trim() || null },
+      k === 'ONAYLA' ? `${u.rapor_no} onaylanıp Kalite sorumlusuna gönderilsin mi?` : null)
+  }
+  function degerlendir() {
+    const h = degerlendirmeHatalari(d)
+    if (h.length) { setMesaj('Eksik: ' + h.join(' · ')); return }
+    cagir('csr_uyg_degerlendir', { p_id: u.id, p_surum: u.surum, p_degerlendirme: d.degerlendirme.trim(), p_sonuc: d.sonuc, p_dof: d.dof, p_dof_no: d.dof === 'GEREKLI' ? d.dof_no.trim() : null },
+      `${u.rapor_no} değerlendirmesi kaydedilip form kapatılsın mı?`)
+  }
+  const isaret = (liste, secili) => liste.map(([k, ad]) => `${k === secili ? '☒' : '☐'} ${ad}`).join('   ')
+  return <article className="ik-a4">
+    <FormBaslik no="KYS.FR.010" />
+    <table className="ik-tablo"><tbody>
+      <tr><th>Uygunsuzluk Rapor No</th><td>{u.rapor_no}</td><th>Uygunsuzluk Tarihi</th><td>{tarih(u.uygunsuzluk_tarihi)}</td></tr>
+      <tr><th>Uygunsuzluğun Tespit Edildiği Süreç</th><td colSpan={3}>{SURECLER.map(([k, ad]) => <span key={k} className="uyg-kutu">{(u.surecler || []).includes(k) ? '☒' : '☐'} {ad}</span>)}</td></tr>
+      <tr><th>Uygunsuzluk Tanımı</th><td colSpan={3} className="ik-cok">{u.tanim}</td></tr>
+      <tr><th>Uygunsuzluğu Tespit Eden</th><td colSpan={3}>{u.tespit_eden} · {zamanYaz(u.olusturma_zamani)}</td></tr>
+      <tr><th>Önerilen Düzeltici Faaliyet</th><td colSpan={3} className="ik-cok">{u.duzeltici_faaliyet || '—'}</td></tr>
+    </tbody></table>
+    <div className="uyg-sayfa2">
+      <h3>Uygunsuzluğun Değerlendirilmesi</h3>
+      <table className="ik-tablo"><tbody>
+        <tr><td colSpan={4} className="ik-cok uyg-deger">{u.degerlendirme || (u.durum === 'KAPANDI' ? '—' : DURUM[u.durum])}</td></tr>
+        <tr><th>Sonuç</th><td colSpan={3}>{isaret(SONUCLAR, u.sonuc)}</td></tr>
+        <tr><th>DÖF</th><td>{isaret(DOFLAR, u.dof)}</td><th>DÖF No</th><td>{u.dof_no || '—'}</td></tr>
+      </tbody></table>
+      <table className="ik-tablo"><tbody>
+        <tr><th>Kalite Yönetim Sorumlusu</th><td>{u.degerlendiren ? `${u.degerlendiren} · ${zamanYaz(u.degerlendirme_zamani)}` : `Bekliyor: ${(u.kalite_adlari || []).join(' / ') || 'Kalite sorumlusu'}`}</td></tr>
+        <tr><th>Bölüm Sorumlusu</th><td>{u.amir_onaylayan ? `${u.amir_onaylayan} (Vardiya amiri) · ${zamanYaz(u.amir_onay_zamani)}` : 'Vardiya amiri onayı bekliyor'}</td></tr>
+        <tr><th>İlgili Bölüm Yöneticisi</th><td className="uyg-bos"></td></tr>
+      </tbody></table>
+      <p className="ik-not"><b>Durum:</b> {DURUM[u.durum] || u.durum}{u.durum === 'DUZELTME' && u.duzeltme_gerekcesi ? ` — ${u.duzeltme_isteyen}: ${u.duzeltme_gerekcesi}` : ''}</p>
+    </div>
+    {(u.gecmis || []).length > 0 && <details className="ik-gecmis no-print"><summary>İşlem geçmişi</summary><ul>
+      {u.gecmis.map((g, i) => <li key={i}>{zamanYaz(g.zaman)} · {ISLEM[g.islem] || g.islem} · {g.yapan || '—'}{g.gerekce ? ` — ${g.gerekce}` : ''}</li>)}
+    </ul></details>}
+    {mod === 'amir' && u.durum === 'AMIR_ONAYI' && <div className="ik-karar no-print">
+      <label>Düzeltme notu (düzeltme isterken zorunlu)<textarea rows={2} maxLength={2000} value={gerekce} onChange={e => setGerekce(e.target.value)} /></label>
+      <div className="ik-karar-butonlar">
+        <button type="button" className="ik-ana-buton" disabled={yaz} onClick={() => amirKarar('ONAYLA')}>Onayla → Kaliteye gönder</button>
+        <button type="button" disabled={yaz} onClick={() => amirKarar('DUZELTME')}>Düzeltme iste</button>
+      </div>
+    </div>}
+    {mod === 'kalite' && u.durum === 'KALITE' && <div className="ik-karar no-print">
+      <label>Uygunsuzluğun değerlendirilmesi<textarea rows={5} maxLength={6000} value={d.degerlendirme} onChange={e => setD(o => ({ ...o, degerlendirme: e.target.value }))} /></label>
+      <fieldset className="ik-secenek"><legend>Sonuç</legend>{SONUCLAR.map(([k, ad]) => <label key={k}><input type="radio" name="sonuc" checked={d.sonuc === k} onChange={() => setD(o => ({ ...o, sonuc: k }))} />{ad}</label>)}</fieldset>
+      <fieldset className="ik-secenek"><legend>DÖF</legend>{DOFLAR.map(([k, ad]) => <label key={k}><input type="radio" name="dof" checked={d.dof === k} onChange={() => setD(o => ({ ...o, dof: k }))} />{ad}</label>)}</fieldset>
+      {d.dof === 'GEREKLI' && <label>DÖF No<input value={d.dof_no} maxLength={100} onChange={e => setD(o => ({ ...o, dof_no: e.target.value }))} /></label>}
+      <div className="ik-karar-butonlar"><button type="button" className="ik-ana-buton" disabled={yaz} onClick={degerlendir}>Değerlendirmeyi kaydet ve kapat</button></div>
+    </div>}
+    {duzelt && u.durum === 'DUZELTME' && <button type="button" className="ik-ana-buton no-print" onClick={duzelt}>Düzelt ve yeniden gönder</button>}
+    {mesaj && <p role="alert" className="ik-hata">{mesaj}</p>}
+  </article>
+}

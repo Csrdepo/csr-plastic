@@ -52,3 +52,6 @@ $P -f "$KOK/supabase/migrations/20261214140000_csr_v8g5_ik_izin_talepleri.sql" >
 $P -f "$KOK/supabase/migrations/20261214140000_csr_v8g5_ik_izin_talepleri.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/18_v8g5_ik_izin.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
 $P -f "$(dirname "$0")/19_v8g6_izin_tek_adim.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$KOK/supabase/migrations/20261214160000_csr_v8g7_uygunsuzluk_formu.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261214160000_csr_v8g7_uygunsuzluk_formu.sql" >/dev/null   # tekrar
+$P -f "$(dirname "$0")/20_v8g7_uygunsuzluk.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

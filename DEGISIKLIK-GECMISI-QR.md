@@ -241,9 +241,12 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL: supabase/migrations/20261214150000_csr_v8g6_izin_ust_yonetim_tek_adim.sql — yalnız csr_ik.d_onay_yolu + bu rollerin ILK_ONAY bekleyen taleplerinden İK adımı kaldırılır. Arayüz değişmedi (tek adım zaten destekli).
 - Geri alma: supabase/rollback/20261214150000_csr_v8g6_geri_al.sql. Yerel test 19_v8g6: 6 kontrol TAMAM.
 
-## Planlanan: Uygunsuzluk Formu KYS.FR.010 (14.12.2026 kararları)
-- Kağıt form (2 sayfa) kullanıcıdan geldi. İstek/Öneri sayfasına "Uygunsuzluk Bildir" olarak eklenecek; tüm personel doldurabilir.
-- 1. sayfa personel: rapor no (otomatik), uygunsuzluk tarihi, tespit edilen süreç (Kalite, Üretim, Satın Alma, Bakım ve YRD. İşletmeler, Çevre ve Atık Yönetimi, Satış, İnsan Kaynakları, Depolama ve Lojistik, İdari İşler, İSG), uygunsuzluk tanımı, tespit eden (otomatik), önerilen düzeltici faaliyet.
-- Akış: vardiya amiri ONAYLAR (Yıldız Hanım'a gider) veya DÜZELTME İSTER (gerekçeli; personel düzeltip yeniden gönderir). Amir REDDEDEMEZ. Kendi formuna karar yok.
-- 2. sayfa (değerlendirme + sonuç) Yıldız Hanım: değerlendirme metni, Kabul / Red / Şartlı Kabul, DÖF Gerekli / Gereksiz, DÖF No.
-- Bekleyen: Yıldız Hanım'ın hesap/rol bilgisi (salt okuma SQL'i verildi).
+## V8G7 — Uygunsuzluk Formu KYS.FR.010 (SQL: CANLIYA VERİLMEDİ, UI: CANLIYA GİTMEDİ)
+- Kararlar (14.12.2026): tüm personel doldurur (İstek/Öneri sayfası → "Uygunsuzluk bildir"). Vardiya amiri ONAYLAR (Kalite'ye gider) veya DÜZELTME İSTER (gerekçeli; personel düzeltip yeniden gönderir). Amir REDDEDEMEZ. Değerlendirme + Sonuç (Kabul/Red/Şartlı Kabul) + DÖF Gerekli/Gereksiz + DÖF No: `kalite` rolü (Yıldız Büyüktürk). Kimse kendi formuna karar veremez.
+- SQL: `supabase/migrations/20261214160000_csr_v8g7_uygunsuzluk_formu.sql` — yeni şema `csr_kys` (uygunsuzluklar, uygunsuzluk_gecmisi, rapor_sayac; RLS açık, doğrudan erişim yok). Rapor No kağıttaki biçimde AAYYYY-sıra (ör. 122026-1), ay içinde sıralı. RPC'ler: csr_uyg_profilim, csr_uyg_kaydet, csr_uyg_amir_karar (ONAYLA/DUZELTME), csr_uyg_degerlendir, csr_uyg_listesi (BENIM/BEKLEYEN/TUMU). Tümünü görebilen: kalite, vardiya amirleri, üst yönetim, sistem sahibi. Mevcut hiçbir nesne değişmedi. Beklenen sonuç: `CSR_V8G7_UYGUNSUZLUK_OK`.
+- Geri alma: `supabase/rollback/20261214160000_csr_v8g7_geri_al.sql` (kayıt varsa durur).
+- Yerel test: `supabase/test-local/20_v8g7_uygunsuzluk.sql` — 36 kontrol TAMAM; migration 2 kez çalıştırıldı; geri alma kayıt varken durdu; geri alma sonrası şema (pg_dump) AYNI.
+- UI: `src/modules/Uygunsuzluk/*` (form, 2 sayfalık yazdırılabilir detay, amir onay / düzeltme, kalite değerlendirme, listeler). İstek/Öneri sayfasına kart; Onay Bekleyenler'e "Uygunsuzluk formları" satırı ve sayaç; İstek kartında amir/kalite için bekleyen sayısı; kalite rolünün İstek menüsü yoksa ayrı "Uygunsuzluk Formu" kartı. Katalog: KYS.FR.010 (yeni bölüm KYS — Kalite Yönetim Sistemi), 35 form.
+- Testler: npm test 194/194, build OK.
+- Açık nokta: Yıldız Hanım kendi formunu değerlendiremez (tek kalite kullanıcısı) — kendisi form açarsa amir onayından sonra bekler; kim değerlendirecek kullanıcıya soruldu.
+
