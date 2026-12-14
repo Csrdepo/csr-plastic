@@ -189,3 +189,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Düzeltme: `csr_hammadde.d_qr_aktif_vardiya()` = saatteki mevcut vardiya; kişi yayınlanmış planda/fazla mesaide aktifse (planli_calisma, üretim formlarıyla aynı kaynak) veya eski usul vardiya seçmişse. İki fonksiyonda tek çağrı değişir (/*V8G2*/). Yardımcı fonksiyon oturumlu kullanıcıya kapalı.
 - SQL: `supabase/migrations/20261214110000_csr_v8g2_qr_vardiya_plandan.sql`; geri alma: `supabase/rollback/20261214110000_csr_v8g2_geri_al.sql` (pg_dump ile birebir doğrulandı).
 - Yerel test: tüm senaryolar + 15_v8g2 tamam (plandaki operatör görür/ekler, planda olmayan göremez/ekleyemez, eski usul çalışır).
+
+## FK-UI-1 — Presten Balya Taşıma: hangi alanın eksik olduğunu söyler; kg kutusu düzgün görünür (yalnız arayüz)
+- Önceki genel uyarı ("Forklift, hedef bölge, pozitif balya adedi ve tartılmış toplam kg girin") yerine eksik alanlar tek tek yazılır (örn. "Eksik: hedef bölge kartına dokunun.").
+- Tipi belirtilmemiş/ondalık girişli kutular (tartılmış kg) diğer kutularla aynı stil.
+- Test: npm test 178/178, build tamam. Durum: daldaki, CANLIDA DEĞİL.

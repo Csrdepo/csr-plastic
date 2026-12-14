@@ -48,7 +48,8 @@ export default function ForkliftPage({yetki,rol}) {
   let p=presBekleyen.current
   if(!p){
    const balya=Number(pres.balya), kg=Number(pres.kg.replace(',','.'))
-   if(!araclar.some(a=>String(a.id)===pres.arac&&a.kullanim_durumu!=='KULLANIM_DISI')||!presBolgeler.some(b=>String(b.bolge_id)===pres.bolge)||!Number.isInteger(balya)||balya<=0||balya>2147483647||!Number.isFinite(kg)||kg<=0||kg>=100000000000||!/^\d+([.,]\d{1,3})?$/.test(pres.kg.trim())){setPresMesaj('Forklift, hedef bölge, pozitif balya adedi ve tartılmış toplam kg girin.');return}
+   const eksik=[!araclar.some(a=>String(a.id)===pres.arac&&a.kullanim_durumu!=='KULLANIM_DISI')&&'forklift seçin',!presBolgeler.some(b=>String(b.bolge_id)===pres.bolge)&&'hedef bölge kartına dokunun',(!Number.isInteger(balya)||balya<=0||balya>2147483647)&&'balya adedini tam sayı girin',(!Number.isFinite(kg)||kg<=0||kg>=100000000000||!/^\d+([.,]\d{1,3})?$/.test(pres.kg.trim()))&&'tartılmış toplam kg girin (en çok 3 ondalık)'].filter(Boolean)
+   if(eksik.length){setPresMesaj('Eksik: '+eksik.join(', ')+'.');return}
    if(!globalThis.crypto?.getRandomValues){setPresMesaj('Güvenli işlem kimliği oluşturulamadı.');return}
    const uuid=globalThis.crypto.randomUUID?.()||Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)),(v,i)=>((i===6?(v&15)|64:i===8?(v&63)|128:v).toString(16).padStart(2,'0'))).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5')
    p={p_istek_id:uuid,p_forklift_id:Number(pres.arac),p_malzeme_turu:pres.tur,p_balya:balya,p_kg:kg,p_hedef_bolge_id:Number(pres.bolge),p_kaynak_kullanim_id:null,p_is_emri_id:null};presBekleyen.current=p
