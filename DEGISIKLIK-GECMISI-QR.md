@@ -174,7 +174,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Kapsam: Forklift kontrol formu ekranları (V8F1–V8F4 arayüzü), Form Onayı sekmesi, Forklift arşiv kartı, "Üst Yönetici" etiketi, Formlar kartı, form kataloğu ve tüm ekranlarda logolu form başlığı.
 - Veritabanı değişikliği yok (V8F1–V8F4 daha önce canlıya yüklenmişti).
 
-## V8G1 — Ayrıştırma çizelgesine "Ara şeffaf (kg)" (dağınık, üretime giden) — HAZIR, CANLIYA YÜKLENMEDİ
+## V8G1 — Ayrıştırma çizelgesine "Ara şeffaf (kg)" (dağınık, üretime giden) — SQL CANLIDA (14.12.2026, CSR_V8G1_ARA_SEFFAF_OK), arayüz bekliyor
 - Kullanıcı kararı (14.12.2026): dağınık ara şeffaf üretime gider; çıkan toplama eklenir; formda en başta.
 - Canlı doğrulama (salt okuma): 5 fonksiyonun canlı tanımı yerel kopyayla md5 aynı (true x5); 5 çizelge kaydı; kolon yok.
 - SQL: `supabase/migrations/20261214100000_csr_v8g1_ayristirma_ara_seffaf.sql` — kolon `ara_seffaf_kg numeric DEFAULT 0` + ayristirma_fm_onay_veri_v7 (FM V7), ayristirma_pilot_hesap_kontrol, csr_ayr_form_ilk_onay, csr_ayr_form_onayla, csr_15_fire_verimlilik. Eski taslakta alan yoksa 0 sayılır.
