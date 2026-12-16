@@ -165,6 +165,7 @@ export default function DepoPage({ context, onStockRefresh }) {
     sonSayimBildirimi,
     tekliCsrIleFormaSatirEkle,
     toplamAgromelKg,
+    karantinaStok = [],
     toplamDepoKg,
     toplamSatilanKg,
     toplamTumKg,
@@ -695,6 +696,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
                 <div>
                   <span style={labelStil}><AlanEtiketi ikon="📦" baslik="DURUM" /></span>
+                  {(detayKayit.durum === 'KARANTINA' || karantinaStok.some(x => x.id === detayKayit.id)) ? <div role="note" style={{ marginTop: '6px', padding: '10px', borderRadius: '10px', backgroundColor: '#ede9fe', color: '#5b21b6', fontWeight: 'bold', fontSize: '13px' }}>KARANTİNA — Müşteri iadesi. Satış, sevkiyat ve Agromel kapalı. Durum yalnız "BigBag İadeleri" ekranında Kalite kararıyla değişir.</div> : <>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '6px' }}>
                     {(detayKayit.durum === 'DEPO SEVK' || depoGeriAlmaIzni(detayKayit)) && (<button type="button" onClick={() => { if (detayKayit.durum !== 'DEPO SEVK') geriAlmaAc(detayKayit) }} style={durumButonStil('DEPO SEVK', detayKayit.durum)}>
                       {detayKayit.durum === 'DEPO SEVK' ? 'DEPO SEVK' : 'Depoya geri al'}
@@ -707,7 +709,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                     {depoIzin.agro && (<button type="button" onClick={() => setDetayKayit({ ...detayKayit, durum: 'AGROMELDEN BESLEME' })} style={{ ...durumButonStil('AGROMELDEN BESLEME', detayKayit.durum), width: '100%' }}>
                       AGROMELDEN BESLEME
                     </button>)}
-                  </div>
+                  </div></>}
                 </div>
 
                 {detayKayit.durum === 'SATILDI' ? (
@@ -1817,6 +1819,16 @@ export default function DepoPage({ context, onStockRefresh }) {
                   <div style={{ fontSize: '12px', marginTop: '2px' }}>{toplamAgromelKg.toLocaleString('tr-TR')} kg</div>
                 </button>
 
+                {karantinaStok.length > 0 && <button
+                  type="button"
+                  onClick={() => setSeciliListeFiltre({ tip: 'durum', deger: 'KARANTINA' })}
+                  style={{ padding: '14px', borderRadius: '12px', border: '1.5px solid #7c3aed', background: 'linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%)', color: '#5b21b6', textAlign: 'left', cursor: 'pointer' }}
+                >
+                  <div style={{ fontWeight: 'bold', fontSize: '13px' }}>KARANTİNA (İADE)</div>
+                  <div style={{ fontSize: '17px', fontWeight: 800, marginTop: '4px' }}>{karantinaStok.length} BigBag</div>
+                  <div style={{ fontSize: '12px', marginTop: '2px' }}>{karantinaStok.reduce((t, x) => t + Number(x.miktar || 0), 0).toLocaleString('tr-TR')} kg</div>
+                </button>}
+
                 <button
                   type="button"
                   onClick={() => setSeciliListeFiltre({ tip: 'durum', deger: 'TUMU' })}
@@ -2138,7 +2150,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                         </div>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-                          <select disabled={!(depoIzin.genel || depoIzin.sat || depoIzin.agro)}
+                          {k.durum === 'KARANTINA' ? <span title="İade: yalnız Kalite kararıyla değişir" style={{ padding: '6px 8px', borderRadius: '7px', fontWeight: 'bold', fontSize: '11px', backgroundColor: '#ede9fe', color: '#5b21b6', border: '1px solid #c4b5fd' }}>KARANTİNA</span> : <select disabled={!(depoIzin.genel || depoIzin.sat || depoIzin.agro)}
                             value={k.durum}
                             onChange={e => durumDegisikligiYonet(k, e.target.value)}
                             style={{
@@ -2154,7 +2166,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                             <option disabled={k.durum !== "DEPO SEVK" && !depoGeriAlmaIzni(k)} value="DEPO SEVK">{k.durum === "DEPO SEVK" ? "DEPO SEVK" : "Depoya geri al"}</option>
                             <option disabled={!(depoDurumIzni("SATILDI"))} value="SATILDI">SATILDI</option>
                             <option disabled={!(depoDurumIzni("AGROMELDEN BESLEME"))} value="AGROMELDEN BESLEME">AGROMELDEN BESLEME</option>
-                          </select>
+                          </select>}
 
                           {depoIzin.etiket && (<button
                             type="button"

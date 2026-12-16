@@ -38,7 +38,9 @@ const MUSTERI_LISTESI = [
 const DURUM_RENKLERI = {
   'DEPO SEVK': '#16a34a',
   SATILDI: '#dc2626',
-  'AGROMELDEN BESLEME': '#d97706'
+  'AGROMELDEN BESLEME': '#d97706',
+  // V8I: iade sonrasi Kalite karari bekleyen / karantinadaki BigBag (satis ve Agromel kapali)
+  KARANTINA: '#7c3aed'
 }
 
 export { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, MUSTERI_LISTESI, DURUM_RENKLERI }
