@@ -24,6 +24,11 @@ export async function bigbagKayitlariniGetir() {
   }
 }
 
+/** V8L: laboratuvar analiz görseli (kolon yoksa hata döner; ekran bölümü gizlenir). */
+export async function bigbagAnalizGorseliniGetir(id) {
+  return supabase.from(BIGBAG_TABLOSU).select('analiz_gorsel').eq('id',id).single()
+}
+
 export async function bigbagNumunesiniGetir(id) {
   return supabase.from(BIGBAG_TABLOSU).select('numune_gorsel').eq('id',id).single()
 }

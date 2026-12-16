@@ -319,3 +319,11 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Uygulama: `api/csr-push.js` iş emri bildiriminde başlığı gönderir (arıza metni aynı); `public/sw.js` gelen metni gösterir; Bildirim Merkezi'nde "İş emri bildirimi" etiketi, bakım butonu yalnız arızada.
 - Testler: yerel DB 355/355 (yeni test 25: 6 kontrol). Migration 2 kez + CRLF; geri alma 2 kez, şema AYNI. npm test 211/211, build OK.
 - Not: Telefona düşmesi için her kişinin Bildirim Merkezi → Ayarlar → "Telefon bildirimini aç" demiş olması gerekir; açmayanlar zilde görür.
+
+## V8L — BigBag detayına laboratuvar analiz görseli (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+- İstek: "Ebrar kendi bilgilerini girerken BigBag detayına ekstra bir görsel ekleyebilsin." Depo'nun numune fotoğrafı aynen kalır; laboratuvar ikinci, ayrı bir görsel ekler.
+- SQL: `supabase/migrations/20261216180000_csr_v8l_analiz_gorseli.sql` (token `CSR_V8L_ANALIZ_GORSELI_OK`), geri alma `supabase/rollback/20261216180000_csr_v8l_geri_al.sql` (`CSR_V8L_GERI_ALINDI`; analiz görseli olan BigBag varsa DURUR).
+  - Yeni kolon `bigbag_kayitlari.analiz_gorsel` + tekil dosya indeksi. Trigger `csr_v8l_analiz_gorsel_guard`: yalnız laboratuvar listesi (csr_03c_lab_guard ile aynı 2 kişi) ekler/değiştirir/kaldırır; dosya numune ile aynı kurallar (kendi yüklemesi, JPEG/WebP, ≤2,5 MB, depoda var, numune dosyasıyla aynı olamaz).
+  - `csr_v8d_numune_okuma_izinli` yaması (`/*V8L:okuma*/`): BigBag'i görebilen analiz görselini de görür. Numune kuralları, RLS, d_bakiye/d_ara_dogrula değişmedi.
+- UI: BigBag detayında "LABORATUVAR ANALİZ GÖRSELİ" bölümü (görsel varsa herkes görür; laboratuvar çeker/değiştirir/kaldırır, Kaydet ile birlikte MFI/kül gibi kaydolur, geçmişe "Analiz görseli eklendi"). Kolon yoksa bölüm gizli; kurulum sırası serbest.
+- Testler: yerel DB 365/365 (yeni test 26). Migration 2 kez + CRLF; geri alma 2 kez + CRLF, şema AYNI; veri varken DURDU. npm test 213/213, build OK.

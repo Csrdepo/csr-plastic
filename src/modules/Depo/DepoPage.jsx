@@ -41,7 +41,7 @@ export default function DepoPage({ context, onStockRefresh }) {
     buyukGorsel,
     depoStok,
     detayGecmisi,
-    detayGorselSecildi,
+    detayGorselSecildi, detayAnalizGorseliSecildi, analizTekrarYukle,
     detayGuncelle,
     detayKayit,
     durum,
@@ -772,6 +772,20 @@ export default function DepoPage({ context, onStockRefresh }) {
                     </>}
                   </div>
                 </div>
+
+                {detayKayit._analiz_durum && detayKayit._analiz_durum !== 'yok' && (detayKayit._analiz_src || (labYetkisiVar && depoIzin.lab) || detayKayit._analiz_durum !== 'hazir') && <div>
+                  <span style={labelStil}>LABORATUVAR ANALİZ GÖRSELİ</span>
+                  <div style={{ marginTop: '6px', padding: '12px', border: '1px solid #93c5fd', borderRadius: '8px', backgroundColor: '#eff6ff', textAlign: 'center' }}>
+                    {detayKayit._analiz_durum === 'hata' ? <div role="alert">Analiz görseli yüklenemedi. <button type="button" onClick={analizTekrarYukle}>Tekrar dene</button></div> : detayKayit._analiz_durum !== 'hazir' ? <div role="status">Analiz görseli yükleniyor…</div> : <>
+                      {detayKayit._analiz_src && <><img src={detayKayit._analiz_src} alt="Laboratuvar analiz görseli" onClick={()=>setBuyukGorsel(detayKayit._analiz_src)} style={{width:'100%',maxHeight:240,objectFit:'contain',cursor:'zoom-in'}}/><small>Fotoğrafa dokunarak büyütün.</small></>}
+                      {labYetkisiVar && depoIzin.lab && <>
+                        <KameraCekim disabled={detayBigBagKaydediliyor} onCapture={detayAnalizGorseliSecildi} label={detayKayit._analiz_src?'Analiz görselini değiştir':'Analiz görseli ekle'}/>
+                        {detayKayit._analiz_src && <button type="button" disabled={detayBigBagKaydediliyor} onClick={()=>setDetayKayit(prev=>({...prev,analiz_gorsel:null,_analiz_src:null,_analiz_dosya:null,_analiz_degisti:true}))}>Analiz görselini kaldır</button>}
+                        <small style={{display:'block',marginTop:4}}>Numune fotoğrafından ayrıdır; kaydetmek için alttaki "Kaydet"e basın.</small>
+                      </>}
+                    </>}
+                  </div>
+                </div>}
 
                 <div>
                   <span style={labelStil}>QR & KİMLİK KODU</span>
