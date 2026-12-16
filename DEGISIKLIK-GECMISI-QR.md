@@ -384,4 +384,5 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   Varsayılan son 2 gün, en çok 7 gün geriye, en çok 300 olay.
 - Geri alma `rollback/20261217120000_csr_v8o_geri_al.sql` (yalnız fonksiyonları kaldırır).
 - Arayüz: ana sayfada "Canlı Akış" kartı → gün gün zaman çizelgesi, kategori filtresi, 30 sn'de bir yenilenir (sayfa görünürken), yeni gelenler sarı, "Daha eski olaylar".
-- Test: yerel 418/418 (test 29: 13 kontrol), rollback AYNI, CRLF AYNI; npm test 222/222, build OK.
+- Canlı ön kontrol: 22 BigBag eski biçimli son_islem_zamani → ön eleme bunları her zaman tarar (test eklendi).
+- Test: yerel 419/419 (test 29: 14 kontrol), rollback AYNI, CRLF AYNI; npm test 222/222, build OK.

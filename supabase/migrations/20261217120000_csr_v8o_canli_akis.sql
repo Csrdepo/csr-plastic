@@ -133,7 +133,8 @@ BEGIN
                            (SELECT string_agg(d, ' · ') FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(x->'detaylar') = 'array' THEN x->'detaylar' ELSE '[]'::jsonb END) d) AS metin
                       FROM jsonb_array_elements(CASE WHEN jsonb_typeof(b.islem_gecmisi) = 'array' THEN b.islem_gecmisi ELSE '[]'::jsonb END) x
                      WHERE jsonb_typeof(x) = 'object' AND coalesce(x->>'zaman', '') ~ '^\d{4}-\d{2}-\d{2}T') g
-     WHERE b.son_islem_zamani >= to_char(v_alt AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI')
+     -- Hizli on eleme: ISO zamanli kayitlarda son islem araliktan eskiyse atla; farkli bicimli (eski) kayitlar her zaman taranir.
+     WHERE (coalesce(b.son_islem_zamani, '') !~ '^\d{4}-\d{2}-\d{2}T' OR b.son_islem_zamani >= to_char(v_alt AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI'))
        AND g.zaman >= v_alt AND g.zaman < v_ust
     UNION ALL
     -- Giris / cikis
