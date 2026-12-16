@@ -297,7 +297,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Testler: yerel DB 318/318 (yeni test 23: 50 kontrol; tam/yarım iade, korumalar, vardiya dışı kalite kararı, Agromel kararı, yeni sistem BigBag bölge değişimi, dolum istasyonu kimlik koruması). Migration 2 kez; CRLF (Windows yapıştırma) ile de çalıştı; geri alma 2 kez, şema AYNI; veri varken geri alma DURDU. npm test 207/207, build OK.
 - Canlı ön kontrol: yetki alacaklar MELİK BAŞAK (depo_sefi), YILDIZ BÜYÜKTÜRK (kalite), ALİ KARAOĞLU, KEREM ALTINTAŞ, MUSTAFA AYAN (vardiya_amiri); hepsi sisteme girebilir.
 
-## V8J — Sevkiyat formu Kalite onayı → stok onayla düşer (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+## V8J — Sevkiyat formu Kalite onayı → stok onayla düşer (SQL: CANLIDA 16.12.2026 — CSR_V8J_SEVKIYAT_ONAY_OK, eski form 2, onaylı akış form 0; UI: henüz yayınlanmadı)
 - İstek: "Sevkiyat formu kaydedilince Yıldız Hanımın onayına gitsin, onayından sonra stok azalsın." "Sevkiyatı tamamla kalksın." Onaylayan: Yıldız (kalite) + üst yönetim (vardiya_izleme, vardiya_sevkiyat).
 - Neden: Eski akışta form (DPL.FR.004) yalnız belgeydi; stok yalnız listeden "Sevkiyatı tamamla" ile düşüyordu. Deneme listesi tamamlanmadığı için BigBag'ler DEPO SEVK kaldı ve iade alınamadı.
 - SQL: `supabase/migrations/20261216140000_csr_v8j_sevkiyat_kalite_onayi.sql` (token `CSR_V8J_SEVKIYAT_ONAY_OK`), geri alma `supabase/rollback/20261216140000_csr_v8j_geri_al.sql` (`CSR_V8J_GERI_ALINDI`; onay akışına girmiş form varsa DURUR).
@@ -309,3 +309,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - UI: Sevkiyat formunda satırda CSR no + ✕ temizle, firma zorunlu (müşteri listesi), buton "Kalite Onayına Gönder". Ana sayfada "Sevkiyat Onayı (n)" kartı (kalite + üst yönetim; API yoksa gizli): BigBag tablosu, uygunluk uyarısı, Onayla / Reddet (gerekçe). Arşivde "Sevkiyatı tamamla" kaldırıldı; formlarda onay rozeti ve detayda onay bilgileri. DPL.FR.004 imzası güncellendi (ilk yayın öncesi, revizyon sayılmadı).
 - Testler: yerel DB 349/349 (yeni test 24: 31 kontrol). Migration 2 kez, CRLF ile de; geri alma 2 kez şema AYNI; veri varken DURDU. npm test 209/209, build OK.
 - Canlıya geçişte dikkat: SQL'den hemen sonra arayüz yayınlanmalı (eski arayüzdeki form kaydı CSR no göndermediği için reddedilir, "Sevkiyatı tamamla" yetki hatası verir).
+- Canlı ön kontrol: onaylayacaklar YILDIZ BÜYÜKTÜRK (kalite), SEÇİL SOYLU (vardiya_izleme), ULAŞ BİNGÖL (vardiya_sevkiyat); hepsi yetki planında.
