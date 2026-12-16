@@ -342,7 +342,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yeni `src/modules/Depo/ListeSecimi.jsx`: üstte sade durum kutuları (Depoda / Satılan / Agromelden beslenen / Karantina varsa / Tümü; büyük sayı + kg), altta "Ürüne göre" satırları yalnız kaydı olan ürünler, kg'a göre sıralı, oran çubuğu ile. Kaydı olmayan ürünler "Kaydı olmayan ürünler (n)" ile açılır. Filtre davranışı (durum/ürün seçimi) aynı; yalnız görünüm değişti. Veritabanı değişikliği yok.
 - Test: npm test 214/214, build OK, örnek veriyle bilgisayar ve telefon görünümü kontrol edildi.
 
-## Depo Ana Sayfa sadeleştirildi (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+## Depo Ana Sayfa sadeleştirildi (16.12.2026, UI: CANLIDA 690b904, Vercel success)
 - Kullanıcı Depo Ana Sayfa ekran görüntüsü gönderdi (önceki "çok karmaşık" isteğinin devamı).
 - Yeni `src/modules/Depo/DepoOzet.jsx`: tek "Depodaki stok" kartı (kg + BigBag, listeye gider), "Depodaki ürünler" (yalnız depoda olan, kg'a göre sıralı çubuklar; ürüne basınca ürün listesi), "Tüm kayıtların durumu" (tek şerit + Depoda/Satılan/… açıklamaları, basınca o durum listesi). Eski iki kart, 11 ürün çipi, sütun grafiği ve halka grafik kaldırıldı (DepoGrafikleri.jsx dosyası duruyor). Silo kartı ve günlük iş emirleri aynı. Veritabanı değişikliği yok.
 - Test: npm test 214/214, build OK, örnek veriyle bilgisayar/telefon görünümü kontrol edildi.
