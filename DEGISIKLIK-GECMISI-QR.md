@@ -392,3 +392,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yeni SVG'ler (`public/csr-menu/`): canli-akis, iade, onay, ik, vardiya, sevk-onay, uygunsuzluk, arsiv-kart. Formlar ve Bildirim Merkezi kendi görselinde kaldı.
 - `App.jsx`: yalnız kartların `gorsel` yolları değişti (arşiv kategori ekranındaki arsiv.webp yedeği aynen kaldı).
 - Test: npm test 222/222, build OK.
+
+## 16.12.2026 — Ana sayfa kart tasarımı v2
+- Kullanıcının verdiği mockup'a göre 16 kart: kart başına renk geçişi, beyaz kutusuz büyük görsel, büyük başlık.
+- Dosyalar: public/csr-menu/v2/*.webp, src/csr-kartlar.css, src/components/MenuKart.jsx, App.jsx (css import).
+- Arıtma, Sevk Onayı, Uygunsuzluk eski görünümünde kaldı (mockup'ta yok).
+- npm test 222/222, build OK. Branch'te; Vercel toplu deploy bekliyor.

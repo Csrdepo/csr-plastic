@@ -1,0 +1,24 @@
+/* Ana sayfa kartlari v2: kullanicinin verdigi tasarima gore renk + gorsel (public/csr-menu/v2) */
+.csr-kart-depo{background:linear-gradient(135deg,#4aaa4e,#256e3a);border-color:#164022;color:#fff}
+.csr-kart-uretim{background:linear-gradient(135deg,#f47e1c,#e5560f);border-color:#ac400b;color:#fff}
+.csr-kart-ayristirma{background:linear-gradient(135deg,#ffdecb,#ffc6ab);border-color:#ff9c6e;color:#662100}
+.csr-kart-bakim{background:linear-gradient(135deg,#ffd990,#ffc272);border-color:#ffa835;color:#663a00}
+.csr-kart-hammadde{background:linear-gradient(135deg,#4aa850,#27733d);border-color:#184525;color:#fff}
+.csr-kart-forklift{background:linear-gradient(135deg,#feb85d,#fe9d4e);border-color:#fe7b11;color:#652e01}
+.csr-kart-istek{background:linear-gradient(135deg,#b5e39e,#89d37d);border-color:#5fc44f;color:#1f4f17}
+.csr-kart-iade{background:linear-gradient(135deg,#ffc07b,#fea762);border-color:#fe8525;color:#652d01}
+.csr-kart-canli-akis{background:linear-gradient(135deg,#b4eedb,#9ce2c8);border-color:#6dd4ae;color:#15513b}
+.csr-kart-bildirim{background:linear-gradient(135deg,#fd9968,#fd7d50);border-color:#fc5013;color:#651b01}
+.csr-kart-arsiv{background:linear-gradient(135deg,#a2e9cb,#79d1ad);border-color:#4bc191;color:#174f38}
+.csr-kart-onay{background:linear-gradient(135deg,#fee2d0,#fed0b5);border-color:#fdaa79;color:#652601}
+.csr-kart-ik{background:linear-gradient(135deg,#b8e29b,#8ad27c);border-color:#61c24e;color:#204f17}
+.csr-kart-formlar{background:linear-gradient(135deg,#feba6c,#fea157);border-color:#fe7f1a;color:#652d01}
+.csr-kart-vardiya{background:linear-gradient(135deg,#a1e8ca,#76d0ac);border-color:#48c090;color:#174f39}
+.csr-kart-yetki{background:linear-gradient(135deg,#fdb28e,#fc9875);border-color:#fb6b39;color:#641b02}
+.csr-menu-card.csr-kart-v2{border-width:1.5px;box-shadow:0 4px 12px #0000001f}
+.csr-kart-v2 .csr-card-art{background:transparent;border:0;border-radius:0;width:100%;height:72px;overflow:visible}
+.csr-kart-v2 .csr-card-art img{object-fit:contain}
+.csr-kart-v2 .csr-card-bottom strong{font-size:15px}
+.csr-kart-depo .csr-card-bottom,.csr-kart-uretim .csr-card-bottom,.csr-kart-hammadde .csr-card-bottom{text-shadow:0 1px 2px #0005}
+@media (min-width:700px){.csr-kart-v2 .csr-card-art{height:92px}.csr-kart-v2 .csr-card-bottom strong{font-size:17px}}
+@media screen and (max-width:350px){.csr-kart-v2 .csr-card-art{height:60px}}
