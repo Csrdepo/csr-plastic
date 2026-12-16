@@ -362,7 +362,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - `HammaddePage.css`: `.hs-page h2` için sabit koyu yeşil renk (#164e36). Sadece renk; davranış değişmedi.
 - Test: npm test 214/214, build OK.
 
-## V8N: Vardiya belgeleri — vardiya sonu amir onayı → Dijital Arşiv (17.12.2026, SQL CANLIDA: CSR_V8N_VARDIYA_BELGELERI_OK, başlangıç 2026-12-16; UI canlıya gönderilmedi)
+## V8N: Vardiya belgeleri — vardiya sonu amir onayı → Dijital Arşiv (17.12.2026, SQL CANLIDA: CSR_V8N_VARDIYA_BELGELERI_OK, başlangıç 2026-12-16; UI CANLIDA 8a8ff9a, Vercel success)
 - Kullanıcı kararı: vardiya sonu onay; onaydan sonra kayıt değişirse form yeniden onaya düşer (revizyon 00, 01…);
   forklift taşıma + BigBag teslim → o vardiyanın amiri; depo stok kaydı → depo şefi. Mal kabul / sevkiyat zaten tek tek onaylı (sonraki adım: günlük yazdırma).
 - SQL `20261217100000_csr_v8n_vardiya_belgeleri.sql`: `csr_hammadde.vardiya_belgeleri` (onaylı kopya + md5 parmak izi, değiştirilemez/silinemez),
