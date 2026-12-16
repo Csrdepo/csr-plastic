@@ -2,6 +2,7 @@ import { useBildirimState } from '../../components/csrBildirim.js'
 import KameraCekim from '../../components/KameraCekim.jsx'
 import AraSiloDepo from '../../components/AraSiloDepo.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
+import ListeSecimi from './ListeSecimi.jsx'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { gorunurYenileme } from '../../components/gorunurYenileme.js'
@@ -1789,128 +1790,7 @@ export default function DepoPage({ context, onStockRefresh }) {
           )}
 
           {sekme === 'liste' && depoIzin.liste && !seciliListeFiltre && (
-            <div style={{ backgroundColor: 'white', padding: '18px', borderRadius: '16px', border: '1px solid #86efac', boxShadow: '0 4px 14px -4px rgba(22, 163, 74, 0.1)' }}>
-              <h3 style={{ margin: '0 0 6px 0', color: '#14532d', textAlign: 'center' }}>Hangi Listeyi Görmek İstiyorsunuz?</h3>
-              <p style={{ margin: '0 0 14px 0', fontSize: '13px', color: '#15803d', textAlign: 'center' }}>
-                Önce durum grubunu veya doğrudan r-LDPE ürün kodunu seçin:
-              </p>
-
-              <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#15803d', marginBottom: '8px', letterSpacing: '0.5px', textAlign: 'center' }}>
-                DURUM GRUPLARI
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '18px' }}>
-                <button
-                  type="button"
-                  onClick={() => setSeciliListeFiltre({ tip: 'durum', deger: 'DEPO SEVK' })}
-                  style={{
-                    padding: '14px',
-                    borderRadius: '12px',
-                    border: '1.5px solid #16a34a',
-                    background: 'linear-gradient(135deg, #ffffff 0%, #dcfce7 100%)',
-                    color: '#14532d',
-                    textAlign: 'left',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <div style={{ fontWeight: 'bold', fontSize: '13px' }}>DEPODAKİ TÜM ÜRÜNLER</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, marginTop: '4px' }}>{depoStok.length} BigBag</div>
-                  <div style={{ fontSize: '12px', marginTop: '2px' }}>{toplamDepoKg.toLocaleString('tr-TR')} kg</div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSeciliListeFiltre({ tip: 'durum', deger: 'SATILDI' })}
-                  style={{
-                    padding: '14px',
-                    borderRadius: '12px',
-                    border: '1.5px solid #ef4444',
-                    background: 'linear-gradient(135deg, #ffffff 0%, #fef2f2 100%)',
-                    color: '#991b1b',
-                    textAlign: 'left',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <div style={{ fontWeight: 'bold', fontSize: '13px' }}>SATILAN ÜRÜNLER</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, marginTop: '4px' }}>{satilanStok.length} BigBag</div>
-                  <div style={{ fontSize: '12px', marginTop: '2px' }}>{toplamSatilanKg.toLocaleString('tr-TR')} kg</div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSeciliListeFiltre({ tip: 'durum', deger: 'AGROMELDEN BESLEME' })}
-                  style={{
-                    padding: '14px',
-                    borderRadius: '12px',
-                    border: '1.5px solid #f59e0b',
-                    background: 'linear-gradient(135deg, #ffffff 0%, #fffbeb 100%)',
-                    color: '#92400e',
-                    textAlign: 'left',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <div style={{ fontWeight: 'bold', fontSize: '13px' }}>AGROMELDEN BESLENEN</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, marginTop: '4px' }}>{agromelStok.length} BigBag</div>
-                  <div style={{ fontSize: '12px', marginTop: '2px' }}>{toplamAgromelKg.toLocaleString('tr-TR')} kg</div>
-                </button>
-
-                {karantinaStok.length > 0 && <button
-                  type="button"
-                  onClick={() => setSeciliListeFiltre({ tip: 'durum', deger: 'KARANTINA' })}
-                  style={{ padding: '14px', borderRadius: '12px', border: '1.5px solid #7c3aed', background: 'linear-gradient(135deg, #ffffff 0%, #f5f3ff 100%)', color: '#5b21b6', textAlign: 'left', cursor: 'pointer' }}
-                >
-                  <div style={{ fontWeight: 'bold', fontSize: '13px' }}>KARANTİNA (İADE)</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, marginTop: '4px' }}>{karantinaStok.length} BigBag</div>
-                  <div style={{ fontSize: '12px', marginTop: '2px' }}>{karantinaStok.reduce((t, x) => t + Number(x.miktar || 0), 0).toLocaleString('tr-TR')} kg</div>
-                </button>}
-
-                <button
-                  type="button"
-                  onClick={() => setSeciliListeFiltre({ tip: 'durum', deger: 'TUMU' })}
-                  style={{
-                    padding: '14px',
-                    borderRadius: '12px',
-                    border: '1.5px solid #15803d',
-                    background: 'linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%)',
-                    color: '#14532d',
-                    textAlign: 'left',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <div style={{ fontWeight: 'bold', fontSize: '13px' }}>TÜM r-LDPE KAYITLAR</div>
-                  <div style={{ fontSize: '17px', fontWeight: 800, marginTop: '4px' }}>{genelFiltreliKayitlar.length} BigBag</div>
-                  <div style={{ fontSize: '12px', marginTop: '2px' }}>{toplamTumKg.toLocaleString('tr-TR')} kg</div>
-                </button>
-              </div>
-
-              <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#15803d', marginBottom: '8px', letterSpacing: '0.5px', textAlign: 'center' }}>
-                r-LDPE ÜRÜN GRUPLARI (AYRI RENKLER)
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                {tumUrunGruplari.map(g => (
-                  <button
-                    key={g.kod}
-                    type="button"
-                    onClick={() => setSeciliListeFiltre({ tip: 'urun', deger: g.kod })}
-                    style={{
-                      padding: '14px',
-                      borderRadius: '12px',
-                      border: `1.5px solid ${g.renk}`,
-                      background: `linear-gradient(135deg, #ffffff 0%, ${g.renk}18 100%)`,
-                      color: g.renk,
-                      textAlign: 'left',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold', fontSize: '13px' }}>
-                      <span style={{ width: '9px', height: '9px', borderRadius: '999px', backgroundColor: g.renk }} />
-                      <span>{g.kod}</span>
-                    </div>
-                    <div style={{ fontSize: '17px', fontWeight: 800, marginTop: '4px', color: '#0f172a' }}>{g.adet} BigBag</div>
-                    <div style={{ fontSize: '12px', color: g.renk, fontWeight: 700, marginTop: '2px' }}>{g.toplamKg.toLocaleString('tr-TR')} kg</div>
-                  </button>
-                ))}
-              </div>
-            </div>
+            <ListeSecimi depoStok={depoStok} toplamDepoKg={toplamDepoKg} satilanStok={satilanStok} toplamSatilanKg={toplamSatilanKg} agromelStok={agromelStok} toplamAgromelKg={toplamAgromelKg} karantinaStok={karantinaStok} genelFiltreliKayitlar={genelFiltreliKayitlar} toplamTumKg={toplamTumKg} tumUrunGruplari={tumUrunGruplari} sec={setSeciliListeFiltre} />
           )}
 
           {sekme === 'liste' && depoIzin.liste && seciliListeFiltre && (
