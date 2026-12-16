@@ -398,3 +398,5 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Dosyalar: public/csr-menu/v2/*.webp, src/csr-kartlar.css, src/components/MenuKart.jsx, App.jsx (css import).
 - Arıtma, Sevk Onayı, Uygunsuzluk eski görünümünde kaldı (mockup'ta yok).
 - npm test 222/222, build OK. Branch'te; Vercel toplu deploy bekliyor.
+- Ek: Arıtma, Sevkiyat Onayı, Uygunsuzluk kartlarına aynı tarzda yeni görsel (public/csr-menu/v2/*.svg) ve renk.
+- Tüm kart açıklamaları programın işleyişine göre yenilendi (menuKartlari.js + App.jsx). npm test 222/222, build OK.

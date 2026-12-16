@@ -22,3 +22,6 @@
 .csr-kart-depo .csr-card-bottom,.csr-kart-uretim .csr-card-bottom,.csr-kart-hammadde .csr-card-bottom{text-shadow:0 1px 2px #0005}
 @media (min-width:700px){.csr-kart-v2 .csr-card-art{height:92px}.csr-kart-v2 .csr-card-bottom strong{font-size:17px}}
 @media screen and (max-width:350px){.csr-kart-v2 .csr-card-art{height:60px}}
+.csr-kart-aritma{background:linear-gradient(135deg,#bfe9f7,#8fd2ec);border-color:#4fb3dc;color:#0f4559}
+.csr-kart-sevk-onay{background:linear-gradient(135deg,#ffcf8a,#ffb15c);border-color:#fe8a1f;color:#652d01}
+.csr-kart-uygunsuzluk{background:linear-gradient(135deg,#d6ee9b,#b4dc72);border-color:#8cc23f;color:#2c4a07}
