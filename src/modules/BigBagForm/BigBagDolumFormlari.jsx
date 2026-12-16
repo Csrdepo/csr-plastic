@@ -78,14 +78,14 @@ function FormDetay({ form, geri }) {
       <FormBaslik no={bilgi.no} ad={bilgi.ad} />
       <p className="bbf-ust">Tarih: <b>{gunYaz(d.uretim_gunu)}</b>{Number(d.vardiya) ? <> · Vardiya: <b>{d.vardiya}. vardiya ({d.vardiya === 1 ? '08:00–20:00' : '20:00–08:00'})</b></> : <> · Günlük form</>}</p>
       <div className="bbf-tablo-kap"><table className="bbf-tablo">
-        <thead><tr><th>Ürün Kodu</th><th>İş Emri Numarası</th><th>Dolum Miktarı (Kg)</th><th>Tarih</th><th>Çuval No</th>{form.form === 'DOLUM' && <th>Ara Ürün QR</th>}<th>Dolumu Yapan Operatör</th></tr></thead>
+        <thead><tr><th>Ürün Kodu</th><th>İş Emri Numarası</th><th>Dolum Miktarı (Kg)</th><th>Tarih</th><th>Çuval No</th><th>Dolumu Yapan Operatör</th></tr></thead>
         <tbody>{d.satirlar.map(s => <tr key={s.bigbag_id}>
           <td>{s.urun_kodu || '—'}</td><td>{s.is_emri || '—'}</td><td className="bbf-sag">{kgYaz(s.kg)}</td><td>{gunYaz(s.tarih)}</td>
-          <td className="bbf-cuval"><b>{s.seri_no || '—'}</b>{s.bigbag_no != null && <small>{gunlukNoYaz(s.bigbag_no, s.kaynak)}</small>}</td>{form.form === 'DOLUM' && <td>{s.qr_no || '—'}</td>}<td>{s.operator || '—'}</td>
+          <td className="bbf-cuval"><b>{s.seri_no || '—'}</b>{s.bigbag_no != null && <small>{gunlukNoYaz(s.bigbag_no, s.kaynak)}</small>}{s.qr_no && <small>QR: {s.qr_no}</small>}</td><td>{s.operator || '—'}</td>
         </tr>)}
-          {!d.satirlar.length && <tr><td colSpan={form.form === 'DOLUM' ? 7 : 6}>Bu formda BigBag kalmadı (iptal edilmiş olabilir).</td></tr>}
+          {!d.satirlar.length && <tr><td colSpan={6}>Bu formda BigBag kalmadı (iptal edilmiş olabilir).</td></tr>}
         </tbody>
-        <tfoot><tr><th colSpan={2}>Toplam ({d.satir_sayisi} BigBag)</th><th className="bbf-sag">{kgYaz(d.toplam_kg)}</th><th colSpan={form.form === 'DOLUM' ? 4 : 3}></th></tr></tfoot>
+        <tfoot><tr><th colSpan={2}>Toplam ({d.satir_sayisi} BigBag)</th><th className="bbf-sag">{kgYaz(d.toplam_kg)}</th><th colSpan={3}></th></tr></tfoot>
       </table></div>
       <dl className="bbf-imza">
         <div><dt>Formu dolduran</dt><dd>{dolduranlar(d.satirlar).join(', ') || '—'}</dd></div>

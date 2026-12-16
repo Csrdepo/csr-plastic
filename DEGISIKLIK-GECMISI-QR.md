@@ -425,3 +425,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Çözüm (yalnız görünüm, kullanıcı onayı): Çuval No sütununda CSR seri no büyük, altında "#1 · Ara ürün" gibi günlük no + kaynak.
   BigBag Dolum formları (BigBagDolumFormlari.jsx) ve vardiya Depo stok formu (VardiyaBelgeGorunum.jsx). Yardımcı: src/components/bigbagNo.js.
 - SQL/numaralandırma değişmedi. npm test 227/227 (yeni tests/bigbag-no.test.mjs), build OK. Branch'te.
+- Ek: "Ara Ürün QR" ayrı sütunu kaldırıldı; QR no yalnız olan satırda Çuval No hücresinin altında "QR: ..." (kullanıcı onayı). Test güncellendi, 227/227.

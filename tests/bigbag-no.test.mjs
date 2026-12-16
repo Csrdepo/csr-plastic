@@ -16,6 +16,8 @@ test('formlarda CSR seri no önde, günlük no kaynağıyla', () => {
   const bbf = readFileSync(new URL('../src/modules/BigBagForm/BigBagDolumFormlari.jsx', import.meta.url), 'utf8')
   assert.match(bbf, /<b>\{s\.seri_no \|\| '—'\}<\/b>/)
   assert.match(bbf, /gunlukNoYaz\(s\.bigbag_no, s\.kaynak\)/)
+  assert.doesNotMatch(bbf, /<th>Ara Ürün QR<\/th>/)
+  assert.match(bbf, /\{s\.qr_no && <small>QR: \{s\.qr_no\}<\/small>\}/)
   const vb = readFileSync(new URL('../src/modules/VardiyaBelge/VardiyaBelgeGorunum.jsx', import.meta.url), 'utf8')
   assert.match(vb, /gunlukNoYaz\(r\.bigbag_no, r\.kaynak\)/)
 })
