@@ -400,3 +400,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - npm test 222/222, build OK. Branch'te; Vercel toplu deploy bekliyor.
 - Ek: Arıtma, Sevkiyat Onayı, Uygunsuzluk kartlarına aynı tarzda yeni görsel (public/csr-menu/v2/*.svg) ve renk.
 - Tüm kart açıklamaları programın işleyişine göre yenilendi (menuKartlari.js + App.jsx). npm test 222/222, build OK.
+
+## 16.12.2026 — Onay Bekleyenler sayfası yeni görünüm
+- Üstte özet (toplam bekleyen + kategori çipleri, dokununca bölüme kayar), bölüm başlıkları simgeli ve okunur renkte (önceden beyaz üstüne beyazdı).
+- "Diğer onaylar" renkli kutucuklar + bekleyen rozeti (bekliyor / bekleyen yok / ekranda gör).
+- VardiyaOnayPanel'e isteğe bağlı onSayi eklendi (davranış aynı). Dosyalar: OnayMerkezi.jsx, onayMerkezi.css, VardiyaOnaySayfasi.jsx, test v8n.
+- npm test 222/222, build OK. Branch'te; Vercel toplu deploy bekliyor.

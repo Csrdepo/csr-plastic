@@ -13,7 +13,7 @@ const S = {
   mesaj: { padding: 10, background: '#f0fdf4', color: '#14532d', borderRadius: 8, marginBottom: 10 },
 }
 
-export function VardiyaOnayPanel() {
+export function VardiyaOnayPanel({ onSayi } = {}) {
   const [liste, setListe] = useState(null)
   const [secili, setSecili] = useState(null), [belge, setBelge] = useState(null)
   const [hata, setHata] = useState(''), [mesaj, setMesaj] = useState('')
@@ -21,9 +21,9 @@ export function VardiyaOnayPanel() {
 
   const yukle = useCallback(async () => {
     setHata('')
-    try { const l = await vbApi('bekleyenler'); setListe(Array.isArray(l) ? l : []) }
-    catch (e) { setListe([]); setHata(e.message) }
-  }, [])
+    try { const l = await vbApi('bekleyenler'); const a = Array.isArray(l) ? l : []; setListe(a); onSayi?.(a.length) }
+    catch (e) { setListe([]); setHata(e.message); onSayi?.(null) }
+  }, [onSayi])
   useEffect(() => { yukle() }, [yukle])
 
   async function ac(x) {

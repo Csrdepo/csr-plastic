@@ -35,7 +35,7 @@ test('V8N: biçimler', () => {
 test('V8N: Onay Bekleyenler içinde ve arşiv kategorisi bağlı', () => {
   const app = oku('src/App.jsx')
   assert.doesNotMatch(app, /baslik:'Vardiya Onayı'/)
-  assert.match(oku('src/modules/Onay/OnayMerkezi.jsx'), /<VardiyaOnayPanel \/>/)
+  assert.match(oku('src/modules/Onay/OnayMerkezi.jsx'), /<VardiyaOnayPanel( onSayi=\{setVbSayi\})? \/>/)
   assert.match(oku('src/modules/Onay/onaySayaci.js'), /csr_vardiya_belge_api/)
   assert.match(app, /\['vardiya_belge','vardiya_belgeleri','Vardiya belgeleri'\]/)
   assert.match(app, /anaBolum==='vardiya_belge' \? <VardiyaBelgeArsivi/)
