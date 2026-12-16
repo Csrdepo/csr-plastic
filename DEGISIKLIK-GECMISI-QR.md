@@ -311,7 +311,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Canlıya geçişte dikkat: SQL'den hemen sonra arayüz yayınlanmalı (eski arayüzdeki form kaydı CSR no göndermediği için reddedilir, "Sevkiyatı tamamla" yetki hatası verir).
 - Canlı ön kontrol: onaylayacaklar YILDIZ BÜYÜKTÜRK (kalite), SEÇİL SOYLU (vardiya_izleme), ULAŞ BİNGÖL (vardiya_sevkiyat); hepsi yetki planında.
 
-## V8K — İş emri açılınca herkese bildirim (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+## V8K — İş emri açılınca herkese bildirim (UI: CANLIDA ef2fdce, Vercel success; SQL: CANLIDA 16.12.2026 — CSR_V8K_IS_EMRI_BILDIRIM_OK, alıcı 28, telefonu açık 2)
 - İstek: "Vardiya amiri iş emri oluşturunca tüm personele bildirim gitsin." Seçim: sisteme kayıtlı herkes (açan hariç); zil + telefon bildirimi.
 - SQL: `supabase/migrations/20261216160000_csr_v8k_is_emri_bildirimi.sql` (token `CSR_V8K_IS_EMRI_BILDIRIM_OK`), geri alma `supabase/rollback/20261216160000_csr_v8k_geri_al.sql` (`CSR_V8K_GERI_ALINDI`).
   - `is_emirleri` AFTER INSERT trigger `csr_v8k_is_emri_bildirim` → `csr_hammadde.v8k_is_emri_bildir()`: `csr_yetki.atamalar` içindeki herkese (açan hariç) `public.csr_bildirimler` satırı (olay `is_emri`, başlık "Yeni iş emri: L-.. · ürün · hat · tarih").
