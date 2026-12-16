@@ -387,7 +387,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Canlı ön kontrol: 22 BigBag eski biçimli son_islem_zamani → ön eleme bunları her zaman tarar (test eklendi).
 - Test: yerel 419/419 (test 29: 14 kontrol), rollback AYNI, CRLF AYNI; npm test 222/222, build OK.
 
-## Ana sayfa kart görselleri (17.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+## Ana sayfa kart görselleri (17.12.2026, main a733446; Vercel "Deployment rate limited — retry in 24 hours" → canlı site henüz eski görsellerde)
 - İstek: aynı görseli kullanan kartlar kendi işine uygun görsel alsın.
 - Yeni SVG'ler (`public/csr-menu/`): canli-akis, iade, onay, ik, vardiya, sevk-onay, uygunsuzluk, arsiv-kart. Formlar ve Bildirim Merkezi kendi görselinde kaldı.
 - `App.jsx`: yalnız kartların `gorsel` yolları değişti (arşiv kategori ekranındaki arsiv.webp yedeği aynen kaldı).
