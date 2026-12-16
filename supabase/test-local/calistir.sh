@@ -76,3 +76,6 @@ $P -f "$(dirname "$0")/26_v8l_analiz_gorseli.sql" 2>&1 | grep -E "tamam|BASARISI
 $P -f "$KOK/supabase/migrations/20261216200000_csr_v8m_siparis_no_otomatik.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261216200000_csr_v8m_siparis_no_otomatik.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/27_v8m_siparis_no.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$KOK/supabase/migrations/20261217100000_csr_v8n_vardiya_belgeleri.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261217100000_csr_v8n_vardiya_belgeleri.sql" >/dev/null   # tekrar
+$P -f "$(dirname "$0")/28_v8n_vardiya_belgeleri.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

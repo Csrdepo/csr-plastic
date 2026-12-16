@@ -361,3 +361,15 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Sorun: telefon/bilgisayar koyu temadaysa `index.css` h2 rengini neredeyse beyaz (#f3f4f6) yapıyor; Hammadde sayfasındaki beyaz kutulardaki başlıklar ("Yeni mal kabul" vb.) görünmüyordu.
 - `HammaddePage.css`: `.hs-page h2` için sabit koyu yeşil renk (#164e36). Sadece renk; davranış değişmedi.
 - Test: npm test 214/214, build OK.
+
+## V8N: Vardiya belgeleri — vardiya sonu amir onayı → Dijital Arşiv (17.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+- Kullanıcı kararı: vardiya sonu onay; onaydan sonra kayıt değişirse form yeniden onaya düşer (revizyon 00, 01…);
+  forklift taşıma + BigBag teslim → o vardiyanın amiri; depo stok kaydı → depo şefi. Mal kabul / sevkiyat zaten tek tek onaylı (sonraki adım: günlük yazdırma).
+- SQL `20261217100000_csr_v8n_vardiya_belgeleri.sql`: `csr_hammadde.vardiya_belgeleri` (onaylı kopya + md5 parmak izi, değiştirilemez/silinemez),
+  `vardiya_belge_ayar` (bekleyenler kurulum gününden başlar, en çok 31 gün), `public.csr_vardiya_belge_api` (yetki/bekleyenler/canli/onayla/arsiv/belge).
+  Canlı iş tablolarına dokunmaz (tetikleyici/kolon yok). Amir kontrolü `forklift_amir_vardiyada` (yayınlanan plan) ile.
+  Depo stok formunda satış/bölge/sayım/laboratuvar değişiklikleri formu yeniden açmaz; kg/ürün/seri değişikliği açar.
+- Geri alma `rollback/20261217100000_csr_v8n_geri_al.sql`: onaylı belge varsa DURDU (kontrol işlem içinde).
+- Arayüz: ana sayfada "Vardiya Onayı" kartı (amir / depo şefi, bekleyen sayısı), Dijital Arşiv > "Vardiya belgeleri" (form başlıklı, Yazdır).
+  Forklift formu kâğıt numaralarına bölünür: ÜRT.FR.010/011/012/013 (+ diğer hareketler). BigBag teslim DPL.FR.002, depo stok DPL.FR.001.
+- Test: yerel 405/405 (test 28: 28 kontrol), rollback AYNI, CRLF AYNI, veri varken DURDU; npm test 218/218, build OK.
