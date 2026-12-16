@@ -374,7 +374,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   Forklift formu kâğıt numaralarına bölünür: ÜRT.FR.010/011/012/013 (+ diğer hareketler). BigBag teslim DPL.FR.002, depo stok DPL.FR.001.
 - Test: yerel 405/405 (test 28: 30 kontrol), rollback AYNI, CRLF AYNI, veri varken DURDU; npm test 218/218, build OK.
 
-## V8O: Canlı Akış (17.12.2026, SQL CANLIDA: CSR_V8O_CANLI_AKIS_OK, 8 kişi görebilir; UI canlıya gönderilmedi)
+## V8O: Canlı Akış (17.12.2026, SQL CANLIDA: CSR_V8O_CANLI_AKIS_OK, 8 kişi görebilir; UI CANLIDA b607274, Vercel success)
 - İstek: fabrikada gün içinde olan her şey saat sırasıyla tek ekranda (iş emri → forklift → ayrıştırma → üretim → BigBag → depo …).
 - Kim görür: vardiya amiri, depo şefi, kalite, vardiya izleme/sevkiyat, sistem sahibi (kullanıcı kararı). Operatörler görmez.
 - SQL `20261217120000_csr_v8o_canli_akis.sql`: yalnız OKUYAN `public.csr_canli_akis(jsonb)` + 4 yardımcı. Tablo/kolon/tetikleyici yok, kayıt değiştirmez.
