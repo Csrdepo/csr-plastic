@@ -329,7 +329,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - UI: BigBag detayında "LABORATUVAR ANALİZ GÖRSELİ" bölümü (görsel varsa herkes görür; laboratuvar çeker/değiştirir/kaldırır, Kaydet ile birlikte MFI/kül gibi kaydolur, geçmişe "Analiz görseli eklendi"). Kolon yoksa bölüm gizli; kurulum sırası serbest.
 - Testler: yerel DB 368/368 (yeni test 26: 14 kontrol). Migration 2 kez + CRLF; geri alma 2 kez + CRLF, şema AYNI; veri (görsel / koku) varken DURDU. npm test 214/214, build OK.
 
-## V8M — Mal kabul sipariş no: yurt içi otomatik (1, 2, 3…), yurt dışı elle (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+## V8M — Mal kabul sipariş no: yurt içi otomatik (1, 2, 3…), yurt dışı elle (SQL: CANLIDA 16.12.2026 — CSR_V8M_SIPARIS_NO_OK, seq 1 kullanılmadı, mevcut 10 kayıt; sayaç 1'den (kullanıcı kararı, eski deneme numaraları 1,2,12 kalır); UI: henüz yayınlanmadı)
 - İstek: "Hammadde kabul yaparken sipariş numarası kendi atasın, 1'den başlayıp +1; yurt dışı ise manuel girilsin."
 - SQL: `supabase/migrations/20261216200000_csr_v8m_siparis_no_otomatik.sql` (token `CSR_V8M_SIPARIS_NO_OK`), geri alma `supabase/rollback/20261216200000_csr_v8m_geri_al.sql` (`CSR_V8M_GERI_ALINDI`; otomatik numara almış kayıt varsa DURUR).
   - Sıra `csr_hammadde.mal_kabul_siparis_seq` (1'den), kolon `siparis_no_otomatik`. Trigger `csr_v8m_siparis_no`: yurt içinde istemci değeri yok sayılır, sıradaki numara yazılır; yurt dışında numara zorunlu (boşluk temizlenir). Otomatik numara sonradan değiştirilemez; yurt dışı numarası düzeltilebilir. Başlangıç kayıtları ve mevcut kayıtlar değişmez. Mal kabul RPC'si, RLS, LOT koruması değişmedi.
