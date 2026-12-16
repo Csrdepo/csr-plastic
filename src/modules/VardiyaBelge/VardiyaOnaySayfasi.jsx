@@ -5,6 +5,7 @@ import VardiyaBelgeGorunum from './VardiyaBelgeGorunum.jsx'
 
 // V8N: Vardiya sonu onayı. Amir kendi vardiyasının forklift taşıma + BigBag teslim formunu,
 // depo şefi depo stok kayıt formunu onaylar; onaylanan form Dijital Arşiv > Vardiya belgeleri'ne düşer.
+// "Onay Bekleyenler" sayfasında (OnayMerkezi) gösterilir.
 const S = {
   kart: { background: '#fff', border: '1px solid #d1d5db', borderRadius: 12, padding: 12, marginBottom: 10, width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: '#1f2937' },
   btn: { padding: '11px 16px', borderRadius: 9, border: 'none', fontWeight: 800, cursor: 'pointer', fontSize: 14 },
@@ -71,12 +72,4 @@ export function VardiyaOnayPanel() {
             {x.devam_ediyor ? ' · vardiya devam ediyor' : ''}</span>
         </button>)}
   </div>
-}
-
-export default function VardiyaOnaySayfasi({ geri }) {
-  return <main className="csr-formlar">
-    <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div><h1>Vardiya Onayı</h1><span>Vardiya sonu formları · onaydan sonra arşive düşer</span></div></div>
-      <button type="button" className="csr-archive-back" onClick={geri}>← Ana sayfa</button></header>
-    <div style={{ padding: '12px 4px' }}><VardiyaOnayPanel /></div>
-  </main>
 }

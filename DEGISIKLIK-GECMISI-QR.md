@@ -370,6 +370,6 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   Canlı iş tablolarına dokunmaz (tetikleyici/kolon yok). Amir kontrolü `forklift_amir_vardiyada` (yayınlanan plan) ile.
   Depo stok formunda satış/bölge/sayım/laboratuvar değişiklikleri formu yeniden açmaz; kg/ürün/seri değişikliği açar.
 - Geri alma `rollback/20261217100000_csr_v8n_geri_al.sql`: onaylı belge varsa DURDU (kontrol işlem içinde).
-- Arayüz: ana sayfada "Vardiya Onayı" kartı (amir / depo şefi, bekleyen sayısı), Dijital Arşiv > "Vardiya belgeleri" (form başlıklı, Yazdır).
+- Arayüz: mevcut "Onay Bekleyenler" sayfasında "Vardiya sonu formları" bölümü (amir / depo şefi; kart sayacına eklendi, ayrı kart yok — kullanıcı isteği), Dijital Arşiv > "Vardiya belgeleri" (form başlıklı, Yazdır).
   Forklift formu kâğıt numaralarına bölünür: ÜRT.FR.010/011/012/013 (+ diğer hareketler). BigBag teslim DPL.FR.002, depo stok DPL.FR.001.
 - Test: yerel 405/405 (test 28: 30 kontrol), rollback AYNI, CRLF AYNI, veri varken DURDU; npm test 218/218, build OK.

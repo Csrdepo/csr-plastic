@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 import BigBagDolumFormlari from '../BigBagForm/BigBagDolumFormlari.jsx'
+import { VardiyaOnayPanel } from '../VardiyaBelge/VardiyaOnaySayfasi.jsx'
 import '../BigBagForm/bigbagForm.css'
 import '../../formlar/formlar.css'
 
@@ -26,6 +27,11 @@ export default function OnayMerkezi({ rol, geri, bolumAc }) {
     <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div><h1>Onay Bekleyenler</h1><span>Onaylarınız tek yerde</span></div></div>
       <button type="button" className="csr-archive-back" onClick={geri}>← Ana sayfa</button></header>
     <div className="bbf-sayfa" >
+      <section className="bbf-panel">
+        <h2>Vardiya sonu formları</h2>
+        <p className="bbf-not">{amir ? 'Kendi vardiyanızın forklift taşıma ve BigBag teslim formları.' : 'Depo stok kayıt formları.'} Onaylanan form Dijital Arşiv → Vardiya belgeleri'ne düşer.</p>
+        <VardiyaOnayPanel />
+      </section>
       {amir && <section className="bbf-panel no-print">
         <h2>Diğer onaylar</h2>
         <p className="bbf-not">Bu onaylar kendi ekranlarında verilir; dokununca o ekran açılır.</p>

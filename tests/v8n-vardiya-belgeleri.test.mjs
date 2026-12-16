@@ -32,10 +32,11 @@ test('V8N: biçimler', () => {
   assert.equal(toplamKg([{ kg: 1000 }, { kg: '500' }, { kg: 900, iptal: true }]), 1500)
 })
 
-test('V8N: ana sayfa kartı ve arşiv kategorisi bağlı', () => {
+test('V8N: Onay Bekleyenler içinde ve arşiv kategorisi bağlı', () => {
   const app = oku('src/App.jsx')
-  assert.match(app, /csr_vardiya_belge_api/)
-  assert.match(app, /baslik:'Vardiya Onayı'/)
+  assert.doesNotMatch(app, /baslik:'Vardiya Onayı'/)
+  assert.match(oku('src/modules/Onay/OnayMerkezi.jsx'), /<VardiyaOnayPanel \/>/)
+  assert.match(oku('src/modules/Onay/onaySayaci.js'), /csr_vardiya_belge_api/)
   assert.match(app, /\['vardiya_belge','vardiya_belgeleri','Vardiya belgeleri'\]/)
   assert.match(app, /anaBolum==='vardiya_belge' \? <VardiyaBelgeArsivi/)
   const onay = oku('src/modules/VardiyaBelge/VardiyaOnaySayfasi.jsx')
