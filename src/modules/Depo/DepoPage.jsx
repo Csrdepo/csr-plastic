@@ -3,11 +3,10 @@ import KameraCekim from '../../components/KameraCekim.jsx'
 import AraSiloDepo from '../../components/AraSiloDepo.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
 import ListeSecimi from './ListeSecimi.jsx'
+import DepoOzet from './DepoOzet.jsx'
 import { QRCodeSVG } from 'qrcode.react'
-import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { gorunurYenileme } from '../../components/gorunurYenileme.js'
-const UrunGrafigi = lazy(() => import('./DepoGrafikleri.jsx').then(m=>({default:m.UrunGrafigi})))
-const DurumGrafigi = lazy(() => import('./DepoGrafikleri.jsx').then(m=>({default:m.DurumGrafigi})))
 import BigBagYonetim from '../../components/BigBagYonetim.jsx'
 import { B5_AKTIF, b5Rpc } from '../../components/bigbagB5.js'
 import { CSR_URETIM_PILOT } from '../../supabaseClient'
@@ -917,167 +916,9 @@ export default function DepoPage({ context, onStockRefresh }) {
             </div>
           )}
           {sekme === 'dashboard' && depoIzin.liste && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <button
-                  type="button"
-                  onClick={() => kartGrubunaGit({ tip: 'durum', deger: 'DEPO SEVK' })}
-                  style={{
-                    background: 'linear-gradient(135deg, #ffffff 0%, #dcfce7 100%)',
-                    padding: '18px',
-                    borderRadius: '16px',
-                    border: '1.5px solid #22c55e',
-                    boxShadow: '0 6px 16px -4px rgba(22, 163, 74, 0.2)',
-                    textAlign: 'left',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: '#15803d', fontSize: '11px', fontWeight: 'bold', letterSpacing: '0.5px' }}>
-                      DEPO SEVK TOPLAM KG
-                    </span>
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#16a34a' }}>Listeye Git →</span>
-                  </div>
-                  <div style={{ fontSize: '25px', fontWeight: 800, color: '#14532d', marginTop: '6px' }}>
-                    {toplamDepoKg.toLocaleString('tr-TR')} kg
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => kartGrubunaGit({ tip: 'durum', deger: 'DEPO SEVK' })}
-                  style={{
-                    background: 'linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%)',
-                    padding: '18px',
-                    borderRadius: '16px',
-                    border: '1.5px solid #4ade80',
-                    boxShadow: '0 6px 16px -4px rgba(34, 197, 94, 0.18)',
-                    textAlign: 'left',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ color: '#15803d', fontSize: '11px', fontWeight: 'bold', letterSpacing: '0.5px' }}>
-                      DEPODAKİ BİGBAG
-                    </span>
-                    <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#16a34a' }}>Listeye Git →</span>
-                  </div>
-                  <div style={{ fontSize: '25px', fontWeight: 800, color: '#14532d', marginTop: '6px' }}>
-                    {depoStok.length} Adet
-                  </div>
-                </button>
-              </div>
-
-              <div
-                style={{
-                  backgroundColor: 'white',
-                  padding: '14px 16px',
-                  borderRadius: '16px',
-                  border: '1px solid #86efac',
-                  boxShadow: '0 4px 14px -4px rgba(22, 163, 74, 0.1)'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                  <span style={{ fontSize: '12px', fontWeight: 'bold', color: '#14532d' }}>
-                    r-LDPE Ürün Grupları (Tıklayıp Listeye Geçin)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => kartGrubunaGit({ tip: 'durum', deger: 'TUMU' })}
-                    style={{ background: 'none', border: 'none', color: '#16a34a', fontWeight: 'bold', fontSize: '11px', cursor: 'pointer' }}
-                  >
-                    Tümünü Gör →
-                  </button>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {tumUrunGruplari.map(g => (
-                    <button
-                      key={g.kod}
-                      type="button"
-                      onClick={() => kartGrubunaGit({ tip: 'urun', deger: g.kod })}
-                      style={{
-                        padding: '8px 12px',
-                        borderRadius: '10px',
-                        border: `1.5px solid ${g.renk}`,
-                        backgroundColor: `${g.renk}14`,
-                        color: g.renk,
-                        fontSize: '12px',
-                        fontWeight: 'bold',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px'
-                      }}
-                    >
-                      <span style={{ width: '8px', height: '8px', borderRadius: '999px', backgroundColor: g.renk }} />
-                      <span>{g.kod}</span>
-                      <span
-                        style={{
-                          padding: '2px 6px',
-                          borderRadius: '999px',
-                          backgroundColor: g.adet > 0 ? g.renk : '#e2e8f0',
-                          color: g.adet > 0 ? 'white' : '#334155',
-                          fontSize: '10px'
-                        }}
-                      >
-                        {g.adet}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div
-                style={{
-                  backgroundColor: 'white',
-                  padding: '18px',
-                  borderRadius: '16px',
-                  border: '1px solid #86efac',
-                  boxShadow: '0 4px 14px -4px rgba(22, 163, 74, 0.1)',
-                  height: '295px'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px' }}>
-                  <h4 style={{ margin: 0, color: '#14532d', fontSize: '14px' }}>r-LDPE Ürün Bazlı Stok Dağılımı (Kg)</h4>
-                  <span style={{ fontSize: '11px', color: '#15803d', fontWeight: 600 }}>
-                    {aktifFiltreEtiketleri.length > 0 ? aktifFiltreEtiketleri[0] : 'Tüm r-LDPE Kayıtlar'}
-                  </span>
-                </div>
-                {urunGrafikVerisi.length > 0 ? (
-                  <Suspense fallback={<p role="status">Grafik yükleniyor…</p>}><UrunGrafigi urunGrafikVerisi={urunGrafikVerisi}/></Suspense>
-                ) : (
-                  <p style={{ color: '#15803d', textAlign: 'center', marginTop: '80px', fontSize: '13px' }}>
-                    Seçili tarih veya filtre aralığında r-LDPE kayıt bulunamadı.
-                  </p>
-                )}
-              </div>
-
-              <div
-                style={{
-                  backgroundColor: 'white',
-                  padding: '18px',
-                  borderRadius: '16px',
-                  border: '1px solid #86efac',
-                  boxShadow: '0 4px 14px -4px rgba(22, 163, 74, 0.1)',
-                  height: '280px'
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <h4 style={{ margin: 0, color: '#14532d', fontSize: '14px' }}>Durum Bazlı Ağırlık Dağılımı (Kg)</h4>
-                  <span style={{ fontSize: '11px', color: '#15803d', fontWeight: 600 }}>
-                    Toplam: {toplamTumKg.toLocaleString('tr-TR')} kg
-                  </span>
-                </div>
-                {durumPastaVerisi.length > 0 ? (
-                  <Suspense fallback={<p role="status">Grafik yükleniyor…</p>}><DurumGrafigi durumPastaVerisi={durumPastaVerisi}/></Suspense>
-                ) : (
-                  <p style={{ color: '#15803d', textAlign: 'center', marginTop: '80px', fontSize: '13px' }}>
-                    Seçili filtreye göre grafik verisi bulunamadı.
-                  </p>
-                )}
-              </div>
-            </div>
+            <DepoOzet depoStok={depoStok} toplamDepoKg={toplamDepoKg} durumPastaVerisi={durumPastaVerisi} git={kartGrubunaGit} urunRengiGetir={urunRengiGetir} kodNormalize={rLdpeKodNormalizeEt} />
           )}
+
 
           {sekme === 'ekle' && depoIzin.ekle && (
             <form
