@@ -46,15 +46,11 @@ BEGIN
   d := pg_get_functiondef(f);
   IF strpos(d, p_isaret) = 0 THEN RETURN; END IF;  -- zaten geri alinmis
   FOR i IN 1 .. array_length(p_degisim, 1) / 2 LOOP
-    o := p_degisim[2*i-1]; y := p_degisim[2*i];
+    -- Yapistirmada satir sonlari CRLF olabilir: once LF'e indir, govde CRLF ise ona cevir.
+    o := replace(p_degisim[2*i-1], chr(13), ''); y := replace(p_degisim[2*i], chr(13), '');
     n := (length(d) - length(replace(d, o, ''))) / length(o);
-    IF n = 0 AND strpos(o, E'
-') > 0 THEN  -- govde CRLF satir sonlu olabilir: ayni bicimde ara/yaz
-      o := replace(o, E'
-', E'
-'); y := replace(y, E'
-', E'
-');
+    IF n = 0 AND strpos(o, chr(10)) > 0 THEN
+      o := replace(o, chr(10), chr(13) || chr(10)); y := replace(y, chr(10), chr(13) || chr(10));
       n := (length(d) - length(replace(d, o, ''))) / length(o);
     END IF;
     IF n <> 1 THEN
