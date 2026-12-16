@@ -16,8 +16,12 @@ function Tablo({headers,rows}) { return <div className="csr-archive-table"><tabl
 function listeFormat(r) {
   return {id:`db-${r.id}`,dbId:r.id,baslik:r.baslik || `${r.musteri||'Müşteri belirtilmedi'} (${dizi(r.seri_nolar).length} BigBag)`,musteri:r.musteri||'',aracPlaka:r.arac_plaka||'',depoNotu:r.depo_notu||'',hazirlayan:r.hazirlayan||'',olusturmaZamani:r.created_at||'',seriNolar:dizi(r.seri_nolar),kalemler:dizi(r.kalemler),toplamKg:Number(r.toplam_kg||0)}
 }
+// V8J: sevkiyat formu Kalite onayı durumu
+const ONAY_ETIKETI={ONAY_BEKLIYOR:'Kalite onayı bekliyor (stok düşmedi)',ONAYLANDI:'Onaylandı — stoktan düştü',REDDEDILDI:'Reddedildi — stok düşmedi'}
+const ONAY_RENGI={ONAY_BEKLIYOR:'#b45309',ONAYLANDI:'#15803d',REDDEDILDI:'#b91c1c'}
+function OnayRozet({r}){if(!r.onay_durumu)return null;return <span style={{fontSize:11,fontWeight:800,color:ONAY_RENGI[r.onay_durumu]||'#374151'}}>· {ONAY_ETIKETI[r.onay_durumu]||r.onay_durumu}</span>}
 function SevkiyatFormDetayi({r}) {
-  return <article className="csr-archive-record" id="csr-arsiv-yazdir"><h2>Sevkiyat Formu</h2><Alanlar fields={[[ 'Doküman no',r.dokuman_no],['İlk yayın',r.ilk_yayin_tarihi],['Revizyon',r.revizyon_tarihi_no],['Tarih',r.tarih],['Firma',r.firma],['Sevk adresi',r.sevk_adresi],['Plaka',r.arac_plaka],['Ürün kodu',r.urun_kodu],['Sevki yapan',r.sevki_yapan_personel],['Teslim alan',r.teslim_alan]]}/><h3>Sevkiyat kalemleri</h3><Tablo headers={['Sıra','Ürün','İş emri','Lot no','Üretim / dolum','BigBag','Miktar']} rows={dizi(r.satirlar).map(s=>[s.siraNo,s.urun,s.isEmri,s.lotNo,s.uretimDolumTarihi,s.bigBagNo,s.miktar])}/><h3>Araç kontrolü</h3><Tablo headers={['Madde','Durum','Açıklama']} rows={dizi(r.arac_kontrol).map(s=>[s.madde,s.durum,s.aciklama])}/><h3>Açıklamalar</h3><p>{bilgi(r.aciklamalar)}</p></article>
+  return <article className="csr-archive-record" id="csr-arsiv-yazdir"><h2>Sevkiyat Formu</h2><Alanlar fields={[[ 'Doküman no',r.dokuman_no],['İlk yayın',r.ilk_yayin_tarihi],['Revizyon',r.revizyon_tarihi_no],['Tarih',r.tarih],['Firma',r.firma],['Sevk adresi',r.sevk_adresi],['Plaka',r.arac_plaka],['Ürün kodu',r.urun_kodu],['Sevki yapan',r.sevki_yapan_personel],['Teslim alan',r.teslim_alan],...(r.onay_durumu?[['Kalite onayı',ONAY_ETIKETI[r.onay_durumu]||r.onay_durumu],['Gönderen',r.gonderen_isim],['Onaylayan / reddeden',r.onaylayan_isim],['Onay zamanı',tarihSaat(r.onay_zamani)],['Red gerekçesi',r.red_gerekcesi],['CSR numaraları',dizi(r.seri_nolar).join(', ')],['Toplam kg',r.toplam_kg==null?null:Number(r.toplam_kg).toLocaleString('tr-TR')]]:[['Kalite onayı','Eski kayıt (onay akışından önce; stok etkisiz)']])]}/><h3>Sevkiyat kalemleri</h3><Tablo headers={['Sıra','Ürün','İş emri','Lot no','Üretim / dolum','BigBag','Miktar']} rows={dizi(r.satirlar).map(s=>[s.siraNo,s.urun,s.isEmri,s.lotNo,s.uretimDolumTarihi,s.bigBagNo,s.miktar])}/><h3>Araç kontrolü</h3><Tablo headers={['Madde','Durum','Açıklama']} rows={dizi(r.arac_kontrol).map(s=>[s.madde,s.durum,s.aciklama])}/><h3>Açıklamalar</h3><p>{bilgi(r.aciklamalar)}</p></article>
 }
 export default function MerkeziArsivKayitlari({hedef,sevkForm,admin,formaAktar,user,onSevkiyatTamamlandi}) {
   const [records,setRecords]=useState([])
@@ -26,33 +30,7 @@ export default function MerkeziArsivKayitlari({hedef,sevkForm,admin,formaAktar,u
   const [mesaj,setMesaj]=useBildirimState('')
   const [detay,setDetay]=useState(null)
   const [yenile,setYenile]=useState(0)
-  const [sevkiyatBekliyor,setSevkiyatBekliyor]=useState(false)
-  const sevkiyatKilidi=useRef(false)
-  const sevkiyatTamamlamaYetkisi=[
-    '3d563e47-49f5-4738-871f-e27dcf6f3716',
-    'ec343d03-cdb8-4bbd-b669-9bcc83ddbc02',
-    '46b96ea8-e258-46eb-afcf-3e9a69bf3a49',
-    '744f2732-48ce-48ff-9580-c280507fcc10',
-    '6b295e4d-585c-441f-acfb-d9f6b4484375',
-    '1d17a3a7-f4b6-4ae1-8aed-8741c2cb2675',
-    '56def887-4840-400a-9815-cefc09e6687d'
-  ].includes(user?.id)
-  const sevkiyatTamamla=async r=>{
-    if(hedef!=='sevkiyat'||!sevkiyatTamamlamaYetkisi||r.sevkiyat_durumu!=='Hazırlanıyor'||sevkiyatKilidi.current)return
-    if(!String(r.musteri||'').trim()||!dizi(r.seri_nolar).length){setMesaj('Müşteri ve BigBag listesi zorunludur.');return}
-    if(!window.confirm(`Sevkiyat #${r.id}: ${dizi(r.seri_nolar).length} BigBag, ${r.musteri} müşterisine SATILDI olarak kaydedilecek. Yalnız gerçek sevkiyat için onaylayın. Devam edilsin mi?`))return
-    sevkiyatKilidi.current=true;setSevkiyatBekliyor(true);setMesaj('')
-    try{
-      const {data,error}=await supabase.rpc('csr_sevkiyat_tamamla',{p_liste_id:r.id})
-      if(error)throw error
-      if(data?.basarili!==true)throw new Error('Sunucu işlemi doğrulayamadı. Yenileyip durumu kontrol edin.')
-      setRecords(old=>old.map(x=>x.id===r.id?{...x,sevkiyat_durumu:'Tamamlandı'}:x))
-      setYenile(n=>n+1)
-      setMesaj(`Sevkiyat tamamlandı: ${data.bigbag_adedi} BigBag stoktan düşüldü.`)
-      try{if(onSevkiyatTamamlandi&&!(await onSevkiyatTamamlandi()))setMesaj('Sevkiyat tamamlandı; depo görünümü yenilenemedi. Sayfayı yenileyin.')}catch{setMesaj('Sevkiyat tamamlandı; depo görünümü yenilenemedi. Sayfayı yenileyin.')}
-    }catch(e){setMesaj('Sevkiyat işlemi doğrulanamadı: '+(e?.message||'Bilinmeyen hata')+'. Tekrar denemeden önce listeyi yenileyin.');setYenile(n=>n+1)}
-    finally{sevkiyatKilidi.current=false;setSevkiyatBekliyor(false)}
-  }
+  // V8J: "Sevkiyatı tamamla" kaldırıldı; stok, sevkiyat formu Kalite onayıyla düşer (BigBag İadeleri gibi ayrı onay ekranı).
 
   const [aciliyor,setAciliyor]=useState(false)
   const [rutinDuzenleme,setRutinDuzenleme]=useState(null)
@@ -104,8 +82,8 @@ export default function MerkeziArsivKayitlari({hedef,sevkForm,admin,formaAktar,u
   const getGroup=r=>hedef==='sevkiyat'?r.musteri||'Müşteri belirtilmemiş':hedef==='sevkiyat_form'?r.firma||'Firma belirtilmemiş':hedef==='gunluk_arsiv'?bakimYapanAdi(r):hedef==='arsiv'?r.mudahale_eden||'':''
   const searchText=r=>kayitMetni([r.baslik,r.musteri,r.firma,r.arac_plaka,r.hazirlayan,r.depo_notu,r.ekipman,r.konum,r.mudahale_eden,r.ekleyen,r.ekleyen_email,hedef==='gunluk_arsiv'?bakimYapanAdi(r):'',r.aciklama,r.aciklamalar,r.sevki_yapan_personel,r.teslim_alan,r.urun_kodu,r.dokuman_no,...dizi(r.seri_nolar),...dizi(r.satirlar).flatMap(s=>[s.isEmri,s.lotNo,s.bigBagNo,s.urun])])
   function renderRecord(r){
-    if(hedef==='sevkiyat_form')return <button className="csr-archive-record" type="button" onClick={()=>setDetay(r)} style={{width:'100%',textAlign:'left',cursor:'pointer'}}><b>{bilgi(r.firma)} · {bilgi(r.arac_plaka)}</b><div>{bilgi(r.tarih)} · {bilgi(r.sevki_yapan_personel)} · Detay ›</div></button>
-    if(hedef==='sevkiyat') {const l=listeFormat(r);return <details className="csr-archive-record"><summary>{l.baslik} · {l.seriNolar.length} BigBag</summary><Alanlar fields={[[ 'Müşteri',l.musteri],['Plaka',l.aracPlaka],['Hazırlayan',l.hazirlayan],['Tarih',tarihSaat(l.olusturmaZamani)],['Toplam kg',l.toplamKg.toLocaleString('tr-TR')],['Depo notu',l.depoNotu],['CSR numaraları',l.seriNolar.join(', ')],['Sevkiyat durumu',r.sevkiyat_durumu||'Eski kayıt — doğrulama gerekli'],['Tamamlayan',r.tamamlayan_personel],['Tamamlanma zamanı',tarihSaat(r.tamamlanma_zamani)]]}/><div className="csr-archive-shortcut">{sevkiyatTamamlamaYetkisi&&r.sevkiyat_durumu==='Hazırlanıyor'&&<button type="button" disabled={sevkiyatBekliyor} onClick={()=>sevkiyatTamamla(r)}>{sevkiyatBekliyor?'İşlem yapılıyor…':'Sevkiyatı tamamla'}</button>}<button type="button" onClick={()=>kopyala(r)}>Listeyi kopyala</button>{sevkForm&&<button type="button" onClick={()=>{if(window.confirm('Bu liste sevkiyat formuna aktarılacak. Mevcut form alanları değişebilir. Devam edilsin mi?'))formaAktar(l)}}>Formu bu listeden doldur</button>}</div></details>}
+    if(hedef==='sevkiyat_form')return <button className="csr-archive-record" type="button" onClick={()=>setDetay(r)} style={{width:'100%',textAlign:'left',cursor:'pointer'}}><b>{bilgi(r.firma)} · {bilgi(r.arac_plaka)}</b> <OnayRozet r={r}/><div>{bilgi(r.tarih)} · {bilgi(r.sevki_yapan_personel)} · Detay ›</div></button>
+    if(hedef==='sevkiyat') {const l=listeFormat(r);return <details className="csr-archive-record"><summary>{l.baslik} · {l.seriNolar.length} BigBag</summary><Alanlar fields={[[ 'Müşteri',l.musteri],['Plaka',l.aracPlaka],['Hazırlayan',l.hazirlayan],['Tarih',tarihSaat(l.olusturmaZamani)],['Toplam kg',l.toplamKg.toLocaleString('tr-TR')],['Depo notu',l.depoNotu],['CSR numaraları',l.seriNolar.join(', ')],['Sevkiyat durumu',r.sevkiyat_durumu||'Eski kayıt — doğrulama gerekli'],['Tamamlayan',r.tamamlayan_personel],['Tamamlanma zamanı',tarihSaat(r.tamamlanma_zamani)]]}/>{r.sevkiyat_durumu==='Hazırlanıyor'&&<p className="csr-archive-note" style={{fontSize:12,color:'#92400e'}}>Stoktan düşmek için: "Formu bu listeden doldur" → sevkiyat formunu Kalite onayına gönderin. Onay gelince liste Tamamlandı olur.</p>}<div className="csr-archive-shortcut"><button type="button" onClick={()=>kopyala(r)}>Listeyi kopyala</button>{sevkForm&&<button type="button" onClick={()=>{if(window.confirm('Bu liste sevkiyat formuna aktarılacak. Mevcut form alanları değişebilir. Devam edilsin mi?'))formaAktar(l)}}>Formu bu listeden doldur</button>}</div></details>}
     if(hedef==='gunluk_arsiv')return <details className="csr-archive-record"><summary>{bilgi(r.baslik)} · {bakimGunlukTarih(r).split('-').reverse().join('.')||'Tarihsiz'}</summary><p>{bilgi(r.aciklama)}</p><Alanlar fields={[[ 'Yapan',bakimYapanAdi(r)],['Bakım tarihi',bakimGunlukTarih(r).split('-').reverse().join('.')+(r.bakim_tarihi?'':' (eski kayıt: oluşturma tarihi)')],['Kaydı giren',r.ekleyen||r.ekleyen_email],['Kayıt zamanı',tarihSaat(r.created_at)]]}/>{bakimGunlukDuzenleyebilir(user,r)&&(rutinDuzenleme?.id===r.id?<form onSubmit={e=>rutinGuncelle(e,r)} style={{display:'grid',gap:8,marginTop:12}}><label>İş başlığı<input required value={rutinDuzenleme.baslik} onChange={e=>setRutinDuzenleme(f=>({...f,baslik:e.target.value}))}/></label><label>Açıklama<textarea rows={3} value={rutinDuzenleme.aciklama} onChange={e=>setRutinDuzenleme(f=>({...f,aciklama:e.target.value}))}/></label><div><button type="submit" className="csr-archive-action" disabled={rutinKayit}>Kaydet</button> <button type="button" className="csr-archive-action" disabled={rutinKayit} onClick={()=>setRutinDuzenleme(null)}>Vazgeç</button></div></form>:<button type="button" className="csr-archive-action" disabled={rutinKayit} onClick={()=>setRutinDuzenleme({id:r.id,baslik:r.baslik||'',aciklama:r.aciklama||''})}>Kaydı düzenle</button>)}{admin&&<button type="button" className="csr-archive-action" onClick={()=>rutinSil(r.id)}>Kaydı sil</button>}</details>
     return <details className="csr-archive-record"><summary>{bilgi(r.ekipman)} · Kapandı</summary><Alanlar fields={[[ 'Konum',r.konum],['Öncelik',r.oncelik],['Bildirim',tarihSaat(r.created_at)],['Kapanış',tarihSaat(r.kapandi_at)],...(hedef==='arsiv'?[['Müdahale eden',r.mudahale_eden],['Müdahale başlangıcı',tarihSaat(r.mudahale_baslangic)],['Müdahaleye kadar',mudahaleSuresi(r)],['Kapatan',r.kapatan]]:[])]}/><p>{bilgi(r.aciklama)}</p>{hedef==='arsiv'&&r.mudahale_notu&&<p><b>Müdahale notu:</b> {r.mudahale_notu}</p>}{hedef==='arsiv'&&bakimYenidenAcabilir(user,r)&&<button type="button" className="csr-archive-action" disabled={aciliyor} onClick={()=>yenidenAc(r)}>Arızayı yeniden aç</button>}{hedef==='arsiv'&&r.cozum_aciklamasi&&<p><b>Çözüm açıklaması:</b> {r.cozum_aciklamasi}</p>}{hedef==='arsiv'&&r.kapanis_gorsel_yolu&&<button type="button" className="csr-archive-action" onClick={()=>fotoAc(r.kapanis_gorsel_yolu)}>Kapanış fotoğrafı</button>}{hedef==='arsiv'&&r.gorsel_yolu&&<button type="button" className="csr-archive-action" onClick={()=>fotoAc(r.gorsel_yolu)}>Fotoğrafı aç</button>}</details>
   }

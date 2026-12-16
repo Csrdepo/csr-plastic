@@ -64,3 +64,6 @@ $P -f "$(dirname "$0")/22_v8h_is_emri_formlari.sql" 2>&1 | grep -E "tamam|BASARI
 $P -f "$KOK/supabase/migrations/20261216120000_csr_v8i_bigbag_iade.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261216120000_csr_v8i_bigbag_iade.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/23_v8i_bigbag_iade.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$KOK/supabase/migrations/20261216140000_csr_v8j_sevkiyat_kalite_onayi.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261216140000_csr_v8j_sevkiyat_kalite_onayi.sql" >/dev/null   # tekrar
+$P -f "$(dirname "$0")/24_v8j_sevkiyat_onay.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

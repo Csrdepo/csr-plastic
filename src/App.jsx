@@ -7,7 +7,7 @@ import { MENU_KARTLARI } from './components/menuKartlari.js'
 import { telefonBildiriminiKapat } from './components/TelefonBildirimleri.jsx'
 import ArizaBildirimleri, { BildirimZili } from './components/ArizaBildirimleri.jsx'
 import { useArizaBildirimleri } from './components/useArizaBildirimleri.js'
-import { bosSevkiyatFormuOlustur } from './modules/Depo/sevkiyatUtils.js'
+import { bosSevkiyatFormuOlustur, sevkiyatSatirSorunlari } from './modules/Depo/sevkiyatUtils.js'
 import { useState, useEffect, useRef, useMemo, lazy, Suspense } from 'react'
 import { supabase, createPasswordChangeClient } from './supabaseClient'
 import { cikisiDogrula } from './components/cikisDogrulama.js'
@@ -33,6 +33,7 @@ const DepoPage = lazy(() => import('./modules/Depo/DepoPage.jsx'))
 const IstekPage = lazy(() => import('./modules/Istek/IstekPage.jsx'))
 const UygunsuzlukPage = lazy(() => import('./modules/Uygunsuzluk/UygunsuzlukPage.jsx'))
 const IadeSayfasi = lazy(() => import('./modules/Depo/IadeSayfasi.jsx'))
+const SevkiyatOnaySayfasi = lazy(() => import('./modules/Depo/SevkiyatOnaySayfasi.jsx'))
 const VardiyaPage = lazy(() => import('./modules/Vardiya/VardiyaPage.jsx'))
 const YetkiPage = lazy(() => import('./modules/Yetki/YetkiPage.jsx'))
 import { bigbagKaydiEkle, bigbagKaydiGuncelle, bigbagKaydiSil, bigbagKayitlariniGetir, bigbagNumunesiniGetir, bigbagDetayiniGuncelle, sevkiyatListeleriniGetir as sevkiyatListeleriniGetirServis, sevkiyatListesiEkle as sevkiyatListesiEkleServis, sevkiyatFormuKaydet as sevkiyatFormuKaydetServis, gunlukIsEmirleriniGetir as gunlukIsEmirleriniGetirServis, gunlukIsEmriEkle as gunlukIsEmriEkleServis, gunlukIsEmriSil as gunlukIsEmriSilServis, gunlukIsEmirleriniTemizle as gunlukIsEmirleriniTemizleServis } from './modules/Depo/depoService.js'
@@ -133,6 +134,16 @@ export default function App() {
     return () => { aktif = false }
   }, [iadeRol, anaBolum, iadeAcik])
   const iadeSayi = iadeDurum ? Number((iadeDurum.karar ? iadeDurum.bekleyen : iadeDurum.aksiyon) || 0) : 0
+  // Sevkiyat formu Kalite onayı (V8J): kalite + üst yönetim onaylar, onaydan sonra stok düşer. API yoksa kart gizli.
+  const sevkOnayRol = Boolean(oturum?.user?.id && yetkilerHazir && ['kalite','vardiya_izleme','vardiya_sevkiyat'].includes(rol))
+  const [sevkOnayAcik, setSevkOnayAcik] = useState(false)
+  const [sevkOnayDurum, setSevkOnayDurum] = useState(null)
+  useEffect(() => {
+    let aktif = true
+    if (!sevkOnayRol) { setSevkOnayDurum(null); return }
+    if (!anaBolum && !sevkOnayAcik) supabase.rpc('csr_sevkiyat_onay_api', { p_islem: 'yetki', p_veri: {} }).then(({ data, error }) => { if (aktif) setSevkOnayDurum(!error && data?.onay ? data : null) }).catch(() => { if (aktif) setSevkOnayDurum(null) })
+    return () => { aktif = false }
+  }, [sevkOnayRol, anaBolum, sevkOnayAcik])
   // Mal kabul kalite onayı (V8G8): kalite rolüne Hammadde kartında bekleyen sayısı.
   const mkkKalite = Boolean(oturum?.user?.id && yetkilerHazir && rol === 'kalite')
   useEffect(() => {
@@ -546,7 +557,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           lotNo: '',
           uretimDolumTarihi: '',
           bigBagNo: '',
-          miktar: ''
+          miktar: '',
+          seriNo: ''
         }
       }
 
@@ -575,7 +587,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           : '',
         miktar: kaynakObj.miktar !== undefined && kaynakObj.miktar !== null && kaynakObj.miktar !== ''
           ? String(kaynakObj.miktar)
-          : ''
+          : '',
+        // V8J: Kalite onayında stoktan düşecek BigBag'in CSR numarası
+        seriNo: guncelKayit?.seri_no || normSeri
       }
     })
 
@@ -586,6 +600,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       urunKodu: bulunanUrunKodlari.join(' / ') || prev.urunKodu,
       aciklamalar: secilenListe.depoNotu || prev.aciklamalar,
       sevkiYapanPersonel: secilenListe.hazirlayan || prev.sevkiYapanPersonel,
+      listeId: Number.isSafeInteger(Number(secilenListe.dbId)) ? Number(secilenListe.dbId) : null,
       satirlar: doldurulmusSatirlar
     }))
 
@@ -622,7 +637,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
         lotNo: bulunan.seri_no,
         uretimDolumTarihi: kayitTarihiniAl(bulunan) || '',
         bigBagNo: bulunan.bigbag_no ? String(bulunan.bigbag_no) : '',
-        miktar: bulunan.miktar ? String(bulunan.miktar) : ''
+        miktar: bulunan.miktar ? String(bulunan.miktar) : '',
+        seriNo: bulunan.seri_no
       }
       return {
         ...prev,
@@ -655,7 +671,11 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
   async function sevkiyatFormunuKaydet(e) {
     e.preventDefault()
-    if (!sevkiyatYetkisiVar) return
+    if (!sevkiyatYetkisiVar || sevkiyatKaydediliyor) return
+    // V8J: form Kalite onayına gider; onayda yalnız CSR numaralı satırlar stoktan düşer.
+    const sorunlu = sevkiyatSatirSorunlari(sevkiyatFormu)
+    if (sorunlu) { setSevkiyatMesaji(sorunlu); return }
+    if (!window.confirm('Sevkiyat formu Kalite onayına gönderilecek. Stok, onaydan sonra düşer. Devam edilsin mi?')) return
     setSevkiyatKaydediliyor(true)
     setSevkiyatMesaji('')
 
@@ -671,14 +691,17 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       arac_kontrol: sevkiyatFormu.aracKontrol,
       aciklamalar: sevkiyatFormu.aciklamalar.trim() || null,
       sevki_yapan_personel: sevkiyatFormu.sevkiYapanPersonel.trim() || null,
-      teslim_alan: sevkiyatFormu.teslimAlan.trim() || null
+      teslim_alan: sevkiyatFormu.teslimAlan.trim() || null,
+      liste_id: sevkiyatFormu.listeId || null
     })
 
     setSevkiyatKaydediliyor(false)
     if (error) {
-      setSevkiyatMesaji(`Kayıt notu: ${error.message} (Supabase'de sevkiyat_formlari tablosu henüz açılmadıysa Yazdır / PDF ile çıktı alabilirsiniz.)`)
+      setSevkiyatMesaji(`Form gönderilemedi: ${error.message}`)
     } else {
-      setSevkiyatMesaji('✓ Sevkiyat formu veritabanına kaydedildi.')
+      setSevkiyatFormu(bosSevkiyatFormuOlustur(bugunTarih))
+      setSeciliHazirListeId('')
+      setSevkiyatMesaji('✓ Sevkiyat formu Kalite onayına gönderildi. Stok, Yıldız Hanım (veya üst yönetim) onayladıktan sonra düşer. Durumu Dijital Arşiv → Sevkiyat formları\'nda görebilirsiniz.')
     }
   }
 
@@ -1860,6 +1883,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   if (oturum && !anaBolum && iadeAcik && iadeRol) {
     return <Suspense fallback={<p role="status">İadeler açılıyor…</p>}><IadeSayfasi key={oturum.user.id} geri={()=>{setIadeAcik(false);window.scrollTo(0,0)}} onStockRefresh={verileriGetir}/></Suspense>
   }
+  if (oturum && !anaBolum && sevkOnayAcik && sevkOnayRol) {
+    return <Suspense fallback={<p role="status">Sevkiyat onayı açılıyor…</p>}><SevkiyatOnaySayfasi key={oturum.user.id} geri={()=>{setSevkOnayAcik(false);window.scrollTo(0,0)}} onStockRefresh={verileriGetir}/></Suspense>
+  }
   if (oturum && !anaBolum && onayAcik && onayKartGorunur) {
     return <Suspense fallback={<p role="status">Onaylar açılıyor…</p>}><OnayMerkezi rol={rol} geri={()=>{setOnayAcik(false);window.scrollTo(0,0)}} bolumAc={b=>{setOnayAcik(false);if(b==='ik')setIkAcik(true);else if(b==='uygunsuzluk')setUygAcik(true);else bolumSec(b);window.scrollTo(0,0)}}/></Suspense>
   }
@@ -1893,6 +1919,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} sayac={k.id==='istek'?uygSayi:k.id==='hammadde'?mkkSayi:0} onClick={()=>bolumSec(k.id)}/>)}
           {uygOnaycisi && !bolumAcik('istek') && <MenuKart kart={{id:'uygunsuzluk',baslik:'Uygunsuzluk Formu',aciklama:'KYS.FR.010',renk:'lime',gorsel:'/csr-menu/formlar.svg'}} sayac={uygSayi} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(true);window.scrollTo(0,0)}}/>}
           {iadeRol && iadeDurum && <MenuKart kart={{id:'iade',baslik:'BigBag İadeleri',aciklama:iadeDurum.karar?'Kalite kararı':'Müşteri iadesi al',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={iadeSayi} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(true);window.scrollTo(0,0)}}/>}
+          {sevkOnayRol && sevkOnayDurum && <MenuKart kart={{id:'sevk-onay',baslik:'Sevkiyat Onayı',aciklama:'Onaydan sonra stok düşer',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={Number(sevkOnayDurum.bekleyen||0)} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setSevkOnayAcik(true);window.scrollTo(0,0)}}/>}
           {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'Bildirimler ve ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}
           {oturum && arsivSecenekleri.length>0 && <MenuKart kart={{id:'arsiv',baslik:'Dijital Arşiv',aciklama:'Geçmiş kayıtlar',renk:'mint'}} onClick={()=>{setArsivHedef(null);setAnaBolum(null);setArsivMenu(true);window.scrollTo(0,0)}} expanded={arsivMenu}/>}
           {onayKartGorunur && <MenuKart kart={{id:'onay',baslik:'Onay Bekleyenler',aciklama:'Onaylarınız tek yerde',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={onaySayi||0} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setIkAcik(false);setOnayAcik(true);window.scrollTo(0,0)}}/>}

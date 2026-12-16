@@ -1447,6 +1447,9 @@ export default function DepoPage({ context, onStockRefresh }) {
             >
               <FormBaslik no="DPL.FR.004" />
               <div style={{ fontSize: '11px', color: '#475569' }}>Yetkili: {aktifKullaniciAdi}</div>
+              <div className="no-print" role="note" style={{ fontSize: '12px', padding: '8px 10px', borderRadius: '8px', backgroundColor: '#fffbeb', border: '1px solid #f59e0b', color: '#92400e', fontWeight: 700 }}>
+                Form kaydedilince Kalite onayına gider. BigBag'ler Yıldız Hanım (veya üst yönetim) onayladıktan sonra SATILDI olur ve stoktan düşer. Her satır CSR numarasıyla (listeden veya tekli ekleme ile) eklenmelidir.
+              </div>
 
               <div
                 className="no-print"
@@ -1532,9 +1535,12 @@ export default function DepoPage({ context, onStockRefresh }) {
                     type="text"
                     value={sevkiyatFormu.firma}
                     onChange={e => setSevkiyatFormu({ ...sevkiyatFormu, firma: e.target.value })}
-                    placeholder="Firma adı"
+                    list="csr-sevkiyat-musteriler"
+                    required
+                    placeholder="Müşteri seçin veya yazın"
                     style={inputStil}
                   />
+                  <datalist id="csr-sevkiyat-musteriler">{MUSTERI_LISTESI.map(m => <option key={m} value={m} />)}</datalist>
                 </label>
 
                 <label style={labelStil}>
@@ -1598,6 +1604,8 @@ export default function DepoPage({ context, onStockRefresh }) {
                       <tr key={satir.siraNo}>
                         <td style={{ border: '1px solid #cbd5e1', padding: '5px', textAlign: 'center', fontWeight: 700, backgroundColor: '#f8fafc' }}>
                           {satir.siraNo}
+                          {satir.seriNo && <div style={{ fontSize: '9px', fontWeight: 600, color: '#0f766e', whiteSpace: 'nowrap' }}>{satir.seriNo}</div>}
+                          {satir.seriNo && <button type="button" className="no-print" title="Satırı temizle" aria-label={`${satir.siraNo}. satırı temizle`} onClick={() => { for (const alan of ['urun', 'isEmri', 'lotNo', 'uretimDolumTarihi', 'bigBagNo', 'miktar', 'seriNo']) sevkiyatSatirGuncelle(idx, alan, '') }} style={{ border: 'none', background: 'none', color: '#b91c1c', cursor: 'pointer', fontSize: '11px', padding: 0 }}>✕</button>}
                         </td>
                         <td style={{ border: '1px solid #cbd5e1', padding: '3px' }}>
                           <input
@@ -1748,7 +1756,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                   disabled={sevkiyatKaydediliyor}
                   style={{ flex: 2, minWidth: '180px', padding: '13px', backgroundColor: '#15803d', color: '#ffffff', border: 'none', borderRadius: '10px', fontWeight: 800, fontSize: '14px', cursor: 'pointer' }}
                 >
-                  {sevkiyatKaydediliyor ? 'Kaydediliyor...' : 'Sevkiyat Formunu Kaydet'}
+                  {sevkiyatKaydediliyor ? 'Gönderiliyor...' : 'Kalite Onayına Gönder'}
                 </button>
               </div>
             </form>
