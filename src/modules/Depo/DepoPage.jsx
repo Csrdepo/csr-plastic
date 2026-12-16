@@ -916,7 +916,7 @@ export default function DepoPage({ context, onStockRefresh }) {
             </div>
           )}
           {sekme === 'dashboard' && depoIzin.liste && (
-            <DepoOzet depoStok={depoStok} toplamDepoKg={toplamDepoKg} durumPastaVerisi={durumPastaVerisi} git={kartGrubunaGit} urunRengiGetir={urunRengiGetir} kodNormalize={rLdpeKodNormalizeEt} />
+            <DepoOzet depoStok={depoStok} toplamDepoKg={toplamDepoKg} durumPastaVerisi={durumPastaVerisi} git={kartGrubunaGit} urunRengiGetir={urunRengiGetir} kodNormalize={rLdpeKodNormalizeEt} teslimBekleyen={B5_AKTIF ? depoStok.filter(k => k.b5_teslim_durumu === 'TESLIM_BEKLIYOR').sort((a, b) => b.id - a.id) : []} bigbagAc={k => setDetayKayit({ ...k, urun_kodu: rLdpeKodNormalizeEt(k.urun_kodu) })} teslimeGit={teslimYetki ? () => setSekme('teslim') : null} />
           )}
 
 

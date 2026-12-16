@@ -346,3 +346,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Kullanıcı Depo Ana Sayfa ekran görüntüsü gönderdi (önceki "çok karmaşık" isteğinin devamı).
 - Yeni `src/modules/Depo/DepoOzet.jsx`: tek "Depodaki stok" kartı (kg + BigBag, listeye gider), "Depodaki ürünler" (yalnız depoda olan, kg'a göre sıralı çubuklar; ürüne basınca ürün listesi), "Tüm kayıtların durumu" (tek şerit + Depoda/Satılan/… açıklamaları, basınca o durum listesi). Eski iki kart, 11 ürün çipi, sütun grafiği ve halka grafik kaldırıldı (DepoGrafikleri.jsx dosyası duruyor). Silo kartı ve günlük iş emirleri aynı. Veritabanı değişikliği yok.
 - Test: npm test 214/214, build OK, örnek veriyle bilgisayar/telefon görünümü kontrol edildi.
+
+## Depo Ana Sayfa: üretimden teslim bekleyen BigBag'ler (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+- İstek: "Ana sayfada üretimden sırada bekleyenleri, teslim bekleyen BigBag'leri görse iyi olmaz mı?"
+- DepoOzet'e turuncu "Üretimden teslim bekleyen: n BigBag · kg" kartı: en yeni 8 BigBag (CSR no, ürün, hat, üretim günü, kg); satıra basınca BigBag detayı açılır; teslim yetkisi olanda "Teslim al ›" teslim sekmesine götürür. Veri mevcut `csr_b5_stok_durumlari` sonucundan (listede "Teslim bekliyor" rozetiyle aynı kaynak); bekleyen yoksa veya okunamazsa kart görünmez. Veritabanı değişikliği yok.
+- Test: npm test 214/214, build OK, örnek veriyle telefon görünümü kontrol edildi.
