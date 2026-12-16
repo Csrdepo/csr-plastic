@@ -320,7 +320,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Testler: yerel DB 355/355 (yeni test 25: 6 kontrol). Migration 2 kez + CRLF; geri alma 2 kez, şema AYNI. npm test 211/211, build OK.
 - Not: Telefona düşmesi için her kişinin Bildirim Merkezi → Ayarlar → "Telefon bildirimini aç" demiş olması gerekir; açmayanlar zilde görür.
 
-## V8L — BigBag detayına laboratuvar analiz görseli + KOKU / GAZ (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+## V8L — BigBag detayına laboratuvar analiz görseli + KOKU / GAZ (SQL: CANLIDA 16.12.2026 — CSR_V8L_ANALIZ_GORSELI_OK, ekleyebilenler: EBRAR YILMAZ (laboratuvar), MUSTAFA AYAN (vardiya_amiri); UI: henüz yayınlanmadı)
 - Ek istek: "Ebrar'ın veri girdiği yere koku ve gaz parametreleri: yok / hafif / var." Yeni kolonlar `koku`, `gaz` (NULL veya YOK/HAFIF/VAR, CHECK); yalnız laboratuvar girer (aynı trigger). Detayda iki seçim kutusu; geçmişe "Koku: - → HAFIF". DPL.FR.001 kataloğuna eklendi.
 - İstek: "Ebrar kendi bilgilerini girerken BigBag detayına ekstra bir görsel ekleyebilsin." Depo'nun numune fotoğrafı aynen kalır; laboratuvar ikinci, ayrı bir görsel ekler.
 - SQL: `supabase/migrations/20261216180000_csr_v8l_analiz_gorseli.sql` (token `CSR_V8L_ANALIZ_GORSELI_OK`), geri alma `supabase/rollback/20261216180000_csr_v8l_geri_al.sql` (`CSR_V8L_GERI_ALINDI`; analiz görseli olan BigBag varsa DURUR).
