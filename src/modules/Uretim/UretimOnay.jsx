@@ -9,6 +9,7 @@ import { supabase, CSR_URETIM_PILOT, CSR_URETIM_ONAY } from '../../supabaseClien
 export const BIGBAG_LIVE = CSR_URETIM_ONAY && !CSR_URETIM_PILOT && import.meta.env.VITE_CSR_BIGBAG_LIVE === '1'
 import { gunlukIsEmriOku } from '../../components/gunlukEmirService.js'
 import { emirHatti, emirLot, hatNo } from '../../components/gunlukEmirKurallari.js'
+import { ayniEmir, emirAdaylari, emirParametresi, emirBigBaglari } from './isEmriSecimi.js'
 
 const tabs = { uretim_kayit: 'uretim_kayit', makina_kullanim: 'uretim_makina', hat_kontrol: 'uretim_hat_kontrol' }
 const names = { uretim_kayit: 'Üretim FR.001', uretim_makina: 'Makine FR.003', uretim_hat_kontrol: 'Hat kontrol FR.002' }
@@ -63,8 +64,9 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
   async function readBags(s, valid = () => alive.current) {
     const r = await bigbagApi('csr_bigbag_operator_satirlari', {p_gun:s.gun,p_vardiya:s.vardiya,p_onay_id:s.id || null})
     if (!Array.isArray(r.bigbagler)) throw new Error('BigBag listesi okunamadı.')
-    if (valid()) updateBags(r.bigbagler)
-    return r.bigbagler
+    const liste = emirBigBaglari(r.bigbagler, s.emirNo) // V8H: yalnız bu iş emrinin BigBag'leri
+    if (valid()) updateBags(liste)
+    return liste
   }
   const lock = useRef(false)
   const alive = useRef(false)
@@ -132,10 +134,11 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     return result
   }
   async function machineHours(s, f, list) {
-    const candidates=list.filter(row=>row.form_kodu==='uretim_makina' && row.uretim_gunu===s.gun && Number(row.vardiya)===Number(s.vardiya) && ['ONAYLANDI','ONAY_BEKLIYOR'].includes(row.durum))
+    const emir={id:f.is_emri_id,no:f.is_emri_no}
+    const candidates=list.filter(row=>row.form_kodu==='uretim_makina' && row.uretim_gunu===s.gun && Number(row.vardiya)===Number(s.vardiya) && ['ONAYLANDI','ONAY_BEKLIYOR'].includes(row.durum) && ayniEmir(row,emir))
     let machine=null
     if(candidates.length===1) machine=(await api('detay',{id:candidates[0].id}))?.veri?.f
-    else if(candidates.length===0) machine=(await api('taslak_oku',{form:'uretim_makina',gun:s.gun,vardiya:s.vardiya}))?.veri?.f
+    else if(candidates.length===0) machine=(await api('taslak_oku',{form:'uretim_makina',gun:s.gun,vardiya:s.vardiya,...(s.emir==null?{}:emirParametresi({emir:Number(f.is_emri_id)||0}))}))?.veri?.f
     if(!machine || !f.is_emri_no || String(machine.is_emri_no)!==String(f.is_emri_no) || String(machine.tarih)!==s.gun || String(machine.vardiya)!==(s.vardiya===2?'GECE':'SABAH')) return null
     if(`${machine.secili_extruder} / ${machine.secili_yikama}`!==f.hat_kombinasyonu) return null
     return granulSaat(machine.granul_satirlari,machine.vardiya)
@@ -164,9 +167,27 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
       if (!k?.gun) throw new Error('Aktif vardiya veya mevcut taslak için ek süre bulunamadı.')
       const s = { ...k, tab, form: tabs[tab], id: correction?.id || null }
       const list = await api('liste')
-      const existing = list.some(row => row.form_kodu === s.form && row.uretim_gunu === s.gun && Number(row.vardiya) === Number(s.vardiya) && ['ONAY_BEKLIYOR','ONAYLANDI','DUZELTME_BEKLIYOR'].includes(row.durum))
-      if (!correction && existing) throw new Error('Bu vardiyada form gönderilmiş. Durumunu listeden kontrol edin.')
-      const r = await api(correction ? 'duzeltme_oku' : 'taslak_oku', correction ? { id: s.id } : s)
+      // V8H: aynı vardiyada birden fazla iş emri olabilir; form iş emri başına açılır.
+      let taslaklar = null, secilen = null
+      if (!correction) {
+        try { taslaklar = await api('taslaklar', { form: s.form, gun: s.gun, vardiya: s.vardiya }) }
+        catch (e) { if (!/Desteklenmeyen/i.test(e.message)) throw e } // eski sunucu: vardiyada tek form
+      }
+      if (!correction && taslaklar === null) {
+        const existing = list.some(row => row.form_kodu === s.form && row.uretim_gunu === s.gun && Number(row.vardiya) === Number(s.vardiya) && ['ONAY_BEKLIYOR','ONAYLANDI','DUZELTME_BEKLIYOR'].includes(row.durum))
+        if (existing) throw new Error('Bu vardiyada form gönderilmiş. Durumunu listeden kontrol edin.')
+      }
+      if (!correction && taslaklar !== null) {
+        const daily = await gunlukIsEmriOku('uretim')
+        if (!valid()) return
+        const adaylar = emirAdaylari({ satirlar: list, s, gunlukGun: daily.gun, emirler: daily.emirler, taslaklar, etiket: e => emirHatti(e, 'uretim') })
+        setOrders(adaylar)
+        if (!adaylar.length) throw new Error(daily.emirler.length || taslaklar.length ? 'Bu vardiyadaki iş emirlerinin bu formu gönderilmiş. Durumunu listeden kontrol edin.' : 'Aktif iş emri bulunamadı.')
+        secilen = adaylar.length === 1 ? adaylar[0] : adaylar.find(a => String(a.id) === orderId)
+        if (!secilen) throw new Error('Bu vardiyada birden fazla iş emri var. Formu açacağınız iş emrini seçip tekrar açın.')
+        s.emir = secilen.id
+      }
+      const r = await api(correction ? 'duzeltme_oku' : 'taslak_oku', correction ? { id: s.id } : { ...s, ...emirParametresi(s) })
       if (!valid()) return
       const base = structuredClone(initialForms[tab])
       if ('is_emri_no' in base) base.is_emri_no = ''
@@ -185,12 +206,16 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
       if (!source && !correction && !plan.aktif) throw new Error('Ek sürede yeni taslak açılamaz.')
       let merged = source ? { ...base, ...source } : base
       if (!source && !correction) {
-        const daily = await gunlukIsEmriOku('uretim')
-        if (!valid()) return
-        if (daily.gun !== s.gun) throw new Error('İş emri günü vardiya ile eşleşmiyor.')
-        setOrders(daily.emirler)
-        const order = daily.emirler.length === 1 ? daily.emirler[0] : daily.emirler.find(e => String(e.id) === orderId)
-        if (!order) throw new Error(daily.emirler.length ? 'Çalışılan iş emrini seçip formu tekrar açın.' : 'Aktif iş emri bulunamadı.')
+        let order = secilen?.emir || null
+        if (taslaklar === null) {
+          const daily = await gunlukIsEmriOku('uretim')
+          if (!valid()) return
+          if (daily.gun !== s.gun) throw new Error('İş emri günü vardiya ile eşleşmiyor.')
+          setOrders(daily.emirler.map(e => ({ id: e.id, no: e.is_emri_no, etiket: emirHatti(e, 'uretim'), emir: e })))
+          order = daily.emirler.length === 1 ? daily.emirler[0] : daily.emirler.find(e => String(e.id) === orderId)
+          if (!order) throw new Error(daily.emirler.length ? 'Çalışılan iş emrini seçip formu tekrar açın.' : 'Aktif iş emri bulunamadı.')
+        }
+        if (!order) throw new Error('Bu iş emrinin taslağı bulunamadı ve iş emri artık aktif değil. Amire bildirin.')
         const x = hatNo(order.extruder_hatti), y = hatNo(order.yikama_hatti)
         const lot = emirLot(order, 'uretim'), hat = emirHatti(order, 'uretim')
         if (!lot || !hat) throw new Error('İş emrinde LOT veya hat bilgisi eksik.')
@@ -247,6 +272,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
           }
         } catch { if (!valid()) return }
       }
+      s.emirNo = String(merged.is_emri_no || '').trim()
       const f = normalized(merged, s)
       if (BIGBAG_LIVE && tab === 'uretim_kayit') {
         const stock = await readBags(s,valid)
@@ -278,7 +304,7 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
     const veri = payload(s)
     const serialized = JSON.stringify(veri)
     if (s.saved === serialized && (!force || (s.hasDraft && !s.needsCanonicalSave))) return
-    const param = s.id ? { id:s.id, surum:s.version, veri } : { form:s.form, gun:s.gun, vardiya:s.vardiya, surum:s.version, veri }
+    const param = s.id ? { id:s.id, surum:s.version, veri } : { form:s.form, gun:s.gun, vardiya:s.vardiya, surum:s.version, veri, ...emirParametresi(s) }
     const r = await api(s.id ? 'duzeltme_yaz' : 'taslak_yaz',param)
     if (r.cakisma) { setBlocked(true); throw new Error('Taslak başka oturumda değişmiş. Yerel düzenlemeler korunuyor; yeniden açmadan önce kopyalayın.') }
     if (!Number.isSafeInteger(Number(r.surum)) || Number(r.surum) <= 0) throw new Error('Taslak sürümü doğrulanamadı.')
@@ -392,10 +418,10 @@ export function useUretimOnay({ enabled, activeTab, setTab, forms, setters, init
         const active=fresh.filter(b=>!b.iptal)
         if (f.bigbag_listesi.some(b=>fresh.some(a=>a.iptal && a.form_satir_uid===b.form_satir_uid)) || filled.some(b=>!active.some(a=>a.form_satir_uid===b.form_satir_uid && Number(a.kg)===Number(b.kg))) || active.some(a=>!filled.some(b=>b.form_satir_uid===a.form_satir_uid))) throw new Error('BigBag stok ve form KG bilgileri eşleşmiyor. İptal satırlarını çıkarın, eksik kayıtları tamamlayın.')
       }
-      const r = await api(s.id ? 'yeniden_gonder' : 'onaya_gonder', s.id ? {id:s.id,surum:s.version} : {form:s.form,gun:s.gun,vardiya:s.vardiya,surum:s.version})
+      const r = await api(s.id ? 'yeniden_gonder' : 'onaya_gonder', s.id ? {id:s.id,surum:s.version} : {form:s.form,gun:s.gun,vardiya:s.vardiya,surum:s.version,...emirParametresi(s)})
       if (!r.basarili || !r.onay_id) throw new Error('Onaya gönderim doğrulanamadı.')
       if (!valid()) return
-      edit.current = null; setSession(null); updateBags(null); setBlocked(false)
+      edit.current = null; setSession(null); updateBags(null); setBlocked(false); setOrderId(''); setOrders([])
       setMessage('Form onaya gönderildi. Henüz nihai kayıt oluşmadı.')
       try { await refresh(valid) } catch (e) { setMessage('Form gönderildi. Liste yenileme hatası: '+e.message) }
     })
@@ -693,7 +719,7 @@ export default function UretimOnayPanel({ flow, testMode = true, view = 'all' })
     <div>{p ? `${p.rol} • ${p.vardiya?.muaf ? 'Vardiya muafiyeti' : p.vardiya?.aktif ? 'Aktif çalışma' : p.vardiya?.taslak_ek_sure ? 'Taslak ek süresi' : 'Aktif çalışma yok'}` : 'Yetki ve vardiya bilgisi bekleniyor.'}</div>
     <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
       <button type="button" style={button} disabled={flow.busy} onClick={flow.refresh}>Yenile</button>
-      {controls && p?.rol === 'uretim_operatoru' && !flow.session && flow.orders.length > 1 && <label>İş emri <select value={flow.orderId} onChange={e=>flow.setOrderId(e.target.value)} disabled={flow.busy}><option value="">Seçiniz</option>{flow.orders.map(e=><option key={e.id} value={String(e.id)}>{e.is_emri_no} · {emirHatti(e,'uretim')}</option>)}</select></label>}
+      {controls && p?.rol === 'uretim_operatoru' && !flow.session && flow.orders.length > 1 && <label>İş emri <select value={flow.orderId} onChange={e=>flow.setOrderId(e.target.value)} disabled={flow.busy}><option value="">Seçiniz</option>{flow.orders.map(e=><option key={e.id} value={String(e.id)}>{e.no}{e.etiket ? ' · '+e.etiket : ''}</option>)}</select></label>}
       {controls && p?.rol === 'uretim_operatoru' && flow.isForm && !flow.session && <button type="button" style={button} disabled={flow.busy} onClick={()=>flow.open(flow.activeTab)}>Vardiya formunu aç</button>}
       {flow.session && <><button type="button" style={button} disabled={flow.busy || flow.blocked} onClick={()=>flow.save(true)}>Taslağı kaydet</button><button type="button" style={button} disabled={flow.busy || flow.blocked} onClick={()=>flow.close()}>Kaydet ve kapat</button><button type="button" style={button} disabled={flow.busy} onClick={()=>flow.close(true)}>Kaydetmeden kapat</button></>}
     </div>

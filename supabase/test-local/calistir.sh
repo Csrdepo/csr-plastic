@@ -58,3 +58,6 @@ $P -f "$(dirname "$0")/20_v8g7_uygunsuzluk.sql" 2>&1 | grep -E "tamam|BASARISIZ|
 $P -f "$KOK/supabase/migrations/20261214170000_csr_v8g8_mal_kabul_kalite_onayi.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261214170000_csr_v8g8_mal_kabul_kalite_onayi.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/21_v8g8_mal_kabul_kalite.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$KOK/supabase/migrations/20261216100000_csr_v8h_uretim_formu_is_emri.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261216100000_csr_v8h_uretim_formu_is_emri.sql" >/dev/null   # tekrar
+$P -f "$(dirname "$0")/22_v8h_is_emri_formlari.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
