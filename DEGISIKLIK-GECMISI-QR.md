@@ -386,3 +386,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Arayüz: ana sayfada "Canlı Akış" kartı → gün gün zaman çizelgesi, kategori filtresi, 30 sn'de bir yenilenir (sayfa görünürken), yeni gelenler sarı, "Daha eski olaylar".
 - Canlı ön kontrol: 22 BigBag eski biçimli son_islem_zamani → ön eleme bunları her zaman tarar (test eklendi).
 - Test: yerel 419/419 (test 29: 14 kontrol), rollback AYNI, CRLF AYNI; npm test 222/222, build OK.
+
+## Ana sayfa kart görselleri (17.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+- İstek: aynı görseli kullanan kartlar kendi işine uygun görsel alsın.
+- Yeni SVG'ler (`public/csr-menu/`): canli-akis, iade, onay, ik, vardiya, sevk-onay, uygunsuzluk, arsiv-kart. Formlar ve Bildirim Merkezi kendi görselinde kaldı.
+- `App.jsx`: yalnız kartların `gorsel` yolları değişti (arşiv kategori ekranındaki arsiv.webp yedeği aynen kaldı).
+- Test: npm test 222/222, build OK.
