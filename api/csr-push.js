@@ -14,17 +14,19 @@ export default async function handler(req,res) {
     const body=typeof req.body==='string'?JSON.parse(req.body):req.body
     if(body?.type!=='INSERT'||body?.schema!=='public'||body?.table!=='csr_bildirimler'||!/^\d+$/.test(String(body?.record?.id))) return res.status(400).json({error:'event'})
     const db=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
-    const {data:n,error}=await db.from('csr_bildirimler').select('id,alici,created_at').eq('id',body.record.id).single()
+    const {data:n,error}=await db.from('csr_bildirimler').select('id,alici,created_at,olay,baslik').eq('id',body.record.id).single()
     if(error||!n) return res.status(404).json({error:'notification'})
     if(Date.now()-Date.parse(n.created_at)>600000) return res.status(200).json({skipped:'old'})
     const result=await db.from('csr_push_cihazlar').select('endpoint,p256dh,auth_key').eq('alici',n.alici)
     if(result.error) throw result.error
+    // V8K: is emri bildiriminde basligi goster; ariza bildirimleri eski metinle devam eder.
+    const metin=n.olay==='is_emri'&&n.baslik?String(n.baslik).slice(0,200):'Yeni arıza bildiriminiz var. Ayrıntılar için uygulamayı açın.'
     webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VITE_VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY)
     let sent=0,failed=0,expired=0
     await Promise.all((result.data||[]).map(async s=>{
       if(!validEndpoint(s.endpoint)){failed++;return}
       try {
-        await webpush.sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth_key}},JSON.stringify({title:'CSR Plastic',body:'Yeni arıza bildiriminiz var. Ayrıntılar için uygulamayı açın.',tag:'csr-'+n.id}),{TTL:300,urgency:'high',timeout:8000});sent++
+        await webpush.sendNotification({endpoint:s.endpoint,keys:{p256dh:s.p256dh,auth:s.auth_key}},JSON.stringify({title:'CSR Plastic',body:metin,tag:'csr-'+n.id}),{TTL:300,urgency:'high',timeout:8000});sent++
       }catch(e){if([404,410].includes(e.statusCode)){expired++;await db.from('csr_push_cihazlar').delete().eq('endpoint',s.endpoint).eq('alici',n.alici)}else failed++}
     }))
     return res.status(failed?502:200).json({sent,failed,expired})

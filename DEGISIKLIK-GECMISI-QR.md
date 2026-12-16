@@ -310,3 +310,12 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Testler: yerel DB 349/349 (yeni test 24: 31 kontrol). Migration 2 kez, CRLF ile de; geri alma 2 kez şema AYNI; veri varken DURDU. npm test 209/209, build OK.
 - Canlıya geçişte dikkat: SQL'den hemen sonra arayüz yayınlanmalı (eski arayüzdeki form kaydı CSR no göndermediği için reddedilir, "Sevkiyatı tamamla" yetki hatası verir).
 - Canlı ön kontrol: onaylayacaklar YILDIZ BÜYÜKTÜRK (kalite), SEÇİL SOYLU (vardiya_izleme), ULAŞ BİNGÖL (vardiya_sevkiyat); hepsi yetki planında.
+
+## V8K — İş emri açılınca herkese bildirim (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+- İstek: "Vardiya amiri iş emri oluşturunca tüm personele bildirim gitsin." Seçim: sisteme kayıtlı herkes (açan hariç); zil + telefon bildirimi.
+- SQL: `supabase/migrations/20261216160000_csr_v8k_is_emri_bildirimi.sql` (token `CSR_V8K_IS_EMRI_BILDIRIM_OK`), geri alma `supabase/rollback/20261216160000_csr_v8k_geri_al.sql` (`CSR_V8K_GERI_ALINDI`).
+  - `is_emirleri` AFTER INSERT trigger `csr_v8k_is_emri_bildirim` → `csr_hammadde.v8k_is_emri_bildir()`: `csr_yetki.atamalar` içindeki herkese (açan hariç) `public.csr_bildirimler` satırı (olay `is_emri`, başlık "Yeni iş emri: L-.. · ürün · hat · tarih").
+  - Mevcut `CSR_Telefon_Bildirim` trigger'ı telefon bildirimini gönderir. Bildirim yazılamazsa iş emri yine kaydedilir (alt blok + WARNING). Arıza bildirimleri, RLS, iş emri korumaları değişmedi.
+- Uygulama: `api/csr-push.js` iş emri bildiriminde başlığı gönderir (arıza metni aynı); `public/sw.js` gelen metni gösterir; Bildirim Merkezi'nde "İş emri bildirimi" etiketi, bakım butonu yalnız arızada.
+- Testler: yerel DB 355/355 (yeni test 25: 6 kontrol). Migration 2 kez + CRLF; geri alma 2 kez, şema AYNI. npm test 211/211, build OK.
+- Not: Telefona düşmesi için her kişinin Bildirim Merkezi → Ayarlar → "Telefon bildirimini aç" demiş olması gerekir; açmayanlar zilde görür.

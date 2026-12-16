@@ -36,7 +36,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()))
 self.addEventListener('push', event => {
  let data = {}; try { data = event.data?.json() || {} } catch {}
- event.waitUntil(self.registration.showNotification('CSR Plastic', {body: 'Yeni arıza bildiriminiz var. Ayrıntılar için uygulamayı açın.', icon:'/icon-192.png', badge:'/icon-192.png', tag: typeof data.tag === 'string' ? data.tag : 'csr-ariza'}))
+ event.waitUntil(self.registration.showNotification('CSR Plastic', {body: typeof data.body === 'string' && data.body.trim() ? data.body.slice(0, 240) : 'Yeni arıza bildiriminiz var. Ayrıntılar için uygulamayı açın.', icon:'/icon-192.png', badge:'/icon-192.png', tag: typeof data.tag === 'string' ? data.tag : 'csr-ariza'}))
 })
 self.addEventListener('notificationclick', event => {
  event.notification.close(); event.waitUntil((async()=>{const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=list.find(c=>new URL(c.url).origin===self.location.origin);if(client)return client.focus();return self.clients.openWindow('/')})())
