@@ -73,3 +73,6 @@ $P -f "$(dirname "$0")/25_v8k_is_emri_bildirim.sql" 2>&1 | grep -E "tamam|BASARI
 $P -f "$KOK/supabase/migrations/20261216180000_csr_v8l_analiz_gorseli.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261216180000_csr_v8l_analiz_gorseli.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/26_v8l_analiz_gorseli.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$KOK/supabase/migrations/20261216200000_csr_v8m_siparis_no_otomatik.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261216200000_csr_v8m_siparis_no_otomatik.sql" >/dev/null   # tekrar
+$P -f "$(dirname "$0")/27_v8m_siparis_no.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

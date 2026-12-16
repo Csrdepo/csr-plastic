@@ -1135,7 +1135,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       if(iptal)return
       if(error||!data){setDetayKayit(prev=>prev?.id===id&&!prev._analiz_degisti?{...prev,_analiz_durum:'yok'}:prev);return}
       const src=await numuneGoster(data.analiz_gorsel)
-      if(!iptal)setDetayKayit(prev=>prev?.id===id&&!prev._analiz_degisti?{...prev,analiz_gorsel:data.analiz_gorsel,_analiz_src:src,_analiz_durum:'hazir'}:prev)
+      if(!iptal)setDetayKayit(prev=>prev?.id===id&&!prev._analiz_degisti?{...prev,analiz_gorsel:data.analiz_gorsel,_analiz_src:src,_analiz_durum:'hazir',
+        ...(prev._koku_gaz_yuklendi?{}:{koku:data.koku||'',gaz:data.gaz||'',_koku_orj:data.koku||'',_gaz_orj:data.gaz||'',_koku_gaz_yuklendi:true})}:prev)
     }).catch(()=>{if(!iptal)setDetayKayit(prev=>prev?.id===id&&!prev._analiz_degisti?{...prev,_analiz_durum:'hata'}:prev)})
     return ()=>{iptal=true}
   }, [detayKayit?.id, analizTekrar, operasyonAcik, gunlukIsEmriUid])
@@ -1455,6 +1456,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
         degisiklikler.push('Lab Açıklama güncellendi')
       }
       if (detayKayit._analiz_degisti) degisiklikler.push(detayKayit._analiz_dosya ? 'Analiz görseli eklendi' : 'Analiz görseli kaldırıldı')
+      if (detayKayit._koku_gaz_yuklendi && (detayKayit.koku || '') !== (detayKayit._koku_orj || '')) degisiklikler.push(`Koku: ${detayKayit._koku_orj || '-'} → ${detayKayit.koku || '-'}`)
+      if (detayKayit._koku_gaz_yuklendi && (detayKayit.gaz || '') !== (detayKayit._gaz_orj || '')) degisiklikler.push(`Gaz: ${detayKayit._gaz_orj || '-'} → ${detayKayit.gaz || '-'}`)
     }
 
     const gecmisSatiri = yeniGecmisKaydiOlustur(
@@ -1499,6 +1502,11 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     if (depoIzin.sayim) izinliAlanlar.add('sayim_durumu')
     if (depoIzin.lab) ['melt_flow_index','kul_orani','aciklama'].forEach(k => izinliAlanlar.add(k))
     if (labYetkisiVar && depoIzin.lab) izinliAlanlar.add('analiz_gorsel')
+    if (labYetkisiVar && depoIzin.lab && detayKayit._koku_gaz_yuklendi) {
+      ['koku','gaz'].forEach(k => izinliAlanlar.add(k))
+      guncelAlanlar.koku = ['YOK','HAFIF','VAR'].includes(detayKayit.koku) ? detayKayit.koku : null
+      guncelAlanlar.gaz = ['YOK','HAFIF','VAR'].includes(detayKayit.gaz) ? detayKayit.gaz : null
+    }
     if (detayKayit.durum !== orijinalKayit.durum && depoDurumIzni(detayKayit.durum)) {
       ['durum','satis_tarihi','musteri'].forEach(k => izinliAlanlar.add(k))
     } else if (detayKayit.durum === 'SATILDI' && depoIzin.sat) {

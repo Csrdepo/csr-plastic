@@ -24,9 +24,9 @@ export async function bigbagKayitlariniGetir() {
   }
 }
 
-/** V8L: laboratuvar analiz görseli (kolon yoksa hata döner; ekran bölümü gizlenir). */
+/** V8L: laboratuvar analiz görseli + koku / gaz (kolon yoksa hata döner; ekran bölümü gizlenir). */
 export async function bigbagAnalizGorseliniGetir(id) {
-  return supabase.from(BIGBAG_TABLOSU).select('analiz_gorsel').eq('id',id).single()
+  return supabase.from(BIGBAG_TABLOSU).select('analiz_gorsel,koku,gaz').eq('id',id).single()
 }
 
 export async function bigbagNumunesiniGetir(id) {

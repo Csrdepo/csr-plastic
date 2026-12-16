@@ -692,6 +692,18 @@ export default function DepoPage({ context, onStockRefresh }) {
                       style={labYetkisiVar ? inputStil : kilitliInputStil}
                     />
                   </label>
+
+                  {detayKayit._koku_gaz_yuklendi && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    {[['koku','KOKU'],['gaz','GAZ']].map(([alan, baslik]) => <label key={alan} style={labelStil}>
+                      {baslik}
+                      <select value={detayKayit[alan] || ''} disabled={!labYetkisiVar} onChange={e => setDetayKayit({ ...detayKayit, [alan]: e.target.value })} style={labYetkisiVar ? inputStil : kilitliInputStil}>
+                        <option value="">Girilmedi</option>
+                        <option value="YOK">Yok</option>
+                        <option value="HAFIF">Hafif</option>
+                        <option value="VAR">Var</option>
+                      </select>
+                    </label>)}
+                  </div>}
                 </div>
 
                 <div>

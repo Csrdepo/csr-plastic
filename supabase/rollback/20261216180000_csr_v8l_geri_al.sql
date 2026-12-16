@@ -1,10 +1,10 @@
 -- V8L geri alma: analiz gorseli kolonunu, korumasini ve okuma yamasini kaldirir.
--- Analiz gorseli eklenmis BigBag varsa DURUR (gorseller kaybolmasin).
+-- Analiz gorseli / koku / gaz girilmis BigBag varsa DURUR (veri kaybolmasin).
 BEGIN;
 DO $c$ DECLARE v integer; BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bigbag_kayitlari' AND column_name = 'analiz_gorsel') THEN
-    EXECUTE 'SELECT 1 FROM public.bigbag_kayitlari WHERE analiz_gorsel IS NOT NULL LIMIT 1' INTO v;
-    IF v IS NOT NULL THEN RAISE EXCEPTION 'V8L geri alma DURDU: analiz gorseli olan BigBag var'; END IF;
+    EXECUTE 'SELECT 1 FROM public.bigbag_kayitlari WHERE analiz_gorsel IS NOT NULL OR koku IS NOT NULL OR gaz IS NOT NULL LIMIT 1' INTO v;
+    IF v IS NOT NULL THEN RAISE EXCEPTION 'V8L geri alma DURDU: analiz gorseli / koku / gaz girilmis BigBag var'; END IF;
   END IF;
 END $c$;
 CREATE FUNCTION pg_temp.v8l_geri(p_fn text, p_isaret text, p_degisim text[]) RETURNS void
@@ -33,6 +33,9 @@ SELECT pg_temp.v8l_geri('public.csr_v8d_numune_okuma_izinli(text)', '/*V8L:okuma
 DROP TRIGGER IF EXISTS csr_v8l_analiz_gorsel_guard ON public.bigbag_kayitlari;
 DROP FUNCTION IF EXISTS csr_hammadde.v8l_analiz_gorsel_guard();
 DROP INDEX IF EXISTS public.csr_v8l_analiz_dosya_tek;
+ALTER TABLE public.bigbag_kayitlari DROP CONSTRAINT IF EXISTS bigbag_kayitlari_v8l_koku_gaz_check;
+ALTER TABLE public.bigbag_kayitlari DROP COLUMN IF EXISTS gaz;
+ALTER TABLE public.bigbag_kayitlari DROP COLUMN IF EXISTS koku;
 ALTER TABLE public.bigbag_kayitlari DROP COLUMN IF EXISTS analiz_gorsel;
 COMMIT;
 NOTIFY pgrst, 'reload schema';

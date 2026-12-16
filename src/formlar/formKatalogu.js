@@ -78,7 +78,7 @@ export const FORMLAR = [
     ['Onay', ['Formu dolduran', 'Kontrol eden (vardiya amiri / depo şefi)']]] },
 
   { no: 'HMD.FR.001', bolum: 'HMD', ad: 'Mal Kabul Formu', alanlar: [
-    ['Sevkiyat', ['Sipariş no', 'Tedarikçi', 'Giriş tarihi', 'Araç plakası', 'Konteyner no', 'Nakliye firması', 'Navlun tipi', 'Menşei', 'Yurt dışı']],
+    ['Sevkiyat', ['Sipariş no (yurt içi otomatik 1, 2, 3…; yurt dışı elle)', 'Tedarikçi', 'Giriş tarihi', 'Araç plakası', 'Konteyner no', 'Nakliye firması', 'Navlun tipi', 'Menşei', 'Yurt dışı']],
     ['Malzeme', ['Hammadde cinsi', 'Oran', 'Balya adedi', 'Kantar fiş no', 'Net (kg)', 'Stok bölgesi']],
     ['Onay', ['Açıklama', 'Mal kabul kararı']]] },
   { no: 'HMD.FR.002', bolum: 'HMD', ad: 'Stok Sahası Bölge Formu', alanlar: [
@@ -88,7 +88,7 @@ export const FORMLAR = [
 
   { no: 'DPL.FR.001', bolum: 'DPL', ad: 'Depo Stok Kayıt Formu (CSR/QR)', alanlar: [
     ['Ürün', ['CSR no', 'Ürün kodu', 'Miktar (kg)', 'Üretim tarihi', 'İş emri', 'Hat', 'Kaynak']],
-    ['Kalite', ['MFI', 'Nem (%)', 'Back-flush filtre', 'Lazer filtre elek', 'Laboratuvar açıklaması', 'Numune fotoğrafı']],
+    ['Kalite', ['MFI', 'Nem (%)', 'Back-flush filtre', 'Lazer filtre elek', 'Laboratuvar açıklaması', 'Koku (yok / hafif / var)', 'Gaz (yok / hafif / var)', 'Numune fotoğrafı', 'Laboratuvar analiz görseli']],
     ['Depo', ['BigBag bölgesi', 'Durum', 'Müşteri', 'Satış tarihi', 'Sayım durumu']]] },
   { no: 'DPL.FR.002', bolum: 'DPL', ad: 'BigBag Kayıt / Teslim Formu', alanlar: [
     ['BigBag', ['CSR no', 'Ürün kodu', 'İş emri', 'Operatör', 'KG', 'Depo bölgesi']],

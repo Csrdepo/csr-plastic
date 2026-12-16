@@ -7,7 +7,7 @@ test('V8L: analiz görseli numuneden ayrı yüklenir, yalnız laboratuvar yetkis
   const app = oku('src/App.jsx')
   assert.match(app, /izinliAlanlar\.add\('analiz_gorsel'\)/)
   assert.match(app, /guncelAlanlar\.analiz_gorsel=detayKayit\._analiz_dosya\?await numuneYukle/)
-  assert.match(oku('src/modules/Depo/depoService.js'), /select\('analiz_gorsel'\)/)
+  assert.match(oku('src/modules/Depo/depoService.js'), /select\('analiz_gorsel,koku,gaz'\)/)
   assert.match(oku('src/modules/Depo/DepoPage.jsx'), /LABORATUVAR ANALİZ GÖRSELİ/)
 })
 

@@ -45,10 +45,16 @@ SELECT test_yardim.bekle('V8L: bagli olmayan dosya okunamaz',
   NOT public.csr_v8d_numune_okuma_izinli('6b295e4d-585c-441f-acfb-d9f6b4484375/33333333-3333-4333-8333-333333333333.jpg'));
 SELECT test_yardim.hata('V8L: depo sefi analiz gorseli degistiremez',
   $$UPDATE public.bigbag_kayitlari SET analiz_gorsel = NULL WHERE seri_no = 'V8L-1'$$, 'yalniz laboratuvar');
+SELECT test_yardim.hata('V8L: depo sefi koku giremez',
+  $$UPDATE public.bigbag_kayitlari SET koku = 'VAR' WHERE seri_no = 'V8L-1'$$, 'yalniz laboratuvar');
 SELECT test_yardim.kimx('6b295e4d-585c-441f-acfb-d9f6b4484375');
+UPDATE public.bigbag_kayitlari SET koku = 'HAFIF', gaz = 'YOK' WHERE seri_no = 'V8L-1';
+SELECT test_yardim.hata('V8L: koku yalniz YOK / HAFIF / VAR',
+  $$UPDATE public.bigbag_kayitlari SET koku = 'COK' WHERE seri_no = 'V8L-1'$$, 'koku_gaz_check');
 UPDATE public.bigbag_kayitlari SET analiz_gorsel = NULL WHERE seri_no = 'V8L-1';
 RESET ROLE;
 SELECT test_yardim.bekle('V8L: laboratuvar analiz gorselini kaldirabilir', (SELECT analiz_gorsel IS NULL FROM public.bigbag_kayitlari WHERE seri_no = 'V8L-1'));
+SELECT test_yardim.bekle('V8L: laboratuvar koku HAFIF / gaz YOK girer', (SELECT koku = 'HAFIF' AND gaz = 'YOK' FROM public.bigbag_kayitlari WHERE seri_no = 'V8L-1'));
 SET session_replication_role = replica;
 DELETE FROM public.bigbag_kayitlari WHERE seri_no = 'V8L-1';
 DELETE FROM storage.objects WHERE name LIKE '6b295e4d%' OR name LIKE '46b96ea8%/4444%';
