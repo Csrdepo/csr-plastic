@@ -372,4 +372,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Geri alma `rollback/20261217100000_csr_v8n_geri_al.sql`: onaylı belge varsa DURDU (kontrol işlem içinde).
 - Arayüz: ana sayfada "Vardiya Onayı" kartı (amir / depo şefi, bekleyen sayısı), Dijital Arşiv > "Vardiya belgeleri" (form başlıklı, Yazdır).
   Forklift formu kâğıt numaralarına bölünür: ÜRT.FR.010/011/012/013 (+ diğer hareketler). BigBag teslim DPL.FR.002, depo stok DPL.FR.001.
-- Test: yerel 405/405 (test 28: 28 kontrol), rollback AYNI, CRLF AYNI, veri varken DURDU; npm test 218/218, build OK.
+- Test: yerel 405/405 (test 28: 30 kontrol), rollback AYNI, CRLF AYNI, veri varken DURDU; npm test 218/218, build OK.
