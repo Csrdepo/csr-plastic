@@ -337,7 +337,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Testler: yerel DB 375/375 (yeni test 27: 7 kontrol). Migration 2 kez + CRLF; geri alma 2 kez + CRLF, şema AYNI; veri varken DURDU. npm test 214/214, build OK.
 - Satılanlar kartı isteği: Depo → Liste'de "SATILAN ÜRÜNLER" kartı zaten var; kullanıcı "geç" dedi, değişiklik yapılmadı.
 
-## Depo BigBag Listesi giriş ekranı sadeleştirildi (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+## Depo BigBag Listesi giriş ekranı sadeleştirildi (16.12.2026, UI: CANLIDA 84b7c38, Vercel success)
 - İstek: "Çok karmaşık, daha güzel bir şey yapabilir miyiz?" (Depo → BigBag Listesi → "Hangi listeyi görmek istiyorsunuz?")
 - Yeni `src/modules/Depo/ListeSecimi.jsx`: üstte sade durum kutuları (Depoda / Satılan / Agromelden beslenen / Karantina varsa / Tümü; büyük sayı + kg), altta "Ürüne göre" satırları yalnız kaydı olan ürünler, kg'a göre sıralı, oran çubuğu ile. Kaydı olmayan ürünler "Kaydı olmayan ürünler (n)" ile açılır. Filtre davranışı (durum/ürün seçimi) aynı; yalnız görünüm değişti. Veritabanı değişikliği yok.
 - Test: npm test 214/214, build OK, örnek veriyle bilgisayar ve telefon görünümü kontrol edildi.
