@@ -34,3 +34,4 @@
 @media (max-width:560px){.bbf-imza{grid-template-columns:1fr}}
 @media print{.no-print{display:none!important}.bbf-a4{border:0;padding:0}.bbf-tablo-kap{overflow:visible}}
 .bbf-sayfa>*,.bbf-a4>*{min-width:0}.bbf-a4{overflow:hidden}
+.bbf-cuval b{display:block;font-weight:700;white-space:nowrap}.bbf-cuval small{display:block;font-size:11px;color:#4b6358;white-space:nowrap}

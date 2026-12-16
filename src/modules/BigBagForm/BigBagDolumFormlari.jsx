@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 import { FormBaslik } from '../../formlar/FormBaslik.jsx'
+import { gunlukNoYaz } from '../../components/bigbagNo.js'
 import { FORM_BILGI, DURUM, bekliyorMu, bekleyenSayisi, gunYaz, formBasligi, kgYaz, dolduranlar, anahtar } from './bigbagFormKurallari.js'
 import './bigbagForm.css'
 
@@ -80,7 +81,7 @@ function FormDetay({ form, geri }) {
         <thead><tr><th>Ürün Kodu</th><th>İş Emri Numarası</th><th>Dolum Miktarı (Kg)</th><th>Tarih</th><th>Çuval No</th>{form.form === 'DOLUM' && <th>Ara Ürün QR</th>}<th>Dolumu Yapan Operatör</th></tr></thead>
         <tbody>{d.satirlar.map(s => <tr key={s.bigbag_id}>
           <td>{s.urun_kodu || '—'}</td><td>{s.is_emri || '—'}</td><td className="bbf-sag">{kgYaz(s.kg)}</td><td>{gunYaz(s.tarih)}</td>
-          <td>{s.bigbag_no ?? '—'}<small> {s.seri_no}</small></td>{form.form === 'DOLUM' && <td>{s.qr_no || '—'}</td>}<td>{s.operator || '—'}</td>
+          <td className="bbf-cuval"><b>{s.seri_no || '—'}</b>{s.bigbag_no != null && <small>{gunlukNoYaz(s.bigbag_no, s.kaynak)}</small>}</td>{form.form === 'DOLUM' && <td>{s.qr_no || '—'}</td>}<td>{s.operator || '—'}</td>
         </tr>)}
           {!d.satirlar.length && <tr><td colSpan={form.form === 'DOLUM' ? 7 : 6}>Bu formda BigBag kalmadı (iptal edilmiş olabilir).</td></tr>}
         </tbody>

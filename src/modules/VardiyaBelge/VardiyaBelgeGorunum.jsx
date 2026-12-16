@@ -1,6 +1,7 @@
 import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 import { turAdi as hareketAdi, malzemeAdi } from '../Forklift/hareketKurallari.js'
 import { BELGE_TURLERI, forkliftBolumle, vardiyaAdi, gunYaz, revYaz, saat, zaman, sayi, toplamKg } from './vardiyaBelge.js'
+import { gunlukNoYaz } from '../../components/bigbagNo.js'
 
 // V8N: Bir vardiya belgesinin kâğıt form görünümü (onay ekranında canlı, arşivde onaylı kopya).
 const S = {
@@ -49,11 +50,11 @@ function TeslimTablo({ satirlar }) {
 }
 
 function StokTablo({ satirlar }) {
-  return <Tablo basliklar={['Kayıt saati', 'Seri no', 'BigBag no', 'Ürün', 'Kg', 'Üretim tarihi', 'İş emri', 'Hat / kaynak', 'Filtre']}
+  return <Tablo basliklar={['Kayıt saati', 'Seri no', 'Günlük no · kaynak', 'Ürün', 'Kg', 'Üretim tarihi', 'İş emri', 'Hat / kaynak', 'Filtre']}
     satirlar={satirlar.map(r => <tr key={r.id} style={r.iptal ? { textDecoration: 'line-through', color: '#94a3b8' } : undefined}>
       <td style={S.td}>{saat(r.kayit_zamani)}</td>
-      <td style={S.td}>{r.seri_no}{r.iptal ? ' (iptal)' : ''}</td>
-      <td style={S.td}>{r.bigbag_no ?? '—'}</td>
+      <td style={S.td}><b>{r.seri_no}</b>{r.iptal ? ' (iptal)' : ''}</td>
+      <td style={S.td}>{r.bigbag_no != null ? gunlukNoYaz(r.bigbag_no, r.kaynak) : '—'}</td>
       <td style={S.td}>{r.urun_kodu || '—'}</td>
       <td style={S.td}>{sayi(r.kg)}</td>
       <td style={S.td}>{gunYaz(r.uretim_tarihi)}</td>

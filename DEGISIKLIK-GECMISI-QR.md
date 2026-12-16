@@ -419,3 +419,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Ayrıştırma sekmelerine simge; "Yeni form akışı" notu küçük bilgi kutusu oldu.
 - Dijital Arşiv: BigBag dolum, Vardiya belgeleri, Arıtma kartlarına kendi görselleri (public/csr-archive/*.svg); arşiv başlığında CSR logosu.
 - tests/arsiv-gorselleri.test.mjs svg eşlemeye ve yeni arşiv türlerine göre güncellendi. npm test 225/225, build OK. Branch'te.
+
+## 16.12.2026 — Formlarda Çuval No gösterimi
+- Sorun: aynı gün iki BigBag "1" görünüyordu (CSR000085 kaynak ARA ÜRÜN #1, CSR000086 kaynak DOLUM İSTASYONU #1). Veri doğru: günlük no (üretim günü, kaynak) başına sayılır (uq_bigbag_tarih_kaynak_no).
+- Çözüm (yalnız görünüm, kullanıcı onayı): Çuval No sütununda CSR seri no büyük, altında "#1 · Ara ürün" gibi günlük no + kaynak.
+  BigBag Dolum formları (BigBagDolumFormlari.jsx) ve vardiya Depo stok formu (VardiyaBelgeGorunum.jsx). Yardımcı: src/components/bigbagNo.js.
+- SQL/numaralandırma değişmedi. npm test 227/227 (yeni tests/bigbag-no.test.mjs), build OK. Branch'te.
