@@ -79,3 +79,6 @@ $P -f "$(dirname "$0")/27_v8m_siparis_no.sql" 2>&1 | grep -E "tamam|BASARISIZ|SE
 $P -f "$KOK/supabase/migrations/20261217100000_csr_v8n_vardiya_belgeleri.sql" >/dev/null
 $P -f "$KOK/supabase/migrations/20261217100000_csr_v8n_vardiya_belgeleri.sql" >/dev/null   # tekrar
 $P -f "$(dirname "$0")/28_v8n_vardiya_belgeleri.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"
+$P -f "$KOK/supabase/migrations/20261217120000_csr_v8o_canli_akis.sql" >/dev/null
+$P -f "$KOK/supabase/migrations/20261217120000_csr_v8o_canli_akis.sql" >/dev/null   # tekrar
+$P -f "$(dirname "$0")/29_v8o_canli_akis.sql" 2>&1 | grep -E "tamam|BASARISIZ|SENARYO|ERROR"

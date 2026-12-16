@@ -373,3 +373,15 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Arayüz: mevcut "Onay Bekleyenler" sayfasında "Vardiya sonu formları" bölümü (amir / depo şefi; kart sayacına eklendi, ayrı kart yok — kullanıcı isteği), Dijital Arşiv > "Vardiya belgeleri" (form başlıklı, Yazdır).
   Forklift formu kâğıt numaralarına bölünür: ÜRT.FR.010/011/012/013 (+ diğer hareketler). BigBag teslim DPL.FR.002, depo stok DPL.FR.001.
 - Test: yerel 405/405 (test 28: 30 kontrol), rollback AYNI, CRLF AYNI, veri varken DURDU; npm test 218/218, build OK.
+
+## V8O: Canlı Akış (17.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+- İstek: fabrikada gün içinde olan her şey saat sırasıyla tek ekranda (iş emri → forklift → ayrıştırma → üretim → BigBag → depo …).
+- Kim görür: vardiya amiri, depo şefi, kalite, vardiya izleme/sevkiyat, sistem sahibi (kullanıcı kararı). Operatörler görmez.
+- SQL `20261217120000_csr_v8o_canli_akis.sql`: yalnız OKUYAN `public.csr_canli_akis(jsonb)` + 4 yardımcı. Tablo/kolon/tetikleyici yok, kayıt değiştirmez.
+  Kaynaklar: iş emri, forklift hareketleri, ayrıştırma gönderim/teslim + çizelge/makina, üretim/ayrıştırma form gönderim/onay, QR çuval kg,
+  BigBag doldu/teslim/dolum formu onayı, BigBag işlem geçmişi (depo, laboratuvar → Kalite), mal kabul + kalite onayı, sevkiyat formu + onayı,
+  iade, arıza/müdahale/kapanış, günlük bakım, forklift kontrol formu, arıtma, uygunsuzluk, vardiya belgesi onayı. İstek/öneri ve izin talepleri girmez.
+  Varsayılan son 2 gün, en çok 7 gün geriye, en çok 300 olay.
+- Geri alma `rollback/20261217120000_csr_v8o_geri_al.sql` (yalnız fonksiyonları kaldırır).
+- Arayüz: ana sayfada "Canlı Akış" kartı → gün gün zaman çizelgesi, kategori filtresi, 30 sn'de bir yenilenir (sayfa görünürken), yeni gelenler sarı, "Daha eski olaylar".
+- Test: yerel 418/418 (test 29: 13 kontrol), rollback AYNI, CRLF AYNI; npm test 222/222, build OK.

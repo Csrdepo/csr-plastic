@@ -34,6 +34,7 @@ const IstekPage = lazy(() => import('./modules/Istek/IstekPage.jsx'))
 const UygunsuzlukPage = lazy(() => import('./modules/Uygunsuzluk/UygunsuzlukPage.jsx'))
 const IadeSayfasi = lazy(() => import('./modules/Depo/IadeSayfasi.jsx'))
 const SevkiyatOnaySayfasi = lazy(() => import('./modules/Depo/SevkiyatOnaySayfasi.jsx'))
+const CanliAkis = lazy(() => import('./modules/CanliAkis/CanliAkis.jsx'))
 const VardiyaBelgeArsivi = lazy(() => import('./modules/VardiyaBelge/VardiyaBelgeArsivi.jsx'))
 const VardiyaPage = lazy(() => import('./modules/Vardiya/VardiyaPage.jsx'))
 const YetkiPage = lazy(() => import('./modules/Yetki/YetkiPage.jsx'))
@@ -147,6 +148,8 @@ export default function App() {
   }, [sevkOnayRol, anaBolum, sevkOnayAcik])
   // Vardiya belgeleri (V8N): onay "Onay Bekleyenler" sayfasında; arşivi okuyabilen roller.
   const vbOkurRol = Boolean(oturum?.user?.id && yetkilerHazir && ['vardiya_amiri','depo_sefi','kalite','vardiya_izleme','vardiya_sevkiyat','sistem_sahibi'].includes(rol))
+  // Canlı akış (V8O): yönetim + amirler; aynı roller vardiya belgeleri arşivini okur.
+  const [canliAcik, setCanliAcik] = useState(false)
   // Mal kabul kalite onayı (V8G8): kalite rolüne Hammadde kartında bekleyen sayısı.
   const mkkKalite = Boolean(oturum?.user?.id && yetkilerHazir && rol === 'kalite')
   useEffect(() => {
@@ -1926,6 +1929,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   if (oturum && !anaBolum && iadeAcik && iadeRol) {
     return <Suspense fallback={<p role="status">İadeler açılıyor…</p>}><IadeSayfasi key={oturum.user.id} geri={()=>{setIadeAcik(false);window.scrollTo(0,0)}} onStockRefresh={verileriGetir}/></Suspense>
   }
+  if (oturum && !anaBolum && canliAcik && vbOkurRol) {
+    return <Suspense fallback={<p role="status">Canlı akış açılıyor…</p>}><CanliAkis key={oturum.user.id} geri={()=>{setCanliAcik(false);window.scrollTo(0,0)}}/></Suspense>
+  }
   if (oturum && !anaBolum && sevkOnayAcik && sevkOnayRol) {
     return <Suspense fallback={<p role="status">Sevkiyat onayı açılıyor…</p>}><SevkiyatOnaySayfasi key={oturum.user.id} geri={()=>{setSevkOnayAcik(false);window.scrollTo(0,0)}} onStockRefresh={verileriGetir}/></Suspense>
   }
@@ -1963,6 +1969,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
           {uygOnaycisi && !bolumAcik('istek') && <MenuKart kart={{id:'uygunsuzluk',baslik:'Uygunsuzluk Formu',aciklama:'KYS.FR.010',renk:'lime',gorsel:'/csr-menu/formlar.svg'}} sayac={uygSayi} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(true);window.scrollTo(0,0)}}/>}
           {iadeRol && iadeDurum && <MenuKart kart={{id:'iade',baslik:'BigBag İadeleri',aciklama:iadeDurum.karar?'Kalite kararı':'Müşteri iadesi al',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={iadeSayi} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(true);window.scrollTo(0,0)}}/>}
           {sevkOnayRol && sevkOnayDurum && <MenuKart kart={{id:'sevk-onay',baslik:'Sevkiyat Onayı',aciklama:'Onaydan sonra stok düşer',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={Number(sevkOnayDurum.bekleyen||0)} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setSevkOnayAcik(true);window.scrollTo(0,0)}}/>}
+          {vbOkurRol && <MenuKart kart={{id:'canli-akis',baslik:'Canlı Akış',aciklama:'Fabrikada şu an olanlar',renk:'mint',gorsel:'/csr-menu/bildirim.svg'}} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setSevkOnayAcik(false);setCanliAcik(true);window.scrollTo(0,0)}}/>}
           {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'Bildirimler ve ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}
           {oturum && arsivSecenekleri.length>0 && <MenuKart kart={{id:'arsiv',baslik:'Dijital Arşiv',aciklama:'Geçmiş kayıtlar',renk:'mint'}} onClick={()=>{setArsivHedef(null);setAnaBolum(null);setArsivMenu(true);window.scrollTo(0,0)}} expanded={arsivMenu}/>}
           {onayKartGorunur && <MenuKart kart={{id:'onay',baslik:'Onay Bekleyenler',aciklama:'Onaylarınız tek yerde',renk:'peach',gorsel:'/csr-menu/formlar.svg'}} sayac={onaySayi||0} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setIkAcik(false);setOnayAcik(true);window.scrollTo(0,0)}}/>}
