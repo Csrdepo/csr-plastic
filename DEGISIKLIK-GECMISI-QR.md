@@ -285,7 +285,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - 16.12.2026 V8H SQL CANLIDA: CSR_V8H_IS_EMRI_FORM_OK, is_emirli_taslak 19, is_emirli_onay 15 (ön sorgudaki 19/15 ile aynı: tüm Üretim kayıtları kendi iş emri slotunda). Arayüz henüz canlıda değil (eski ekran eski davranışla çalışmaya devam eder).
 - 16.12.2026 V8H arayüz CANLIDA: main b62476e, Vercel success (npm test 204/204, build OK). Üretim formları iş emri başına açılıyor.
 
-## V8I — BigBag müşteri iadesi + KARANTİNA (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+## V8I — BigBag müşteri iadesi + KARANTİNA (SQL: CANLIDA 16.12.2026 — CSR_V8I_IADE_OK, iade 0, karantina 0; UI: henüz gönderilmedi)
 - İstek: İade gelen (bizim sattığımız) BigBag'i Melik abi / vardiya amirleri kabul eder, bölgeye koyar; Yıldız Hanım karar verir (normal stok / karantina / Agromel), sistem uygular, depo aksiyonu alır. Yarım iade de olur.
 - SQL: `supabase/migrations/20261216120000_csr_v8i_bigbag_iade.sql` (token `CSR_V8I_IADE_OK`), geri alma `supabase/rollback/20261216120000_csr_v8i_geri_al.sql` (`CSR_V8I_GERI_ALINDI`; iade kaydı veya KARANTİNA BigBag varsa DURUR).
   - Yeni tablo `csr_hammadde.bigbag_iadeleri` (istemciye kapalı), işlem içi izin tablosu `v8i_iade_izni`, API `public.csr_iade_api(islem, veri)`: yetki / aday / liste / kabul / karar / tamamla.
@@ -295,3 +295,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   - d_bakiye / d_ara_dogrula'ya dokunulmadı. Sevkiyat yalnız DEPO SEVK aldığı için karantina otomatik dışarıda.
 - UI: Ana sayfada "BigBag İadeleri" kartı (depo şefi, vardiya amiri, kalite; API yoksa gizli). Depo listesinde KARANTİNA rozeti (elle durum seçimi yok), detayda uyarı, ana sayfada KARANTİNA kartı ve grafikte mor dilim.
 - Testler: yerel DB 318/318 (yeni test 23: 50 kontrol; tam/yarım iade, korumalar, vardiya dışı kalite kararı, Agromel kararı, yeni sistem BigBag bölge değişimi, dolum istasyonu kimlik koruması). Migration 2 kez; CRLF (Windows yapıştırma) ile de çalıştı; geri alma 2 kez, şema AYNI; veri varken geri alma DURDU. npm test 207/207, build OK.
+- Canlı ön kontrol: yetki alacaklar MELİK BAŞAK (depo_sefi), YILDIZ BÜYÜKTÜRK (kalite), ALİ KARAOĞLU, KEREM ALTINTAŞ, MUSTAFA AYAN (vardiya_amiri); hepsi sisteme girebilir.
