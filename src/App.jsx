@@ -34,6 +34,7 @@ const DepoPage = lazy(() => import('./modules/Depo/DepoPage.jsx'))
 const IstekPage = lazy(() => import('./modules/Istek/IstekPage.jsx'))
 const UygunsuzlukPage = lazy(() => import('./modules/Uygunsuzluk/UygunsuzlukPage.jsx'))
 const IadeSayfasi = lazy(() => import('./modules/Depo/IadeSayfasi.jsx'))
+const KalitePage = lazy(() => import('./modules/Kalite/KalitePage.jsx'))
 const SevkiyatOnaySayfasi = lazy(() => import('./modules/Depo/SevkiyatOnaySayfasi.jsx'))
 const CanliAkis = lazy(() => import('./modules/CanliAkis/CanliAkis.jsx'))
 const VardiyaBelgeArsivi = lazy(() => import('./modules/VardiyaBelge/VardiyaBelgeArsivi.jsx'))
@@ -72,6 +73,7 @@ export default function App() {
   const [ikAcik, setIkAcik] = useState(false)
   const [ikSayi, setIkSayi] = useState(0)
   const [uygAcik, setUygAcik] = useState(false)
+  const [kaliteAcik, setKaliteAcik] = useState(false)
   const [uygSayi, setUygSayi] = useState(0)
   const [mkkSayi, setMkkSayi] = useState(0)
   const [onaySayi, setOnaySayi] = useState(null)
@@ -123,9 +125,9 @@ export default function App() {
   const uygOnaycisi = Boolean(oturum?.user?.id && yetkilerHazir && ['vardiya_amiri','kalite'].includes(rol))
   useEffect(() => {
     let aktif = true
-    if (uygOnaycisi && !anaBolum && !uygAcik) supabase.rpc('csr_uyg_listesi', { p_mod: 'BEKLEYEN' }).then(({ data, error }) => { if (aktif) setUygSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})
+    if (uygOnaycisi && !anaBolum && !uygAcik && !kaliteAcik) supabase.rpc('csr_uyg_listesi', { p_mod: 'BEKLEYEN' }).then(({ data, error }) => { if (aktif) setUygSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})
     return () => { aktif = false }
-  }, [uygOnaycisi, anaBolum, uygAcik])
+  }, [uygOnaycisi, anaBolum, uygAcik, kaliteAcik])
   // BigBag iadeleri (V8I): depo şefi / vardiya amiri iade alır, kalite karar verir. API yoksa kart gizli kalır.
   const iadeRol = Boolean(oturum?.user?.id && yetkilerHazir && ['depo_sefi','vardiya_amiri','kalite'].includes(rol))
   const [iadeAcik, setIadeAcik] = useState(false)
@@ -133,9 +135,11 @@ export default function App() {
   useEffect(() => {
     let aktif = true
     if (!iadeRol) { setIadeDurum(null); return }
-    if (!anaBolum && !iadeAcik) supabase.rpc('csr_iade_api', { p_islem: 'yetki', p_veri: {} }).then(({ data, error }) => { if (aktif) setIadeDurum(!error && data && (data.kabul || data.karar) ? data : null) }).catch(() => { if (aktif) setIadeDurum(null) })
+    if ((!anaBolum || anaBolum === 'depo') && !iadeAcik && !kaliteAcik) supabase.rpc('csr_iade_api', { p_islem: 'yetki', p_veri: {} }).then(({ data, error }) => { if (aktif) setIadeDurum(!error && data && (data.kabul || data.karar) ? data : null) }).catch(() => { if (aktif) setIadeDurum(null) })
     return () => { aktif = false }
-  }, [iadeRol, anaBolum, iadeAcik])
+  }, [iadeRol, anaBolum, iadeAcik, kaliteAcik])
+  // Kalite kartı: Uygunsuzluk Formu (İstek'i görebilen herkes + amir/kalite) ve iade kalite kararı.
+  const kaliteKartGorunur = Boolean(oturum?.user?.id && yetkilerHazir && (bolumler.includes('istek') || uygOnaycisi || iadeDurum?.karar))
   const iadeSayi = iadeDurum ? Number((iadeDurum.karar ? iadeDurum.bekleyen : iadeDurum.aksiyon) || 0) : 0
   // Sevkiyat formu Kalite onayı (V8J): kalite + üst yönetim onaylar, onaydan sonra stok düşer. API yoksa kart gizli.
   const sevkOnayRol = Boolean(oturum?.user?.id && yetkilerHazir && ['kalite','vardiya_izleme','vardiya_sevkiyat'].includes(rol))
@@ -1927,6 +1931,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   if (oturum && !anaBolum && uygAcik) {
     return <Suspense fallback={<p role="status">Uygunsuzluk formu açılıyor…</p>}><UygunsuzlukPage key={oturum.user.id} baslangicSekme={uygSayi>0?'bekleyen':'yeni'} geri={()=>{setUygAcik(false);window.scrollTo(0,0)}}/></Suspense>
   }
+  if (oturum && !anaBolum && kaliteAcik && kaliteKartGorunur) {
+    return <Suspense fallback={<p role="status">Kalite açılıyor…</p>}><KalitePage key={oturum.user.id} uygSayi={uygSayi} iadeKarar={Boolean(iadeDurum?.karar)} iadeSayi={iadeDurum?.karar ? iadeSayi : 0} onStockRefresh={verileriGetir} geri={()=>{setKaliteAcik(false);window.scrollTo(0,0)}}/></Suspense>
+  }
   if (oturum && !anaBolum && iadeAcik && iadeRol) {
     return <Suspense fallback={<p role="status">İadeler açılıyor…</p>}><IadeSayfasi key={oturum.user.id} geri={()=>{setIadeAcik(false);window.scrollTo(0,0)}} onStockRefresh={verileriGetir}/></Suspense>
   }
@@ -1966,9 +1973,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
         <div className="csr-home-toolbar csr-notify-toolbar"><h2>Ana Sayfa</h2>{oturum?.user?.id && <BildirimZili say={bildirimler.say} onClick={bildirimMerkeziAc}/>}</div>
         {oturum && !yetkilerHazir && <div role="status">{yetkiHatasi || 'Yetki profili yükleniyor…'}</div>}
         <div className="csr-menu-grid">
-          {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} sayac={k.id==='istek'?uygSayi:k.id==='hammadde'?mkkSayi:0} onClick={()=>bolumSec(k.id)}/>)}
-          {uygOnaycisi && !bolumAcik('istek') && <MenuKart kart={{id:'uygunsuzluk',baslik:'Uygunsuzluk Formu',aciklama:'KYS.FR.010 · Kayıt, aksiyon ve kapanış',renk:'lime',gorsel:'/csr-menu/uygunsuzluk.svg'}} sayac={uygSayi} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(true);window.scrollTo(0,0)}}/>}
-          {iadeRol && iadeDurum && <MenuKart kart={{id:'iade',baslik:'BigBag İadeleri',aciklama:iadeDurum.karar?'İade BigBag için kalite kararı':'Müşteriden dönen BigBag kaydı',renk:'peach',gorsel:'/csr-menu/iade.svg'}} sayac={iadeSayi} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(true);window.scrollTo(0,0)}}/>}
+          {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} sayac={k.id==='hammadde'?mkkSayi:k.id==='depo'&&iadeDurum&&!iadeDurum.karar?iadeSayi:0} onClick={()=>bolumSec(k.id)}/>)}
+          {kaliteKartGorunur && <MenuKart kart={{id:'kalite',baslik:'Kalite',aciklama:iadeDurum?.karar?'Uygunsuzluk formu ve iade kararları':'Uygunsuzluk formu (KYS.FR.010)',renk:'mint'}} sayac={uygSayi+(iadeDurum?.karar?iadeSayi:0)} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setKaliteAcik(true);window.scrollTo(0,0)}}/>}
           {sevkOnayRol && sevkOnayDurum && <MenuKart kart={{id:'sevk-onay',baslik:'Sevkiyat Onayı',aciklama:'Kalite onaylar, stoktan otomatik düşer',renk:'peach',gorsel:'/csr-menu/sevk-onay.svg'}} sayac={Number(sevkOnayDurum.bekleyen||0)} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setSevkOnayAcik(true);window.scrollTo(0,0)}}/>}
           {vbOkurRol && <MenuKart kart={{id:'canli-akis',baslik:'Canlı Akış',aciklama:'Fabrikada şu an olanlar, adım adım',renk:'mint',gorsel:'/csr-menu/canli-akis.svg'}} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setSevkOnayAcik(false);setCanliAcik(true);window.scrollTo(0,0)}}/>}
           {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'İş emri duyuruları, uyarılar, ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}
@@ -2164,7 +2170,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     )
   }
 
-  const depoPageContext = { arsiveGit, depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI,  URUN_KODLARI, aciklama, agromelStok, karantinaStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, lazerFiltre, setLazerFiltre, filtreMesaj, numuneTekrarYukle:()=>setNumuneTekrar(v=>v+1), analizTekrarYukle:()=>setAnalizTekrar(v=>v+1), detayAnalizGorseliSecildi, yeniBigBagKaydediliyor, detayBigBagKaydediliyor, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaji: manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel:numuneTemizle, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle }
+  const depoPageContext = { iadeDurum, arsiveGit, depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI,  URUN_KODLARI, aciklama, agromelStok, karantinaStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, lazerFiltre, setLazerFiltre, filtreMesaj, numuneTekrarYukle:()=>setNumuneTekrar(v=>v+1), analizTekrarYukle:()=>setAnalizTekrar(v=>v+1), detayAnalizGorseliSecildi, yeniBigBagKaydediliyor, detayBigBagKaydediliyor, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaji: manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel:numuneTemizle, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle }
 
   return (
     <div

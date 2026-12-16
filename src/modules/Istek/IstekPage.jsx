@@ -3,19 +3,8 @@ import BildirimListesi from './components/BildirimListesi'
 import BildirimFormu from './components/BildirimFormu'
 import AdminSekmeler from './components/AdminSekmeler'
 import BildirimFiltreleri from './components/BildirimFiltreleri'
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { supabase } from '../../supabaseClient'
-const UygunsuzlukPage = lazy(() => import('../Uygunsuzluk/UygunsuzlukPage.jsx'))
 
 export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsivModu = false, arsiveGit }) {
-  const [uygAcik, setUygAcik] = useState(false)
-  const [uygSayi, setUygSayi] = useState(0)
-  // Uygunsuzluk (KYS.FR.010): vardiya amiri / kalite için bekleyen sayısı; sunucu rolü kendisi denetler.
-  useEffect(() => {
-    let aktif = true
-    if (!arsivModu && !uygAcik) supabase.rpc('csr_uyg_listesi', { p_mod: 'BEKLEYEN' }).then(({ data, error }) => { if (aktif) setUygSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})
-    return () => { aktif = false }
-  }, [arsivModu, uygAcik])
   const {
     tur, setTur,
     konu, setKonu,
@@ -58,8 +47,6 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsi
     boxSizing: 'border-box',
     fontFamily: 'inherit',
   }
-
-  if (uygAcik && !arsivModu) return <Suspense fallback={<p role="status">Uygunsuzluk formu açılıyor…</p>}><UygunsuzlukPage baslangicSekme={uygSayi > 0 ? 'bekleyen' : 'yeni'} geri={() => { setUygAcik(false); window.scrollTo(0, 0) }} /></Suspense>
 
   return (
     <div style={{
@@ -117,14 +104,6 @@ export default function IstekPage({ kullanici, oturum, yetkiler = [], geri, arsi
           bildirimGonder={bildirimGonder}
           gonderiliyor={gonderiliyor}
           mesaj={mesaj}
-          ekKart={{
-            ad: 'Uygunsuzluk Formu',
-            aciklama: 'Tespit ettiğiniz uygunsuzluğu bildirin (KYS.FR.010). Vardiya amiri onaylar, Kalite değerlendirir.',
-            renk: '#b45309',
-            ikon: '⚠️',
-            sayi: uygSayi,
-            onClick: () => { setUygAcik(true); window.scrollTo(0, 0) },
-          }}
         />}
         {arsivModu && mesaj && <p role="status">{mesaj}</p>}
         {okuyabilir && (

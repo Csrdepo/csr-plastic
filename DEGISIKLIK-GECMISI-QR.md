@@ -406,3 +406,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - "Diğer onaylar" renkli kutucuklar + bekleyen rozeti (bekliyor / bekleyen yok / ekranda gör).
 - VardiyaOnayPanel'e isteğe bağlı onSayi eklendi (davranış aynı). Dosyalar: OnayMerkezi.jsx, onayMerkezi.css, VardiyaOnaySayfasi.jsx, test v8n.
 - npm test 222/222, build OK. Branch'te; Vercel toplu deploy bekliyor.
+
+## 16.12.2026 — Kalite kartı, iade Depo içine
+- Ana sayfaya "Kalite" kartı (src/modules/Kalite/KalitePage.jsx, görsel public/csr-menu/v2/kalite.svg): Uygunsuzluk Formu (KYS.FR.010) + karar yetkisi olana BigBag iade kararı.
+- Ana sayfadaki ayrı "Uygunsuzluk Formu" ve "BigBag İadeleri" kartları kaldırıldı; İstek / Öneri içindeki uygunsuzluk kutusu kaldırıldı.
+- Depo ekranına "BigBag İadeleri" sekmesi (csr_iade_api yetkisi olana). Kalite rolü Depo'ya girmese de Kalite kartından karar verir.
+- Sunucu/SQL değişikliği yok. npm test 225/225 (yeni tests/kalite-karti.test.mjs), build OK. Branch'te.

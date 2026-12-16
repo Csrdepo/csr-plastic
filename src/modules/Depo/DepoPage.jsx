@@ -5,12 +5,13 @@ import AlanEtiketi from '../../components/AlanEtiketi.jsx'
 import ListeSecimi from './ListeSecimi.jsx'
 import DepoOzet from './DepoOzet.jsx'
 import { QRCodeSVG } from 'qrcode.react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { gorunurYenileme } from '../../components/gorunurYenileme.js'
 import BigBagYonetim from '../../components/BigBagYonetim.jsx'
 import { B5_AKTIF, b5Rpc } from '../../components/bigbagB5.js'
 import { CSR_URETIM_PILOT } from '../../supabaseClient'
 import { FormBaslik } from '../../formlar/FormBaslik.jsx'
+const IadePanel = lazy(() => import('./IadePanel.jsx'))
 // QR cuval aciksa ara urun cuvallari (eski acik cuvallar dahil) Uretim > QR Cuval'da yonetilir; depo yalniz Fiziksel Teslim'de bolge verir.
 const QR_CUVAL_ACIK = !CSR_URETIM_PILOT && import.meta.env.VITE_CSR_QR_CUVAL === '1'
 
@@ -258,8 +259,9 @@ export default function DepoPage({ context, onStockRefresh }) {
               {id:'teslim',label:'Fiziksel Teslim / QR',icon:'✓',activeBg:'#15803d'},
               {id:'silo',label:'Homojenizasyon Silosu',icon:'▥',activeBg:'#15803d'},
               ...(QR_CUVAL_ACIK?[]:[{id:'ara',label:'Ara Ürün Çuvalları',icon:'▣',activeBg:'#15803d'}]),
-              {id:'rapor',label:'Stok Raporları',icon:'▥',activeBg:'#15803d'}
-            ].filter(t => ({dashboard: depoIzin.liste, liste: depoIzin.liste, ekle: depoIzin.ekle, qr: depoIzin.qr, sevkiyat: depoIzin.sevkOku,teslim:teslimYetki,silo:siloYetki,ara:siloYetki,rapor:raporYetki})[t.id]).map(t => (
+              {id:'rapor',label:'Stok Raporları',icon:'▥',activeBg:'#15803d'},
+              {id:'iade',label:'BigBag İadeleri',icon:'↩',activeBg:'#7c3aed'}
+            ].filter(t => ({dashboard: depoIzin.liste, liste: depoIzin.liste, ekle: depoIzin.ekle, qr: depoIzin.qr, sevkiyat: depoIzin.sevkOku,teslim:teslimYetki,silo:siloYetki,ara:siloYetki,rapor:raporYetki,iade:Boolean(context.iadeDurum)})[t.id]).map(t => (
               <button
                 key={t.id}
                 type="button"
@@ -294,6 +296,7 @@ export default function DepoPage({ context, onStockRefresh }) {
             ))}
           </div>
 
+          {sekme === 'iade' && context.iadeDurum && <Suspense fallback={<p role="status">İadeler açılıyor…</p>}><IadePanel onStockRefresh={onStockRefresh} /></Suspense>}
           {depoB5Hata&&<div className="no-print" role="alert" style={{color:'#991b1b',padding:8}}>Yeni depo bölümlerinin yetkisi okunamadı: {depoB5Hata}</div>}
           {B5_AKTIF && siloYetki && <AraSiloDepo section={sekme} qrModu={QR_CUVAL_ACIK} onStockRefresh={onStockRefresh} onBag={k=>{setPrintError('');setDetayKayit(null);setSeciliEtiket({...k,_b5:true})}} onSiloBag={depoIzin.ekle?kod=>{setKaynak('HOMOJENİZASYON SİLOSU');setUrunKodu(kod);setMiktar('');setSekme('ekle')}:undefined} />}
           {B5_AKTIF && (teslimYetki||raporYetki) && <BigBagYonetim section={sekme} mode="depo" onStockRefresh={onStockRefresh} refreshKey={labelRefresh} onLabel={k=>{setPrintError('');setDetayKayit(null);setSeciliEtiket({...k,_b5:true})}} />}
@@ -721,7 +724,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
                 <div>
                   <span style={labelStil}><AlanEtiketi ikon="📦" baslik="DURUM" /></span>
-                  {(detayKayit.durum === 'KARANTINA' || karantinaStok.some(x => x.id === detayKayit.id)) ? <div role="note" style={{ marginTop: '6px', padding: '10px', borderRadius: '10px', backgroundColor: '#ede9fe', color: '#5b21b6', fontWeight: 'bold', fontSize: '13px' }}>KARANTİNA — Müşteri iadesi. Satış, sevkiyat ve Agromel kapalı. Durum yalnız "BigBag İadeleri" ekranında Kalite kararıyla değişir.</div> : <>
+                  {(detayKayit.durum === 'KARANTINA' || karantinaStok.some(x => x.id === detayKayit.id)) ? <div role="note" style={{ marginTop: '6px', padding: '10px', borderRadius: '10px', backgroundColor: '#ede9fe', color: '#5b21b6', fontWeight: 'bold', fontSize: '13px' }}>KARANTİNA — Müşteri iadesi. Satış, sevkiyat ve Agromel kapalı. Durum yalnız Kalite kararıyla değişir (Depo → BigBag İadeleri / Kalite kartı).</div> : <>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '6px' }}>
                     {(detayKayit.durum === 'DEPO SEVK' || depoGeriAlmaIzni(detayKayit)) && (<button type="button" onClick={() => { if (detayKayit.durum !== 'DEPO SEVK') geriAlmaAc(detayKayit) }} style={durumButonStil('DEPO SEVK', detayKayit.durum)}>
                       {detayKayit.durum === 'DEPO SEVK' ? 'DEPO SEVK' : 'Depoya geri al'}

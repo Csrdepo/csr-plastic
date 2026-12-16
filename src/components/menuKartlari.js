@@ -6,5 +6,5 @@ export const MENU_KARTLARI = [
  {id:'aritma',baslik:'Arıtma',aciklama:'Günlük su ölçümü ve kontrol kayıtları',renk:'mint'},
  {id:'hammadde',baslik:'Hammadde Stok',aciklama:'Mal kabul, kalite onayı ve LOT stoğu',renk:'green',gorsel:'/csr-menu/hammadde.webp'},
  {id:'forklift',baslik:'Forklift',aciklama:'Balya taşıma, araç kontrolü ve kayıtlar',renk:'cream',gorsel:'/csr-menu/forklift.svg'},
- {id:'istek',baslik:'İstek / Öneri',aciklama:'Talep, öneri ve uygunsuzluk bildirimi',renk:'lime'},
+ {id:'istek',baslik:'İstek / Öneri',aciklama:'Talep, öneri ve şikâyet bildirimi',renk:'lime'},
 ]
