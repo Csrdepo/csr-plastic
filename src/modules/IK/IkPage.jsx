@@ -59,7 +59,7 @@ export default function IkPage({ geri, baslangicSekme }) {
   return <main className="csr-formlar ik-sayfa">
     <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div><h1>İnsan Kaynakları</h1><span>{profil ? `${profil.ad} · ${profil.rol_adi || profil.rol}` : 'İzin talepleri'}</span></div></div>
       <button type="button" className="csr-archive-back" onClick={geri}>← Ana sayfa</button></header>
-    <div className="ik-sekmeler no-print" role="tablist">{sekmeler.map(([k, ad]) => <button key={k} role="tab" aria-selected={sekme === k} aria-pressed={sekme === k} onClick={() => sekmeSec(k)}>{ad}</button>)}</div>
+    <div className="ik-sekmeler csr-sekme-bar no-print" role="tablist">{sekmeler.map(([k, ad]) => <button key={k} role="tab" aria-selected={sekme === k} aria-pressed={sekme === k} onClick={() => sekmeSec(k)}>{ad}</button>)}</div>
     {mesaj && <p role="status" className="ik-basari no-print">{mesaj}</p>}
     {icerik}
   </main>

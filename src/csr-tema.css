@@ -1,0 +1,13 @@
+/* Ortak tema: modül sekme menüleri (Depo, Üretim, Ayrıştırma, Forklift, Hammadde, İK, Uygunsuzluk).
+   Çift sınıf seçici (.csr-sekme-bar.csr-sekme-bar) modüllerin kendi sekme stillerini ezer. */
+.csr-sekme-bar.csr-sekme-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:8px;margin:0 0 12px;background:#ffffffe6;border:1px solid #d6e7dc;border-radius:16px;box-shadow:0 3px 12px #0f3d2412}
+.csr-sekme-bar.csr-sekme-bar>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;margin:0;padding:9px 8px;border-radius:12px;border:1px solid #d3e9da;background:linear-gradient(180deg,#ffffff,#eff9f2);color:#14532d;font:inherit;font-size:13.5px;font-weight:800;line-height:1.2;text-align:center;cursor:pointer;overflow-wrap:anywhere;box-shadow:0 1px 2px #0000000d;transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;flex:initial}
+.csr-sekme-bar.csr-sekme-bar>button:hover{transform:translateY(-1px);border-color:#9fd3b0;box-shadow:0 5px 12px #1665341f}
+.csr-sekme-bar.csr-sekme-bar>button[aria-pressed=true]{background:linear-gradient(135deg,#34a853,#17703a);color:#fff;border-color:#13602f;box-shadow:0 6px 14px #16a34a45}
+.csr-sekme-bar.csr-sekme-bar>button:focus-visible{outline:3px solid #86efac;outline-offset:2px}
+.csr-sekme-bar.csr-sekme-bar>button small{font-size:10.5px;font-weight:700;opacity:.8}
+.csr-sekme-ikon{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#e2f4e8;font-size:18px;line-height:1;box-shadow:inset 0 0 0 1px #c9e8d3}
+.csr-sekme-bar button[aria-pressed=true] .csr-sekme-ikon{background:#ffffff30;box-shadow:inset 0 0 0 1px #ffffff55}
+.csr-durum-notu{margin:0;font-size:12px;color:#3f6b52;background:#eaf7ef;border:1px dashed #b7dcc4;border-radius:10px;padding:6px 10px}
+@media (max-width:540px){.csr-sekme-bar.csr-sekme-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}.csr-sekme-bar.csr-sekme-bar>button{min-height:46px}.csr-sekme-bar.csr-sekme-bar>button:has(>.csr-sekme-ikon){display:grid;grid-template-columns:28px 1fr;justify-items:start;align-items:center;column-gap:7px;row-gap:0;text-align:left;font-size:12.5px;min-height:46px;padding:6px 8px}.csr-sekme-bar.csr-sekme-bar>button>.csr-sekme-ikon{grid-row:span 2;width:28px;height:28px;font-size:15px}.csr-sekme-bar.csr-sekme-bar>button small{grid-column:2;font-size:10px}}
+@media print{.csr-sekme-bar{display:none!important}}

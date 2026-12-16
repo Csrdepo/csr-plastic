@@ -412,3 +412,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Ana sayfadaki ayrı "Uygunsuzluk Formu" ve "BigBag İadeleri" kartları kaldırıldı; İstek / Öneri içindeki uygunsuzluk kutusu kaldırıldı.
 - Depo ekranına "BigBag İadeleri" sekmesi (csr_iade_api yetkisi olana). Kalite rolü Depo'ya girmese de Kalite kartından karar verir.
 - Sunucu/SQL değişikliği yok. npm test 225/225 (yeni tests/kalite-karti.test.mjs), build OK. Branch'te.
+
+## 16.12.2026 — Görünüm: ortak sekme menüsü + arşiv görselleri
+- src/csr-tema.css: tüm modül sekme menüleri tek tarz (simgeli kutucuk, seçili olan yeşil geçişli; telefonda simge solda, 2 sütun).
+  Uygulanan yerler: Üretim, Depo, Ayrıştırma, Forklift, Hammadde, İK, Uygunsuzluk (class csr-sekme-bar). Davranış değişmedi.
+- Ayrıştırma sekmelerine simge; "Yeni form akışı" notu küçük bilgi kutusu oldu.
+- Dijital Arşiv: BigBag dolum, Vardiya belgeleri, Arıtma kartlarına kendi görselleri (public/csr-archive/*.svg); arşiv başlığında CSR logosu.
+- tests/arsiv-gorselleri.test.mjs svg eşlemeye ve yeni arşiv türlerine göre güncellendi. npm test 225/225, build OK. Branch'te.

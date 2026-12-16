@@ -62,7 +62,7 @@ export default function UygunsuzlukPage({ geri, baslangicSekme }) {
   return <main className="csr-formlar ik-sayfa">
     <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div><h1>Uygunsuzluk Formu</h1><span>{profil ? `${profil.ad} · KYS.FR.010` : 'KYS.FR.010'}</span></div></div>
       <button type="button" className="csr-archive-back" onClick={geri}>← İstek / Öneri</button></header>
-    <div className="ik-sekmeler no-print" role="tablist">{sekmeler.map(([k, ad]) => <button key={k} role="tab" aria-selected={sekme === k} aria-pressed={sekme === k} onClick={() => sekmeSec(k)}>{ad}</button>)}</div>
+    <div className="ik-sekmeler csr-sekme-bar no-print" role="tablist">{sekmeler.map(([k, ad]) => <button key={k} role="tab" aria-selected={sekme === k} aria-pressed={sekme === k} onClick={() => sekmeSec(k)}>{ad}</button>)}</div>
     {mesaj && <p role="status" className="ik-basari no-print">{mesaj}</p>}
     {icerik}
   </main>

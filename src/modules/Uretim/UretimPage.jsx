@@ -1113,14 +1113,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
         }
       `}</style>
 
-      {!arsivModu && !sadeceAyristirma && <div className="no-print csr-uretim-sekmeler" role="group" aria-label="Üretim bölümleri">
-        <style>{`
-          .csr-uretim-sekmeler{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:#e7f7eb;padding:8px;border:1px solid #bbdfc5;border-radius:13px}
-          .csr-uretim-sekmeler button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;padding:8px 5px;border-radius:10px;border:1px solid #c4e3cd;background:#f8fff9;color:#14532d;font-size:13px;font-weight:700;cursor:pointer;text-align:center;overflow-wrap:anywhere}
-          .csr-uretim-sekmeler button[aria-pressed=true]{background:#18743b;color:white;border-color:#14532d}
-          .csr-uretim-sekmeler button:focus-visible{outline:2px solid #166534;outline-offset:2px}
-          @media(max-width:540px){.csr-uretim-sekmeler{grid-template-columns:repeat(2,minmax(0,1fr))}.csr-uretim-sekmeler button{font-size:12px;min-height:64px}}
-        `}</style>
+      {!arsivModu && !sadeceAyristirma && <nav className="no-print csr-uretim-sekmeler csr-sekme-bar" role="group" aria-label="Üretim bölümleri">
         {[
           ['uretim_kayit',formGor,'📋','Üretim Kayıt','ÜRT.FR.002'],
           ['makina_kullanim',formGor,'⚙️','Makine Kullanım','ÜRT.FR.004'],
@@ -1130,8 +1123,8 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
           ['qr_cuval',qrGor,'🔳','QR Çuval','Ara ürün kg + doldu'],
           ['bigbag',bigbagGor,'📦','BigBag Yönetimi','Stok ve günlük rapor'],
           ['rapor',raporGor,'📊','Haftalık / Aylık Rapor','Üretim raporu']
-        ].filter(x=>x[1]).map(([key,,symbol,title,sub])=><button key={key} type="button" aria-pressed={aktifForm===key} onClick={()=>{setMesaj('');setAktifForm(key)}}><span aria-hidden="true" style={{fontSize:20,lineHeight:1}}>{symbol}</span><span>{title}</span><small style={{fontSize:10,opacity:.85}}>{sub}</small></button>)}
-      </div>}
+        ].filter(x=>x[1]).map(([key,,symbol,title,sub])=><button key={key} type="button" aria-pressed={aktifForm===key} onClick={()=>{setMesaj('');setAktifForm(key)}}><span className="csr-sekme-ikon" aria-hidden="true">{symbol}</span><span>{title}</span><small>{sub}</small></button>)}
+      </nav>}
       {qrGor && !sadeceAyristirma && !arsivModu && aktifForm==='qr_cuval' && <QrAraOzetKart />}
 
       {pilotEnabled && (aktifForm==='onay' || (onay.isForm && (!onay.profile || !onay.profile.amir || onay.session))) && <UretimOnayPanel flow={onay} testMode={CSR_URETIM_PILOT} view={aktifForm==='onay'?'history':'form'} />}

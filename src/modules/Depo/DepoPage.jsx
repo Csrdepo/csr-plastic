@@ -237,17 +237,7 @@ export default function DepoPage({ context, onStockRefresh }) {
             </div>
           )}
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
-              gap: '6px',
-              marginBottom: '14px',
-              backgroundColor: '#bbf7d0',
-              padding: '5px',
-              borderRadius: '12px'
-            }}
-          >
+          <nav className="csr-sekme-bar no-print" aria-label="Depo bölümleri">
             {[
               { id: 'dashboard', label: 'Depo Ana Sayfa', icon:'⌂', activeBg: '#15803d' },
               { id: 'ekle', label: 'Yeni Giriş', icon:'＋', activeBg: '#15803d' },
@@ -277,24 +267,12 @@ export default function DepoPage({ context, onStockRefresh }) {
                   }
                   setSekme(t.id)
                 }}
-                style={{
-                  padding: '12px 8px',
-                  borderRadius: '9px',
-                  border: '1px solid #a7d6b5',
-                  display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:5,minHeight:66,
-                  fontWeight: 'bold',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                  backgroundColor: sekme === t.id ? t.activeBg : '#fff',
-                  color: sekme === t.id ? '#f0fdf4' : '#14532d',
-                  boxShadow: sekme === t.id ? '0 4px 10px rgba(22, 163, 74, 0.25)' : 'none',
-                  transition: 'all 0.15s ease'
-                }}
+                aria-pressed={sekme === t.id}
               >
-                <span aria-hidden="true" style={{fontSize:21,lineHeight:1}}>{t.icon}</span>{t.label}
+                <span className="csr-sekme-ikon" aria-hidden="true">{t.icon}</span><span>{t.label}</span>
               </button>
             ))}
-          </div>
+          </nav>
 
           {sekme === 'iade' && context.iadeDurum && <Suspense fallback={<p role="status">İadeler açılıyor…</p>}><IadePanel onStockRefresh={onStockRefresh} /></Suspense>}
           {depoB5Hata&&<div className="no-print" role="alert" style={{color:'#991b1b',padding:8}}>Yeni depo bölümlerinin yetkisi okunamadı: {depoB5Hata}</div>}

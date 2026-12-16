@@ -3,6 +3,7 @@ import { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, MUSTERI_LISTESI, DU
 import { bakimEkipUyesi } from './modules/Bakim/bakimYetki.js'
 import './csr-responsive.css'
 import './csr-kartlar.css'
+import './csr-tema.css'
 import { MenuKart } from './components/MenuKart.jsx'
 import { MENU_KARTLARI } from './components/menuKartlari.js'
 import { telefonBildiriminiKapat } from './components/TelefonBildirimleri.jsx'
@@ -50,7 +51,7 @@ import { formUstBilgi } from './formlar/formUstBilgi.js'
 
 
 // Ayrı görseli olmayan arşiv türleri (dosya yoksa kart görseli kırık görünüyordu).
-const ARSIV_GORSEL={ayristirma_makina:'ayristirma',aritma_arsiv:'arsiv'}
+const ARSIV_GORSEL={ayristirma_makina:'ayristirma.webp',aritma_arsiv:'aritma_arsiv.svg',bigbag_dolum:'bigbag_dolum.svg',vardiya_belgeleri:'vardiya_belgeleri.svg'}
 
 export default function App() {
   const [bigbagSaat, setBigbagSaat] = useState(() => Date.now())
@@ -1951,13 +1952,13 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   }
   if (oturum && !anaBolum && arsivMenu && arsivSecenekleri.length>0) {
     return <main className="csr-home csr-central-archive">
-      <header className="csr-home-hero"><div className="csr-brand"><img src="/csr-menu/arsiv.webp" alt=""/><div><h1>Dijital Arşiv</h1><span>Geçmiş kayıtlar tek merkezde</span></div></div><button type="button" className="csr-archive-back" onClick={()=>setArsivMenu(false)}>← Ana sayfa</button></header>
-      <div id="csr-archive-panel" className="csr-archive-panel"><h2>Kayıt türü seçin</h2><p>Yalnızca erişim yetkiniz bulunan arşivler gösterilir.</p><div className="csr-archive-category-grid">{arsivSecenekleri.map(([b,h,label],i)=><button key={b+h} type="button" onClick={()=>arsiveGit(b,h)} className={'csr-menu-card '+(i%2?'csr-tone-cream':'csr-tone-mint')}><span className="csr-card-art"><img src={'/csr-archive/'+(ARSIV_GORSEL[h]||h)+'.webp'} alt="" onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/csr-archive/arsiv.webp'}}/></span><span className="csr-card-bottom"><span><strong>{label}</strong><small>Arşivi görüntüle</small></span><span className="csr-card-arrow" aria-hidden="true">›</span></span></button>)}</div></div>
+      <header className="csr-home-hero"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt=""/><div><h1>Dijital Arşiv</h1><span>Geçmiş kayıtlar tek merkezde</span></div></div><button type="button" className="csr-archive-back" onClick={()=>setArsivMenu(false)}>← Ana sayfa</button></header>
+      <div id="csr-archive-panel" className="csr-archive-panel"><h2>Kayıt türü seçin</h2><p>Yalnızca erişim yetkiniz bulunan arşivler gösterilir.</p><div className="csr-archive-category-grid">{arsivSecenekleri.map(([b,h,label],i)=><button key={b+h} type="button" onClick={()=>arsiveGit(b,h)} className={'csr-menu-card '+(i%2?'csr-tone-cream':'csr-tone-mint')}><span className="csr-card-art"><img src={'/csr-archive/'+(ARSIV_GORSEL[h]||h+'.webp')} alt="" onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/csr-archive/arsiv.webp'}}/></span><span className="csr-card-bottom"><span><strong>{label}</strong><small>Arşivi görüntüle</small></span><span className="csr-card-arrow" aria-hidden="true">›</span></span></button>)}</div></div>
     </main>
   }
   if (oturum && seciliArsiv) {
     return <main className="csr-module-shell csr-central-archive csr-archive-shell">
-      <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/arsiv.webp" alt=""/><div><h1>Dijital Arşiv</h1><span>{seciliArsiv[2]}</span></div></div><button type="button" className="csr-archive-back" onClick={arsivMenuyeDon}>← Arşiv kategorileri</button><button type="button" className="csr-archive-back" onClick={()=>{setArsivHedef(null);setArsivMenu(false);setAnaBolum(null);window.scrollTo(0,0)}}>Ana sayfa</button></header>
+      <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt=""/><div><h1>Dijital Arşiv</h1><span>{seciliArsiv[2]}</span></div></div><button type="button" className="csr-archive-back" onClick={arsivMenuyeDon}>← Arşiv kategorileri</button><button type="button" className="csr-archive-back" onClick={()=>{setArsivHedef(null);setArsivMenu(false);setAnaBolum(null);window.scrollTo(0,0)}}>Ana sayfa</button></header>
       <Suspense fallback={<p role="status">Arşiv açılıyor…</p>}>
         {anaBolum==='vardiya_belge' ? <VardiyaBelgeArsivi key={oturum.user.id+arsivHedef}/> : anaBolum==='bigbag_form' ? <BigBagDolumFormlari mod="arsiv" key={oturum.user.id+arsivHedef}/> : anaBolum==='aritma' ? <AritmaArsiv key={oturum.user.id+arsivHedef}/> : anaBolum==='forklift' ? <ForkliftArsiv key={oturum.user.id+arsivHedef}/> : anaBolum==='ayristirma' ? <AyristirmaPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} arsiveGit={arsiveGit}/> : anaBolum==='uretim' ? <UretimPage uid={oturum.user.id} key={oturum.user.id+arsivHedef} arsivHedef={arsivHedef} yetkiOzeti={yetkiOzeti} aktifKullaniciAdi={aktifKullaniciAdi} aktifEmail={aktifEmail} bugunTarih={bugunTarih} onDepoVerileriYenile={verileriGetir}/> : anaBolum==='istek' ? <IstekPage key={oturum.user.id+arsivHedef} arsivModu kullanici={aktifKullaniciAdi} oturum={oturum} yetkiler={yetkiler} geri={arsivMenuyeDon}/> : <MerkeziArsivKayitlari user={oturum.user} key={oturum.user.id+arsivHedef} hedef={arsivHedef} sevkForm={depoIzin.sevkForm} admin={aktifEmail==='mustafa@csrplastic.com'} formaAktar={arsivdenSevkiyatDoldur} onSevkiyatTamamlandi={async()=>{const stok=await verileriGetir(); const listeler=await kayitliSevkiyatListeleriniGetir(); return stok&&listeler}}/>}
       </Suspense>

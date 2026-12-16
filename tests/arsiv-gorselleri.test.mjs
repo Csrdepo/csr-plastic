@@ -5,11 +5,11 @@ import { readFileSync, existsSync } from 'node:fs'
 // Her arşiv kartının görsel dosyası olmalı (yoksa kart görseli kırık görünür).
 test('arsiv kartlarinin hepsinin gorseli var', () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
-  const esleme = Object.fromEntries([...(app.match(/const ARSIV_GORSEL=\{([^}]*)\}/)?.[1] || '').matchAll(/([a-z_]+):'([a-z_]+)'/g)].map(m => [m[1], m[2]]))
-  const turler = [...new Set([...app.matchAll(/\['(?:uretim|depo|bakim|istek|ayristirma|aritma|forklift)','([a-z_]+)','[^']*[A-ZÇĞİÖŞÜ ][^']*'\]/g)].map(m => m[1]))]
+  const esleme = Object.fromEntries([...(app.match(/const ARSIV_GORSEL=\{([^}]*)\}/)?.[1] || '').matchAll(/([a-z_]+):'([a-z_]+\.(?:webp|svg))'/g)].map(m => [m[1], m[2]]))
+  const turler = [...new Set([...app.matchAll(/\['(?:uretim|depo|bakim|istek|ayristirma|aritma|forklift|bigbag_form|vardiya_belge)','([a-z_]+)','[^']*[A-ZÇĞİÖŞÜ ][^']*'\]/g)].map(m => m[1]))]
   assert.ok(turler.length >= 10, 'arsiv turleri bulunamadi')
   for (const h of turler) {
-    const dosya = new URL(`../public/csr-archive/${esleme[h] || h}.webp`, import.meta.url)
+    const dosya = new URL(`../public/csr-archive/${esleme[h] || h + '.webp'}`, import.meta.url)
     assert.ok(existsSync(dosya), `${h} icin gorsel yok`)
   }
 })
