@@ -357,7 +357,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - `tests/v8l-analiz-gorseli.test.mjs`: görselin lab kutusu içinde ve DURUM'dan önce olduğu kontrol ediliyor.
 - Test: npm test 214/214, build OK. Veritabanı değişikliği yok.
 
-## Hammadde sayfası başlık rengi (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+## Hammadde sayfası başlık rengi (16.12.2026, UI: CANLIDA f69da72, Vercel success)
 - Sorun: telefon/bilgisayar koyu temadaysa `index.css` h2 rengini neredeyse beyaz (#f3f4f6) yapıyor; Hammadde sayfasındaki beyaz kutulardaki başlıklar ("Yeni mal kabul" vb.) görünmüyordu.
 - `HammaddePage.css`: `.hs-page h2` için sabit koyu yeşil renk (#164e36). Sadece renk; davranış değişmedi.
 - Test: npm test 214/214, build OK.
