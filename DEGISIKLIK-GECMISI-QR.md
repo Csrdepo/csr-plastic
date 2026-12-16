@@ -351,3 +351,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - İstek: "Ana sayfada üretimden sırada bekleyenleri, teslim bekleyen BigBag'leri görse iyi olmaz mı?"
 - DepoOzet'e turuncu "Üretimden teslim bekleyen: n BigBag · kg" kartı: en yeni 8 BigBag (CSR no, ürün, hat, üretim günü, kg); satıra basınca BigBag detayı açılır; teslim yetkisi olanda "Teslim al ›" teslim sekmesine götürür. Veri mevcut `csr_b5_stok_durumlari` sonucundan (listede "Teslim bekliyor" rozetiyle aynı kaynak); bekleyen yoksa veya okunamazsa kart görünmez. Veritabanı değişikliği yok.
 - Test: npm test 214/214, build OK, örnek veriyle telefon görünümü kontrol edildi.
+
+## BigBag detayı: analiz görseli laboratuvar kutusuna taşındı (16.12.2026, YEREL TEST TAMAM, canlıya gönderilmedi)
+- `DepoPage.jsx`: "ANALİZ GÖRSELİ" bölümü, numune fotoğrafının altından alınıp "🔬 LABORATUVAR ANALİZ BİLGİLERİ" kutusunun içine, KOKU/GAZ'ın altına konuldu. Davranış/yetki aynı (yalnız sayfa yerleşimi).
+- `tests/v8l-analiz-gorseli.test.mjs`: görselin lab kutusu içinde ve DURUM'dan önce olduğu kontrol ediliyor.
+- Test: npm test 214/214, build OK. Veritabanı değişikliği yok.

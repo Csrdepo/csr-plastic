@@ -8,7 +8,9 @@ test('V8L: analiz görseli numuneden ayrı yüklenir, yalnız laboratuvar yetkis
   assert.match(app, /izinliAlanlar\.add\('analiz_gorsel'\)/)
   assert.match(app, /guncelAlanlar\.analiz_gorsel=detayKayit\._analiz_dosya\?await numuneYukle/)
   assert.match(oku('src/modules/Depo/depoService.js'), /select\('analiz_gorsel,koku,gaz'\)/)
-  assert.match(oku('src/modules/Depo/DepoPage.jsx'), /LABORATUVAR ANALİZ GÖRSELİ/)
+  const depo = oku('src/modules/Depo/DepoPage.jsx')
+  const kutu = depo.indexOf('LABORATUVAR ANALİZ BİLGİLERİ'), gorsel = depo.indexOf('>ANALİZ GÖRSELİ<'), durum = depo.indexOf('baslik="DURUM"')
+  assert.ok(kutu > 0 && kutu < gorsel && gorsel < durum, 'analiz gorseli laboratuvar kutusunun icinde olmali')
 })
 
 test('V8L: migration lab listesi lab korumasıyla aynı, okuma yaması işaretli', () => {
