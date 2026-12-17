@@ -568,3 +568,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL 23: Kalite (Yıldız) formu Ulaş / Seçil / Furkan / Kubilay / vardiya amirlerinden birine termin + not ile atar (ATANDI). Atanan kişiye zil + telefon bildirimi (olay 'uygunsuzluk').
 - Atanan "yaptığı faaliyeti" yazıp tamamlar → Kaliteye döner (bildirim). Termin dolunca form kendiliğinden Kalite bekleyenlerine düşer ("SÜRE DOLDU"). Kalite kapatır ya da ek termin verir (kişi değiştirilebilir, ek termin sayısı tutulur). Termin dolmadan kapatma yok (sorumlu tamamlamadıysa).
 - Yerel test 23_uyg_atama_test.sql 15/15. UI: UygunsuzlukDetay (atama/ek termin/sorumlu paneli), liste durumunda sorumlu + termin, zil/push metni. npm test 259/259, build OK.
+- SQL 23 CANLIDA (CSR_23_OK, 0 kayıt, atanabilir 7 kişi).
