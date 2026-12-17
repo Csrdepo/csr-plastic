@@ -5,12 +5,15 @@ import { readFileSync, existsSync } from 'node:fs'
 // Her arşiv kartının görsel dosyası olmalı (yoksa kart görseli kırık görünür).
 test('arsiv kartlarinin hepsinin gorseli var', () => {
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
-  const esleme = Object.fromEntries([...(app.match(/const ARSIV_GORSEL=\{([^}]*)\}/)?.[1] || '').matchAll(/([a-z_]+):'([a-z_]+\.(?:webp|svg))'/g)].map(m => [m[1], m[2]]))
-  const turler = [...new Set([...app.matchAll(/\['(?:uretim|depo|bakim|istek|ayristirma|aritma|forklift|bigbag_form|vardiya_belge)','([a-z_]+)','[^']*[A-ZÇĞİÖŞÜ ][^']*'\]/g)].map(m => m[1]))]
-  assert.ok(turler.length >= 10, 'arsiv turleri bulunamadi')
-  for (const h of turler) {
-    const dosya = new URL(`../public/csr-archive/${esleme[h] || h + '.webp'}`, import.meta.url)
-    assert.ok(existsSync(dosya), `${h} icin gorsel yok`)
+  const esleme = Object.fromEntries([...(app.match(/const ARSIV_IKON=\{([^}]*)\}/)?.[1] || '').matchAll(/'?([^',:{}]+)'?:'([a-z_]+)'/g)].map(m => [m[1], m[2]]))
+  const turler = [...new Set([...app.matchAll(/\['[a-z_]+','([^']+)','[^']*[A-ZÇĞİÖŞÜ ][^']*'\]/g)].map(m => m[1]))]
+  const kys = readFileSync(new URL('../src/modules/KysForm/kysFormKurallari.js', import.meta.url), 'utf8')
+  const kysNo = [...(kys.match(/KYS_ARSIV\s*=\s*\[([\s\S]*?)\n\]/)?.[1] || '').matchAll(/\['([^']+)'/g)].map(m => m[1])
+  assert.ok(turler.length >= 15, 'arsiv turleri bulunamadi')
+  assert.ok(kysNo.length >= 8, 'KYS arsiv formlari bulunamadi')
+  for (const h of [...turler, ...kysNo]) {
+    const dosya = new URL(`../public/csr-archive/ikon/${esleme[h] || h}.svg`, import.meta.url)
+    assert.ok(existsSync(dosya), `${h} icin ikon yok`)
   }
 })
 

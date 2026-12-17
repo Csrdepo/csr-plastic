@@ -57,7 +57,8 @@ import { formUstBilgi } from './formlar/formUstBilgi.js'
 
 
 // Ayrı görseli olmayan arşiv türleri (dosya yoksa kart görseli kırık görünüyordu).
-const ARSIV_GORSEL={ayristirma_makina:'ayristirma.webp',aritma_arsiv:'aritma_arsiv.svg',bigbag_dolum:'bigbag_dolum.svg',vardiya_belgeleri:'vardiya_belgeleri.svg',mal_kabul:'mal_kabul.svg','KYS.FR.012':'kabul_etiketi.svg',uyg_arsiv:'uygunsuzluk.svg','KYS.FR.006':'uygun_olmayan_malzeme.svg','KYS.FR.014':'numune.svg','KYS.FR.020':'kontrol_onay.svg','KYS.FR.035':'satin_alma.svg','KYS.FR.036':'durum_bildirim.svg','İK.FR.048':'sikayet.svg','İSG.FR.005':'is_kazasi.svg','İSG.FR.007':'ramak_kala.svg',iade_arsiv:'iade.svg',izin_arsiv:'izin.svg',duyuru_arsiv:'duyuru.svg'}
+const ARSIV_IKON={'KYS.FR.012':'kabul_etiketi',uyg_arsiv:'uyg_arsiv','KYS.FR.006':'uygun_olmayan','KYS.FR.014':'numune','KYS.FR.020':'kontrol_onay','KYS.FR.035':'satin_alma','KYS.FR.036':'durum_bildirim','İK.FR.048':'sikayet','İSG.FR.005':'is_kazasi','İSG.FR.007':'ramak_kala',iade_arsiv:'iade',izin_arsiv:'izin',duyuru_arsiv:'duyuru',ayristirma_makina:'ayristirma'}
+const ARSIV_TON=['koyu','turuncu','nane','seftali','acik','krem','turkuaz','amber','koyu','somon','acik','mavi']
 
 export default function App() {
   const [bigbagSaat, setBigbagSaat] = useState(() => Date.now())
@@ -2006,7 +2007,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   if (oturum && !anaBolum && arsivMenu && arsivSecenekleri.length>0) {
     return <main className="csr-home csr-central-archive">
       <header className="csr-home-hero"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt=""/><div><h1>Dijital Arşiv</h1><span>Geçmiş kayıtlar tek merkezde</span></div></div><button type="button" className="csr-archive-back" onClick={()=>setArsivMenu(false)}>← Ana sayfa</button></header>
-      <div id="csr-archive-panel" className="csr-archive-panel"><h2>Kayıt türü seçin</h2><p>Yalnızca erişim yetkiniz bulunan arşivler gösterilir.</p><div className="csr-archive-category-grid">{arsivSecenekleri.map(([b,h,label],i)=><button key={b+h} type="button" onClick={()=>arsiveGit(b,h)} className={'csr-menu-card '+(i%2?'csr-tone-cream':'csr-tone-mint')}><span className="csr-card-art"><img src={'/csr-archive/'+(ARSIV_GORSEL[h]||h+'.webp')} alt="" onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/csr-archive/arsiv.webp'}}/></span><span className="csr-card-bottom"><span><strong>{label}</strong><small>Arşivi görüntüle</small></span><span className="csr-card-arrow" aria-hidden="true">›</span></span></button>)}</div></div>
+      <div id="csr-archive-panel" className="csr-archive-panel"><h2>Kayıt türü seçin</h2><p>Yalnızca erişim yetkiniz bulunan arşivler gösterilir.</p><div className="csr-archive-category-grid">{arsivSecenekleri.map(([b,h,label],i)=><button key={b+h} type="button" onClick={()=>arsiveGit(b,h)} className={'csr-arsiv-kart csr-ak-'+ARSIV_TON[i%ARSIV_TON.length]}><img src={'/csr-archive/ikon/'+(ARSIV_IKON[h]||h)+'.svg'} alt="" onError={e=>{e.currentTarget.onerror=null;e.currentTarget.src='/csr-archive/ikon/arsiv.svg'}}/><span className="csr-ak-metin"><strong>{label}</strong><small>Arşivi görüntüle</small></span><span className="csr-ak-ok" aria-hidden="true">›</span></button>)}</div></div>
     </main>
   }
   if (oturum && seciliArsiv) {
