@@ -492,3 +492,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test (supabase/test-local/12_guard_sema_izni_test.sql, canlı guard kaynağıyla): ÖNCE 8/8 'permission denied for schema'. SONRA Alperen foto/bölge OK, Ebrar foto OK, Ebrar bölge ve forklift foto anlaşılır redde, genel kg+bölge, SATILDI, AGROMEL OK.
 - Not: canlıda execute_sql'in bir çağrısı kullanıcı tarafından reddedildi (PC başında değil); bundan sonra canlı SQL'i kullanıcı çalıştırır.
 - CANLIDA UYGULANDI (17.12.2026 ~12:55 UTC): kullanıcı açıkça 'direkt düzeltip canlıya ver' dedi (depoda bekliyorlardı); Claude Supabase execute_sql ile çalıştırdı. Sonuç CSR_12_OK, guard_definer false, yamali_guard 2, guard ACL {postgres=X,service_role=X}.
+
+## KYS.FR.012 Hammadde Kabul Etiketi (17.12.2026) — dalda, canlı değil, SQL yok
+- Kullanıcı: Kalite kartına; etiket bölgelere asılıyor, veriler mal kabulden otomatik.
+- src/modules/Hammadde/KabulEtiketi.jsx (etiketVerisi: tarih, tedarikçi, sipariş, LOT, balya, cins·oran, miktar, KABUL/ŞARTLI, bölge = stok sahasında aynı LOT'lu bölgeler, Onay kg = net kg), A4 yatay baskı (yalnız etiket basılır). KabulEtiketiPanel: Kalite kartı kutusu (mevcut csr_15_mal_kabulleri_balyali_oku yetkisiyle; RET hariç). Mal kabul arşivi detayında da 'Kabul etiketi' düğmesi.
+- Katalog: KYS.FR.012 eklendi (36 form), form-revizyon imzası işlendi. Üst bilgi sistem standardı (ilk yayın 01.01.2027), kâğıttaki 11.11.2024/Rev 001 değil.
+- Test: tests/kabul-etiketi.test.mjs; 244/244, build OK; Chromium PDF tek sayfa A4 yatay.

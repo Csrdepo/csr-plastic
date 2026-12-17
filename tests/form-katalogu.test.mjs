@@ -7,9 +7,9 @@ import { FORMLAR, BOLUMLER, formImzaVerisi, revizyonMetni } from '../src/formlar
 const kayit = JSON.parse(readFileSync(new URL('../src/formlar/formRevizyonlari.json', import.meta.url), 'utf8'))
 const imza = f => createHash('sha256').update(formImzaVerisi(f)).digest('hex').slice(0, 16)
 
-test('35 form, numaralar benzersiz ve bölüm kısaltmalı', () => {
-  assert.equal(FORMLAR.length, 35)
-  assert.equal(new Set(FORMLAR.map(f => f.no)).size, 35)
+test('36 form, numaralar benzersiz ve bölüm kısaltmalı', () => {
+  assert.equal(FORMLAR.length, 36)
+  assert.equal(new Set(FORMLAR.map(f => f.no)).size, 36)
   for (const f of FORMLAR) {
     assert.ok(BOLUMLER[f.bolum], f.no)
     assert.match(f.no, /^(ÜRT|HMD|DPL|ÇEV|BKM|YNT|İK|KYS)\.FR\.\d{3}$/)

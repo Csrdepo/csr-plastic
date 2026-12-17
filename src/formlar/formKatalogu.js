@@ -1,4 +1,4 @@
-// CSR Plastic form kataloğu: uygulamadaki 31 formun doküman numarası, adı, ilk yayın tarihi ve alanları.
+// CSR Plastic form kataloğu: uygulamadaki formların doküman numarası, adı, ilk yayın tarihi ve alanları.
 // Alanlar değişince revizyon OTOMATİK artar: `npm run form-revizyon` imzaları formRevizyonlari.json'a işler,
 // `npm test` imza ile kayıt uyuşmazsa hata verir (revizyon girmeden form değiştirmek mümkün olmaz).
 // Mümkün olan formlarda alanlar ekranın kendi tanımından okunur (kaynak), böylece ekran değişince imza da değişir.
@@ -137,6 +137,9 @@ export const FORMLAR = [
     ['Bildirim', ['Uygunsuzluk Rapor No', 'Uygunsuzluk Tarihi', 'Uygunsuzluğun Tespit Edildiği Süreç (Kalite / Üretim / Satın Alma / Bakım ve Yrd. İşletmeler / Çevre ve Atık Yönetimi / Satış / İnsan Kaynakları / Depolama ve Lojistik / İdari İşler / İSG)', 'Uygunsuzluk Tanımı', 'Uygunsuzluğu Tespit Eden', 'Önerilen Düzeltici Faaliyet']],
     ['Değerlendirme', ['Uygunsuzluğun Değerlendirilmesi', 'Sonuç (Kabul / Red / Şartlı Kabul)', 'DÖF Gerekli / DÖF Gereksiz', 'DÖF No']],
     ['İmza', ['Kalite Yönetim Sorumlusu', 'Bölüm Sorumlusu', 'İlgili Bölüm Yöneticisi']]] },
+  { no: 'KYS.FR.012', bolum: 'KYS', ad: 'Hammadde Kabul Etiketi', alanlar: [
+    ['Etiket (mal kabulden otomatik)', ['Tarih', 'Tedarikçi adı', 'Sipariş no', 'LOT no', 'Balya sayısı', 'Hammadde adı / cinsi', 'Miktar']],
+    ['Karar', ['Kabul / Şartlı kabul', 'Açıklama: hammaddenin stok alanındaki bölgesi', 'Onay (kg)']]] },
 ]
 
 // İmza: alanlar + ekrandaki kaynak tanımı. Görsel/yazı değişiklikleri imzayı etkilemez.
