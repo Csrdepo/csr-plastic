@@ -559,3 +559,6 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL 22: tüm personel doldurur → vardiya amiri onayı (AMIR_ONAYI; amir kendi doldurduysa atlanır) → İSG değerlendirmesi (Gülcan/Seçil/Yıldız: risk Düşük/Orta/Yüksek, acil faaliyet, düzeltici/önleyici faaliyet satırları, araştırma gerekli mi) → ONAYLANDI. Kendi formunu onaylayamaz. Görünürlük: dolduran + amirler + İSG onaylayanları. No RK-YYYYMM-nnn. Yerel test 14/14.
 - UI: RamakKalaFormu.jsx, İSG kartı artık menü (IsgPage): Ramak Kala (herkes) + İş Kazası (yetkililer). Katalog 45. npm test 259/259, build OK.
 - SQL 22 CANLIDA (CSR_22_OK).
+
+## 17.12.2026 — TOPLU CANLI DEPLOY
+- Kullanıcı onayıyla dal main'e alındı: 4e0eda2..4d85ed3 (fast-forward, 20 commit). npm test 259/259, build OK. Vercel csr-plastic + csr-plastic-sgfx: success.
