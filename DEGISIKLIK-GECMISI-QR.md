@@ -553,3 +553,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL 21 (`21_ISG_FR005_Is_Kazasi.sql`): form no KZ-YYYYMM-nnn. Dolduran: vardiya amirleri, şefler, İK, Seçil Hanım, Yıldız Hanım. Onaylayan: İK (Gülcan), Seçil, Yıldız; kendi formunu onaylayamaz. Onayda SGK bildirim tarihi/saati kaydedilir. Gizli: yalnız dolduran + onaylayanlar görür.
 - Yerel test `supabase/test-local/21_isg_fr005_test.sql` 13/13.
 - UI: `IsKazasiFormu.jsx` + `isgKurallari.js` (alan listesi), KysFormPage'e eklendi; ana sayfada yeni "İSG" kartı (yetkisi olanlara, bekleyen sayısıyla). Katalog 44 form (bolum ISG). npm test 258/258, build OK.
+- SQL 21 CANLIDA (CSR_21_OK).
