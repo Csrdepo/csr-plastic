@@ -123,3 +123,15 @@ test('KYS.FR.035 satın alma giriş: karar önerisi ve SQL 18 kuralları', async
   assert.match(s, /Kararı seçin \(Kabul \/ Şartlı kabul \/ Red\)/)
   assert.doesNotMatch(s, /bigbag_kayitlari|csr_hammadde\./)
 })
+
+test('İDA.FR.001 duyuru: SQL 19 yetkileri, giriş penceresi her ekranda', async () => {
+  const { duyuruHatalari, duyuruTarih } = await import('../src/modules/Duyuru/duyuruKurallari.js')
+  assert.deepEqual(duyuruHatalari({}), ['Başlık', 'Duyuru metni'])
+  assert.equal(duyuruTarih('2026-02-05'), '05.02.2026')
+  const s = readFileSync(new URL('../supabase/operations/19_IDA_FR001_Duyuru.sql', import.meta.url), 'utf8')
+  assert.match(s, /p_rol IN \('vardiya_sevkiyat','vardiya_izleme','kalite','insan_kaynaklari','depo_sefi','ayristirma_sefi','aritma_sefi','bakim_sefi','vardiya_amiri','sistem_sahibi'\)/)
+  assert.match(s, /ALTER TABLE csr_kys\.duyurular ENABLE ROW LEVEL SECURITY/)
+  assert.doesNotMatch(s, /bigbag_kayitlari|csr_hammadde\./)
+  const m = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8')
+  assert.match(m, /<DuyuruPenceresi \/>/)
+})

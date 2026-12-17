@@ -7,6 +7,7 @@ import '../../formlar/formlar.css'
 import './ik.css'
 
 const KysFormPage = lazy(() => import('../KysForm/KysFormPage.jsx'))
+const DuyuruPage = lazy(() => import('../Duyuru/DuyuruPage.jsx'))
 
 async function rpc(ad, p) { const { data, error } = await supabase.rpc(ad, p); if (error) throw new Error(error.message); return data }
 const gunStr = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
@@ -16,7 +17,7 @@ export default function IkPage({ geri, baslangicSekme }) {
   const [profil, setProfil] = useState(null), [hata, setHata] = useState('')
   const [sekme, setSekme] = useState(baslangicSekme || 'yeni'), [secili, setSecili] = useState(null), [duzeltilen, setDuzeltilen] = useState(null)
   const [liste, setListe] = useState(null), [onaySayi, setOnaySayi] = useState(0), [mesaj, setMesaj] = useState('')
-  const [sikayet, setSikayet] = useState(false), [skSayi, setSkSayi] = useState(0)
+  const [sikayet, setSikayet] = useState(false), [skSayi, setSkSayi] = useState(0), [duyuru, setDuyuru] = useState(false)
   useEffect(() => { if (!sikayet) supabase.rpc('csr_kys_form_profil').then(({ data }) => setSkSayi(Number(data?.sk_bekleyen) || 0), () => {}) }, [sikayet])
   const [bas, setBas] = useState(() => gunStr(new Date(Date.now() - 30 * 864e5))), [bit, setBit] = useState(() => gunStr(new Date(Date.now() + 60 * 864e5)))
 
@@ -60,13 +61,15 @@ export default function IkPage({ geri, baslangicSekme }) {
     </button>)}</div>
   </>
 
+  if (duyuru) return <Suspense fallback={<p role="status">Duyurular açılıyor…</p>}><DuyuruPage geri={() => { setDuyuru(false); window.scrollTo(0, 0) }} /></Suspense>
   if (sikayet) return <Suspense fallback={<p role="status">Şikâyet formu açılıyor…</p>}><KysFormPage form="İK.FR.048" geriAd="← İnsan Kaynakları" geri={() => { setSikayet(false); window.scrollTo(0, 0) }} /></Suspense>
 
   return <main className="csr-formlar ik-sayfa">
     <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div><h1>İnsan Kaynakları</h1><span>{profil ? `${profil.ad} · ${profil.rol_adi || profil.rol}` : 'İzin talepleri'}</span></div></div>
       <button type="button" className="csr-archive-back" onClick={geri}>← Ana sayfa</button></header>
     <div className="ik-sekmeler csr-sekme-bar no-print" role="tablist">{sekmeler.map(([k, ad]) => <button key={k} role="tab" aria-selected={sekme === k} aria-pressed={sekme === k} onClick={() => sekmeSec(k)}>{ad}</button>)}
-      <button type="button" onClick={() => { setSikayet(true); window.scrollTo(0, 0) }}>📝 Şikâyet Kayıt Formu{skSayi ? ` (${skSayi} bekliyor)` : ''}</button></div>
+      <button type="button" onClick={() => { setSikayet(true); window.scrollTo(0, 0) }}>📝 Şikâyet Kayıt Formu{skSayi ? ` (${skSayi} bekliyor)` : ''}</button>
+      <button type="button" onClick={() => { setDuyuru(true); window.scrollTo(0, 0) }}>📢 Duyurular</button></div>
     {mesaj && <p role="status" className="ik-basari no-print">{mesaj}</p>}
     {icerik}
   </main>

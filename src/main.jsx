@@ -7,6 +7,7 @@ import {csrBildirim} from './components/csrBildirim.js'
 import {veriGiriliyor} from './components/csrBildirimKurallari.js'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import DuyuruPenceresi from './modules/Duyuru/DuyuruPenceresi.jsx'
 
 // Eski sürüme ait dosyalar yüklenemediğinde kontrollü yenileme.
 window.addEventListener('vite:preloadError', (event) => {
@@ -38,6 +39,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary><App /></ErrorBoundary>
     <CsrBildirimMerkezi />
+    <DuyuruPenceresi />
   </StrictMode>,
 )
 

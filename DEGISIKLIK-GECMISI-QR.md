@@ -535,3 +535,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Alanlar: tedarikçi, belge no, birim, malzeme, kategori, SKT, seri no, depolama; 4 doküman satırı (gerekli/var/no-tarih/uygunluk); 7 fiziksel kontrol satırı. No SA-YYYYMM-nnn.
 - Yerel test supabase/test-local/18_kys_fr035_test.sql 10/10. Katalog 42 form. npm test 255/255, build OK.
 - CANLI: SQL 18 kullanıcı çalıştırdı (CSR_18_OK). UI dalda, toplu deploy bekliyor.
+
+## 17.12.2026 — SQL 19: İDA.FR.001 Duyuru Formu + giriş penceresi
+- Duyuru yapar: Ulaş, Seçil, Yıldız, Gülcan, şefler, vardiya amirleri, sistem sahibi (onaysız yayın). İK kartı → "📢 Duyurular" (arşiv, yeni duyuru, yazdır, yayından kaldır, okuyan sayısı).
+- Yayındaki okunmamış duyuru uygulamaya giren herkesin önüne pencere olarak çıkar (main.jsx DuyuruPenceresi, 5 dk'da bir ve sekmeye dönünce yeniler); "Okudum" → bir daha çıkmaz. Yayın bitiş tarihi geçince çıkmaz.
+- Tablolar csr_kys.duyurular / duyuru_okuma (RLS açık, yalnız RPC). Yerel test supabase/test-local/19_duyuru_test.sql 13/13. Katalog 43 form. npm test 256/256, build OK.
