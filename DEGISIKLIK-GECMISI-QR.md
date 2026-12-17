@@ -484,3 +484,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Not: csrKoduNormalizeEt kısa sayıyı CSR+4 hane yapar (1 → CSR0001); yeni numaralar CSR000001 ise elle '1' araması tutmayabilir — ayrıca bakılacak.
 - tests/qr-telefon.test.mjs; 242/242, build OK.
 - Canlıya alındı: kullanıcı onayı (PC başında değil, 'kendin canlıya ver'), main a3cb8c0 → f4898a4, Vercel iki proje success 12:25 UTC. Gerçek yazıcıda ilk baskı henüz bekleniyor.
+
+## BigBag guard 'permission denied for schema csr_hammadde' (17.12.2026) — SQL 12 hazır, CANLIDA DEĞİL
+- Belirti: Alperen QR ile açılan kartta yeni numune fotoğrafı kaydedince 'İşlem reddedildi … permission denied for schema csr_hammadde' (Supabase log 12:29–12:30, 3 PATCH 403; bağlam csr_14b6b_bigbag_guard line 101).
+- Kök neden: SECURITY INVOKER trigger fonksiyonları IF ifadesinin tamamını planlar; ifadede csr_hammadde.* geçince authenticated (şemada USAGE yok) hata alır, kısa devre/CASE fark etmez. V8I yamalarıyla csr_14b6b_bigbag_guard (bölge), csr_03c3b_satis_guard (durum), csr_03c3a_agro_guard (agromel) ve eski numune IF'i etkilendi → Depo kartında foto/konum/kg/ürün, durum değişikliği ve AGROMELDEN BESLEME herkes için hata veriyordu. Yerelde birebir üretildi.
+- supabase/operations/12_BigBag_Guard_Sema_Izni.sql: bigbag_guard tam yeniden yazım (canlı md5 6dfb37b6 kontrolü, canlı kaynak execute_sql ile okundu), satış/agro guard tek satır metin yaması (adet=1 ve ACL kontrolü). csr_hammadde çağrıları iç içe IF'e alındı; yalnız current_user=postgres (SECURITY DEFINER bağlamı) iken değerlendirilir. Yetki kuralları aynı; yetkisizde artık anlaşılır mesaj.
+- Yerel test (supabase/test-local/12_guard_sema_izni_test.sql, canlı guard kaynağıyla): ÖNCE 8/8 'permission denied for schema'. SONRA Alperen foto/bölge OK, Ebrar foto OK, Ebrar bölge ve forklift foto anlaşılır redde, genel kg+bölge, SATILDI, AGROMEL OK.
+- Not: canlıda execute_sql'in bir çağrısı kullanıcı tarafından reddedildi (PC başında değil); bundan sonra canlı SQL'i kullanıcı çalıştırır.
