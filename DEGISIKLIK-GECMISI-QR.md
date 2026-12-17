@@ -528,3 +528,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 ## 17.12.2026 — SQL 17: KYS.FR.020 Kontrol Onay Formu
 - Ay sonu klasör kontrolü: Yıldız (kalite) klasör + ay seçer, 5 kontrol maddesi, sonuç Uygun/Uygunsuz, hatalı form satırları (tarih / iş emri / not) → Ulaş (vardiya_sevkiyat, Operasyon Müdürü) onaylar / düzeltme ister. Aynı klasör+ay için tek form. No KO-YYYYMM-nnn.
 - Yerel test supabase/test-local/17_kys_fr020_test.sql 9/9. Katalog 41 form. npm test 254/254, build OK.
+- CANLI: SQL 17 kullanıcı çalıştırdı (CSR_17_OK). UI dalda, toplu deploy bekliyor.
