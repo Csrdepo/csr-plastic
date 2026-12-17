@@ -582,3 +582,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Bulgu: "Düzeltme istendi" denen form dolduran düzeltmezse sonsuza kadar açık kalıyordu; yanlış/mükerrer formu kapatmanın yolu yoktu (KYS/İK/İSG formları, uygunsuzluk, izin revize).
 - SQL 25: csr_kys_form_iptal (dolduran geri çeker / o aşamadaki onaylayan reddeder; DUZELTME'deki form da reddedilebilir) → IPTAL; csr_uyg_iptal → IPTAL; csr_izin_geri_cek → REDDEDILDI ("Talep sahibi geri çekti"). Gerekçe zorunlu. Arşiv sorgusu IPTAL'i içerir. Yerel test 25_iptal_test.sql 14/14.
 - UI: form detayında "Geri çek / Reddet" kutusu, iptal bilgisi yazdırılan formda görünür; arşivde iptaller de listelenir. Yazdır düğmesi eklendi: iade arşivi, mal kabul detayı. npm test 259/259, build OK.
+- SQL 24 CANLIDA (CSR_24_OK, 0/0).
