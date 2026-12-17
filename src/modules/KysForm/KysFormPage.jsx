@@ -74,6 +74,14 @@ export default function KysFormPage({ form, geri, bigbagBul, geriAd = '← Kalit
     catch (e) { setHata(e.message) } finally { kilit.current = false }
   }
 
+  const [iptalNot, setIptalNot] = useState('')
+  async function iptalEt(sahip) {
+    if (iptalNot.trim().length < 3) { setHata(sahip ? 'Geri çekme gerekçesini yazın.' : 'Ret gerekçesini yazın.'); return }
+    if (kilit.current || !window.confirm(`${secili.belge_no} ${sahip ? 'geri çekilip iptal edilsin' : 'reddedilsin'} mi? Form arşive "İptal / Red" olarak düşer.`)) return
+    kilit.current = true; setHata('')
+    try { const k = await rpc('csr_kys_form_iptal', { p_id: secili.id, p_surum: secili.surum, p_gerekce: iptalNot.trim() }); setSecili(k); setIptalNot(''); setMesaj('Form iptal edildi ve arşive düştü.'); profilYukle() }
+    catch (e) { setHata(e.message) } finally { kilit.current = false }
+  }
   const sekmeSec = s => { setSekme(s); setSecili(null); setDuzeltilen(null); setMesaj(''); setHata('') }
   const sekmeler = arsiv ? [] : yetki ? [...(yetki.olustur ? [['yeni', fr007 ? 'Yeni ramak kala bildirimi' : fr005 ? 'Yeni kaza bildirimi' : fr035 ? 'Yeni giriş kontrolü' : fr020 ? 'Yeni kontrol formu' : fr048 ? 'Yeni şikâyet' : fr006 ? 'Yeni form' : fr014 ? 'Yeni numune formu' : 'Yeni bildirim']] : []), ['benim', 'Formlarım'],
     ...(yetki.karar ? [['bekleyen', `${(fr048 || fr005) ? 'Onay bekleyenler' : fr007 ? 'Değerlendirme bekleyenler' : (fr006 || fr035) ? 'Karar bekleyenler' : fr014 ? 'Onay bekleyenler' : 'Açık bildirimler'}${bekSayi ? ` (${bekSayi})` : ''}`]] : []), ...(yetki.tumu ? [['tumu', 'Tüm formlar']] : [])] : []
@@ -88,6 +96,11 @@ export default function KysFormPage({ form, geri, bigbagBul, geriAd = '← Kalit
     icerik = <>
       <div className="ik-arac no-print"><button type="button" onClick={() => { setSecili(null); yukle() }}>← Liste</button><button type="button" onClick={() => window.print()}>Yazdır</button></div>
       {fr007 ? <RamakKalaGorunum key={secili.surum} k={secili} profil={profil} cagir={cagir} /> : fr005 ? <IsKazasiGorunum key={secili.surum} k={secili} kararVer={kararVer} cagir={cagir} /> : fr035 ? <SatinAlmaGorunum key={secili.surum} k={secili} kararVer={kararVer} cagir={cagir} /> : fr020 ? <KontrolOnayGorunum k={secili} kararVer={kararVer} cagir={cagir} /> : fr048 ? <SikayetGorunum key={secili.surum} k={secili} profil={profil} cagir={cagir} /> : fr006 ? <MalzemeGorunum key={secili.surum} k={secili} kararVer={kararVer} cagir={cagir} /> : fr014 ? <NumuneGorunum k={secili} kararVer={kararVer} cagir={cagir} /> : <DurumBildirimGorunum key={secili.surum} k={secili} kararVer={kararVer} cagir={cagir} />}
+      {secili.durum === 'IPTAL' && <p className="ik-uyari"><b>{secili.degerlendirme?.iptal_tur === 'GERI_CEKILDI' ? 'Dolduran tarafından geri çekildi' : 'Reddedildi'}</b> · {secili.degerlendirme?.iptal_eden} · {secili.degerlendirme?.iptal_tarih} — {secili.degerlendirme?.iptal_gerekce}</p>}
+      {!arsiv && !SONUCLANMIS.includes(secili.durum) && (secili.olusturan_uid === profil.uid || yetki.karar) && <details className="ik-karar no-print"><summary>{secili.olusturan_uid === profil.uid ? 'Formu geri çek / iptal et' : 'Formu reddet (iptal)'}</summary>
+        <label>Gerekçe<textarea rows={2} maxLength={2000} value={iptalNot} onChange={e => setIptalNot(e.target.value)} /></label>
+        <div className="ik-karar-butonlar"><button type="button" onClick={() => iptalEt(secili.olusturan_uid === profil.uid)}>{secili.olusturan_uid === profil.uid ? 'Geri çek ve iptal et' : 'Reddet'}</button></div>
+      </details>}
       {onayli && sekme === 'benim' && secili.durum === 'DUZELTME' && <button type="button" className="ik-ana-buton no-print" onClick={() => setDuzeltilen(secili)}>Düzelt ve yeniden gönder</button>}
       {(secili.gecmis || []).length > 0 && <details className="ik-gecmis no-print"><summary>İşlem geçmişi</summary><ul>
         {secili.gecmis.map((g, i) => <li key={i}>{new Date(g.zaman).toLocaleString('tr-TR')} · {g.islem} · {g.yapan || '—'}{g.gerekce ? ` — ${g.gerekce}` : ''}</li>)}</ul></details>}

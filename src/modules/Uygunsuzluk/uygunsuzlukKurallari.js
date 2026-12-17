@@ -8,12 +8,12 @@ export const SONUCLAR = [['KABUL', 'Kabul'], ['RED', 'Red'], ['SARTLI_KABUL', '�
 export const DOFLAR = [['GEREKLI', 'DÖF Gerekli'], ['GEREKSIZ', 'DÖF Gereksiz']]
 export const DURUM = {
   AMIR_ONAYI: 'Vardiya amiri onayı bekliyor', DUZELTME: 'Düzeltme istendi',
-  KALITE: 'Kalite değerlendirmesi bekliyor', ATANDI: 'Sorumluya atandı (termin bekleniyor)', KAPANDI: 'Değerlendirildi (kapandı)',
+  KALITE: 'Kalite değerlendirmesi bekliyor', ATANDI: 'Sorumluya atandı (termin bekleniyor)', KAPANDI: 'Değerlendirildi (kapandı)', IPTAL: 'İptal edildi',
 }
 export const ISLEM = {
   GONDERILDI: 'Gönderildi', YENIDEN_GONDERILDI: 'Düzeltilip yeniden gönderildi', AMIR_ONAYLADI: 'Vardiya amiri onayladı',
   DUZELTME_ISTENDI: 'Düzeltme istendi', DEGERLENDIRILDI: 'Kalite değerlendirdi',
-  ATANDI: 'Sorumluya atandı', EK_TERMIN: 'Ek termin verildi', SORUMLU_TAMAMLADI: 'Sorumlu faaliyeti tamamladı',
+  ATANDI: 'Sorumluya atandı', EK_TERMIN: 'Ek termin verildi', SORUMLU_TAMAMLADI: 'Sorumlu faaliyeti tamamladı', IPTAL: 'İptal edildi',
 }
 export const adi = (liste, k) => liste.find(x => x[0] === k)?.[1] || k || '—'
 export const surecAdlari = s => (s || []).map(k => adi(SURECLER, k)).join(', ')

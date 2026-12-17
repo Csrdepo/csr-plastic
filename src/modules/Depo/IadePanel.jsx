@@ -128,6 +128,7 @@ export default function IadePanel({ onSayi, onStockRefresh, arsiv = false }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <h2 style={{ ...S.baslik, margin: 0 }}>{arsiv ? 'Sonuçlanan iadeler (son 400 gün)' : yetki?.karar ? 'İade kararları' : 'İadeler'}</h2>
         <div style={{ display: 'flex', gap: 6 }}>
+          {arsiv && <button type="button" className="no-print" onClick={() => window.print()} style={{ ...S.btn, background: '#fff', border: '1px solid #d1d5db' }}>Yazdır</button>}
           {!arsiv && [['ACIK', 'Açık işler'], ['TUMU', 'Son 60 gün']].map(([k, ad]) => <button key={k} type="button" aria-pressed={mod === k} onClick={() => setMod(k)} style={{ ...S.btn, background: mod === k ? '#15803d' : '#f0fdf4', color: mod === k ? '#fff' : '#14532d', border: '1px solid #86efac' }}>{ad}</button>)}
           <button type="button" disabled={yaz} onClick={yukle} style={{ ...S.btn, background: '#fff', border: '1px solid #d1d5db' }}>↻</button>
         </div>

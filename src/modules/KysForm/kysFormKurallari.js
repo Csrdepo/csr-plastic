@@ -34,7 +34,7 @@ export const FOTO_EN_FAZLA_KARAKTER = 800000
 export const DURUM = {
   ONAY_BEKLIYOR: 'Kalite onayı bekliyor', ONAYLANDI: 'Kalite onayladı', DUZELTME: 'Düzeltme istendi',
   ACIK: 'Açık', TAMAMLANDI: 'Tamamlandı',
-  AMIR_ONAYI: 'Vardiya amiri onayı bekliyor', IK_ONAYI: 'İnsan Kaynakları onayı bekliyor', ARSIV: 'Onaylandı — arşivde',
+  IPTAL: 'İptal edildi / reddedildi', AMIR_ONAYI: 'Vardiya amiri onayı bekliyor', IK_ONAYI: 'İnsan Kaynakları onayı bekliyor', ARSIV: 'Onaylandı — arşivde',
 }
 
 export const KONULAR = [
@@ -133,6 +133,6 @@ export const KYS_ARSIV = [
   ['İSG.FR.005', 'İş kazası bildirim formları', 'isg_olustur', p => p.isg_onay],
   ['İSG.FR.007', 'Ramak kala bildirim formları', 'rk_olustur', p => p.rk_karar],
 ]
-export const SONUCLANMIS = ['ONAYLANDI', 'TAMAMLANDI', 'ARSIV']
+export const SONUCLANMIS = ['ONAYLANDI', 'TAMAMLANDI', 'ARSIV', 'IPTAL']
 export const kysArsivTumu = (form, p) => Boolean(p && (KYS_ARSIV.find(x => x[0] === form)?.[3](p)))
 export const kysArsivGorur = (form, p) => { const t = KYS_ARSIV.find(x => x[0] === form); return Boolean(p && t && (t[3](p) || p[t[2]])) }

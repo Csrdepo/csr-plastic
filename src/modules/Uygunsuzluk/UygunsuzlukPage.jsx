@@ -24,7 +24,7 @@ export default function UygunsuzlukPage({ geri, baslangicSekme, arsiv = false })
     setListe(null)
     try {
       const l = await rpc('csr_uyg_listesi', (sekme === 'benim' || (sekme === 'arsiv' && !profil.tumu)) ? { p_mod: 'BENIM' } : sekme === 'bekleyen' ? { p_mod: 'BEKLEYEN' } : { p_mod: 'TUMU', p_baslangic: bas, p_bitis: bit })
-      setListe(Array.isArray(l) ? (sekme === 'arsiv' ? l.filter(u => u.durum === 'KAPANDI') : l) : []); if (sekme === 'bekleyen') setBekSayi(l.length)
+      setListe(Array.isArray(l) ? (sekme === 'arsiv' ? l.filter(u => u.durum === 'KAPANDI' || u.durum === 'IPTAL') : l) : []); if (sekme === 'bekleyen') setBekSayi(l.length)
     } catch (e) { setListe([]); setHata(e.message) }
   }, [profil, sekme, bas, bit])
   useEffect(() => { yukle() }, [yukle])
@@ -41,7 +41,7 @@ export default function UygunsuzlukPage({ geri, baslangicSekme, arsiv = false })
   else if (sekme === 'yeni') icerik = <UygunsuzlukFormu key={mesaj} profil={profil} bitti={u => { setMesaj(`Uygunsuzluk formunuz gönderildi (Rapor No ${u.rapor_no}). Durumunu "Formlarım"dan izleyebilirsiniz.`); setSekme('benim'); setSecili(u) }} />
   else if (secili) icerik = <>
     <div className="ik-arac no-print"><button type="button" onClick={() => { setSecili(null); yukle() }}>← Liste</button><button type="button" onClick={() => window.print()}>Yazdır</button></div>
-    <UygunsuzlukDetay u={secili} profil={profil} mod={sekme === 'bekleyen' ? (profil.kalite ? 'kalite' : secili.durum === 'ATANDI' ? 'sorumlu' : 'amir') : null}
+    <UygunsuzlukDetay u={secili} profil={profil} arsiv={sekme === 'arsiv'} sahip={sekme === 'benim'} mod={sekme === 'bekleyen' ? (profil.kalite ? 'kalite' : secili.durum === 'ATANDI' ? 'sorumlu' : 'amir') : null}
       onDegisti={u => { setSecili(u); setMesaj(`Kaydedildi: ${DURUM[u.durum] || u.durum}.`); if (sekme === 'bekleyen') setBekSayi(n => Math.max(0, n - 1)) }}
       duzelt={sekme === 'benim' ? () => setDuzeltilen(secili) : null} />
   </>

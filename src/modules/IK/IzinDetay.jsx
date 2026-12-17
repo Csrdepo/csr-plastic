@@ -4,7 +4,8 @@ import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 import { DURUM, ISLEM, EKLER, turAdi, tarih, tarihSaat, zamanYaz } from './izinKurallari.js'
 
 // İK.FR.004 dolu hali (A4, yazdırılabilir) + onaycı ise karar düğmeleri.
-export default function IzinDetay({ t, kararVerebilir, onDegisti, duzelt }) {
+export default function IzinDetay({ t, kararVerebilir, onDegisti, duzelt, geriCekildi }) {
+  const [cekNot, setCekNot] = useState('')
   const [gerekce, setGerekce] = useState(''), [mesaj, setMesaj] = useState(''), [yaz, setYaz] = useState(false)
   const kilit = useRef(false)
   async function karar(k) {
@@ -59,6 +60,16 @@ export default function IzinDetay({ t, kararVerebilir, onDegisti, duzelt }) {
         <button type="button" className="ik-red" disabled={yaz} onClick={() => karar('REDDET')}>Reddet</button>
       </div>
     </div>}
+    {geriCekildi && ['ILK_ONAY', 'SON_ONAY', 'REVIZE'].includes(t.durum) && <details className="ik-karar no-print"><summary>Talebi geri çek</summary>
+      <label>Gerekçe<textarea rows={2} maxLength={1900} value={cekNot} onChange={e => setCekNot(e.target.value)} /></label>
+      <div className="ik-karar-butonlar"><button type="button" disabled={yaz} onClick={async () => {
+        if (cekNot.trim().length < 3) { setMesaj('Geri çekme gerekçesini yazın.'); return }
+        if (!window.confirm('İzin talebi geri çekilsin mi? Talep "Reddedildi (geri çekildi)" olarak arşive düşer.')) return
+        setYaz(true); setMesaj('')
+        const { error } = await supabase.rpc('csr_izin_geri_cek', { p_id: t.id, p_surum: t.surum, p_gerekce: cekNot.trim() })
+        setYaz(false); if (error) setMesaj(error.message); else geriCekildi()
+      }}>Geri çek</button></div>
+    </details>}
     {duzelt && t.durum === 'REVIZE' && <button type="button" className="ik-ana-buton no-print" onClick={duzelt}>Düzelt ve yeniden gönder</button>}
     {mesaj && <p role="alert" className="ik-hata">{mesaj}</p>}
   </article>

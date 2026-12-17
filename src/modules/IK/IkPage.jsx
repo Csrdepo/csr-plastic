@@ -46,7 +46,8 @@ export default function IkPage({ geri, baslangicSekme }) {
     <div className="ik-arac no-print"><button type="button" onClick={() => { setSecili(null); yukle() }}>← Liste</button><button type="button" onClick={() => window.print()}>Yazdır</button></div>
     <IzinDetay t={secili} kararVerebilir={sekme === 'onay' && ['ILK_ONAY', 'SON_ONAY'].includes(secili.durum)}
       onDegisti={t => { setSecili(t); setMesaj(`Karar kaydedildi: ${DURUM[t.durum] || t.durum}.`); if (sekme === 'onay') setOnaySayi(n => Math.max(0, n - 1)) }}
-      duzelt={sekme === 'benim' ? () => setDuzeltilen(secili) : null} />
+      duzelt={sekme === 'benim' ? () => setDuzeltilen(secili) : null}
+      geriCekildi={sekme === 'benim' ? () => { setSecili(null); setMesaj('İzin talebi geri çekildi.'); yukle() } : null} />
   </>
   else icerik = <>
     {sekme === 'arsiv' && <div className="ik-filtre no-print">

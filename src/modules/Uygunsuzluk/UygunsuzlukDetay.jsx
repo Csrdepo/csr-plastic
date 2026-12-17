@@ -4,7 +4,8 @@ import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 import { SURECLER, SONUCLAR, DOFLAR, DURUM, ISLEM, tarih, zamanYaz, degerlendirmeHatalari } from './uygunsuzlukKurallari.js'
 
 // KYS.FR.010 dolu hali (2 sayfa, yazdırılabilir). mod: 'amir' → Onayla / Düzeltme iste; 'kalite' → değerlendirme.
-export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt, profil }) {
+export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt, profil, arsiv, sahip }) {
+  const [iptalNot, setIptalNot] = useState('')
   const [atama, setAtama] = useState({ uid: u.atanan_uid || '', termin: '', not: '' }), [cevap, setCevap] = useState(''), [islem, setIslem] = useState('')
   const [gerekce, setGerekce] = useState(''), [d, setD] = useState({ degerlendirme: '', sonuc: '', dof: '', dof_no: '' })
   const [mesaj, setMesaj] = useState(''), [yaz, setYaz] = useState(false), kilit = useRef(false)
@@ -65,6 +66,7 @@ export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt, profil }) 
         {u.atanan && <tr><th>Atama / Termin</th><td>{u.atanan} · termin {tarih(u.termin)}{u.ek_termin_sayisi ? ` (${u.ek_termin_sayisi} ek termin)` : ''}{u.termin_doldu ? ' — SÜRE DOLDU' : ''}{u.atama_notu ? ` — ${u.atama_notu}` : ''}</td></tr>}
         {u.sorumlu_cevap && <tr><th>Sorumlunun yaptığı faaliyet</th><td className="ik-cok">{u.sorumlu_cevap} · {zamanYaz(u.sorumlu_cevap_zamani)}</td></tr>}
       </tbody></table>
+      {u.durum === 'IPTAL' && <p className="ik-uyari"><b>İptal edildi</b> · {u.iptal_eden} · {zamanYaz(u.iptal_zamani)} — {u.iptal_gerekcesi}</p>}
       <p className="ik-not"><b>Durum:</b> {DURUM[u.durum] || u.durum}{u.durum === 'DUZELTME' && u.duzeltme_gerekcesi ? ` — ${u.duzeltme_isteyen}: ${u.duzeltme_gerekcesi}` : ''}</p>
     </div>
     {(u.gecmis || []).length > 0 && <details className="ik-gecmis no-print"><summary>İşlem geçmişi</summary><ul>
@@ -105,6 +107,12 @@ export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt, profil }) 
       <div className="ik-karar-butonlar"><button type="button" className="ik-ana-buton" disabled={yaz} onClick={degerlendir}>Değerlendirmeyi kaydet ve kapat</button></div>
       </>}
     </div>}
+    {!arsiv && ((sahip && ['AMIR_ONAYI', 'DUZELTME'].includes(u.durum)) || (mod === 'amir' && ['AMIR_ONAYI', 'DUZELTME'].includes(u.durum)) || (mod === 'kalite' && ['KALITE', 'ATANDI', 'DUZELTME'].includes(u.durum))) &&
+      <details className="ik-karar no-print"><summary>{sahip ? 'Formu geri çek / iptal et' : 'Formu iptal et (mükerrer / geçersiz)'}</summary>
+        <label>Gerekçe<textarea rows={2} maxLength={2000} value={iptalNot} onChange={e => setIptalNot(e.target.value)} /></label>
+        <div className="ik-karar-butonlar"><button type="button" disabled={yaz} onClick={() => iptalNot.trim().length < 3 ? setMesaj('İptal gerekçesini yazın.')
+          : cagir('csr_uyg_iptal', { p_id: u.id, p_surum: u.surum, p_gerekce: iptalNot.trim() }, `${u.rapor_no} iptal edilsin mi? Form arşive "İptal" olarak düşer.`)}>İptal et</button></div>
+      </details>}
     {duzelt && u.durum === 'DUZELTME' && <button type="button" className="ik-ana-buton no-print" onClick={duzelt}>Düzelt ve yeniden gönder</button>}
     {mesaj && <p role="alert" className="ik-hata">{mesaj}</p>}
   </article>
