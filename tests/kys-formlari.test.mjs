@@ -109,3 +109,17 @@ test('KYS.FR.020 kontrol onay: SQL 17 kuralları ve Kalite kartı', () => {
   const k = readFileSync(new URL('../src/modules/Kalite/KalitePage.jsx', import.meta.url), 'utf8')
   assert.match(k, /KYS\.FR\.020/)
 })
+
+test('KYS.FR.035 satın alma giriş: karar önerisi ve SQL 18 kuralları', async () => {
+  const src = readFileSync(new URL('../src/modules/KysForm/SatinAlmaFormu.jsx', import.meta.url), 'utf8')
+  const fn = src.slice(src.indexOf('export function kararOnerisi'), src.indexOf('const Secim'))
+  const kararOnerisi = new Function(fn.replace('export function kararOnerisi', 'return function'))()
+  assert.equal(kararOnerisi({ dokumanlar: { MSDS: { gerekli: true, var: true, uygun: 'UYGUN' } }, fiziksel: { AMBALAJ: 'UYGUN' } }), 'KABUL')
+  assert.equal(kararOnerisi({ dokumanlar: { MSDS: { gerekli: true, var: false } }, fiziksel: { AMBALAJ: 'UYGUN' } }), 'SARTLI')
+  assert.equal(kararOnerisi({ dokumanlar: {}, fiziksel: { HASAR: 'DEGIL' } }), 'RED')
+  const s = readFileSync(new URL('../supabase/operations/18_KYS_FR035_Satin_Alma_Giris.sql', import.meta.url), 'utf8')
+  assert.match(s, /'fr035_olustur', p_rol IN \('bakim_sefi','aritma_sefi','vardiya_amiri','depo_sefi','ayristirma_sefi','sistem_sahibi'\)/)
+  assert.match(s, /'fr035_onay',\s+p_rol IN \('kalite','sistem_sahibi'\)/)
+  assert.match(s, /Kararı seçin \(Kabul \/ Şartlı kabul \/ Red\)/)
+  assert.doesNotMatch(s, /bigbag_kayitlari|csr_hammadde\./)
+})

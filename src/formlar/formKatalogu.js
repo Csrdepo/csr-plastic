@@ -157,6 +157,11 @@ export const FORMLAR = [
     ['Kontroller', ['Eksik doküman kontrolü', 'Yazım/doldurma hataları', 'Uygunsuzluk ya da düzeltme gerektiren kayıtlar', 'Formların imza/tarih uygunluğu', 'Doküman bütünlüğü ve dosyalama']],
     ['Sonuç', ['İnceleme Sonucu (Uygun / Uygunsuz)', 'Açıklama (hatalı formlar: tarih / iş emri / not)']],
     ['Kontrol Edenler', ['Kalite Yönetim Sorumlusu', 'Operasyon Müdürü', 'Kontrol Tarihi']]] },
+  { no: 'KYS.FR.035', bolum: 'KYS', ad: 'Satın Alınan Malzeme/Ürün Giriş Kontrol Formu', alanlar: [
+    ['Giriş', ['Tedarikçi Adı', 'Belge No', 'Teslim Alan', 'Birim (Arıtma / Depo / Bakım / Laboratuvar / Üretim / Ofis)', 'Malzeme Adı', 'Kategori (Ambalaj / Kimyasal / Laboratuvar Sarfı / Yedek Parça / Üretim Sarfı / Kırtasiye / Temizlik / Diğer)', 'SKT (varsa)', 'Seri No (varsa)', 'Depolama (Üretim / Ayrıştırma / Kimyasal / Bakım Depo / Laboratuvar / Ofis Depo)']],
+    ['Zorunlu Doküman / Sertifika Kontrolü', ['MSDS/SDS', 'TDS / Teknik Şartname', 'Analiz Sertifikası (COA)', 'CE/EN', 'Gerekli mi / Var mı / No-Tarih / Uygunluk']],
+    ['Fiziksel / Görsel Kontrol', ['Ambalaj bütünlüğü', 'Etiketleme', 'Miktar doğrulama', 'Hasar/kırık kontrol', 'Kontaminasyon', 'Doğru ürün', 'Paletleme/istif']],
+    ['Karar', ['Kabul / Şartlı kabul / Red', 'Kontrol Eden', 'Onaylayan']]] },
   { no: 'KYS.FR.036', bolum: 'KYS', ad: 'Durum Bildirim ve Değerlendirme Talep Formu', alanlar: [
     ['1. Bildirim Bilgileri', ['Bildirim no', 'Bildirim tarihi', 'Bildiren adı soyadı', 'Görevi / vardiya', 'İlgili personel', 'Birimi / görevi', 'Olay / gözlem tarihi', 'Çalışma alanı / bölüm']],
     ['2. Bildirim Konusu', ['Konu (İSG ve güvenli çalışma / İşyeri hekimi değerlendirmesi / KKD kullanımı / Eğitim ve bilgilendirme ihtiyacı / Görev ve çalışma koşulları / Diğer)', 'İlgili birim (İşyeri hekimi / İSG birimi / İnsan Kaynakları / Birim yönetimi)', 'Öncelik (Rutin / Öncelikli / Acil güvenlik riski)', 'Gözlemlenen durum ve etkisi', 'Talep edilen değerlendirme / geçici tedbir']],

@@ -529,3 +529,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Ay sonu klasör kontrolü: Yıldız (kalite) klasör + ay seçer, 5 kontrol maddesi, sonuç Uygun/Uygunsuz, hatalı form satırları (tarih / iş emri / not) → Ulaş (vardiya_sevkiyat, Operasyon Müdürü) onaylar / düzeltme ister. Aynı klasör+ay için tek form. No KO-YYYYMM-nnn.
 - Yerel test supabase/test-local/17_kys_fr020_test.sql 9/9. Katalog 41 form. npm test 254/254, build OK.
 - CANLI: SQL 17 kullanıcı çalıştırdı (CSR_17_OK). UI dalda, toplu deploy bekliyor.
+
+## 17.12.2026 — SQL 18: KYS.FR.035 Satın Alınan Malzeme/Ürün Giriş Kontrol Formu
+- Doldurur: Furkan (bakım şefi), Kubilay (arıtma şefi), vardiya amirleri, Melik (depo şefi), Yakup (ayrıştırma şefi). Karar: Yıldız (kalite) Kabul / Şartlı kabul / Red ya da düzeltme. Sistem önerisi: zorunlu doküman eksik → şartlı, fiziksel uygunsuz → red.
+- Alanlar: tedarikçi, belge no, birim, malzeme, kategori, SKT, seri no, depolama; 4 doküman satırı (gerekli/var/no-tarih/uygunluk); 7 fiziksel kontrol satırı. No SA-YYYYMM-nnn.
+- Yerel test supabase/test-local/18_kys_fr035_test.sql 10/10. Katalog 42 form. npm test 255/255, build OK.
