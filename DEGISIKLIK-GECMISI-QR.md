@@ -439,3 +439,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Durum: DOLU = DEPO SEVK; SEVKİYATA AYRILDI = DEPO SEVK + kayıtlı sevkiyat listesinde; KONTROL = KARANTINA veya aynı karede 2+ BigBag. SATILDI / AGROMELDEN BESLEME haritada sayılmaz. Eski serbest yazımlı bölgeler "Haritada yeri olmayan" listesinde.
 - Dosyalar: src/modules/Depo/depoHaritasi.js, DepoHaritasi.jsx, depoHaritasi.css; DepoPage.jsx, App.jsx (context'e `kayitlar`). Test: tests/depo-haritasi.test.mjs; 234/234, derleme hatasız. Canlı: dalda, deploy bekliyor.
 - Düzeltme (17.12.2026): App.jsx sekme koruması (`izinli`) `harita` ve `iade` sekmelerini tanımıyordu; tıklayınca Depo Ana Sayfa'ya atıyordu (iade hatası 13b2dc4'ten beri dalda). İkisi eklendi; DepoPage'deki her sekmenin izin listesinde olduğunu kontrol eden test eklendi. 235/235.
+
+## Toplu canlı yayın (17.12.2026, kullanıcı onayıyla) — UI CANLIDA 71dfb20, Vercel success (csr-plastic + csr-plastic-sgfx)
+- main a733446 → 71dfb20 (14 commit, fast-forward). Önceki rate limit kalkmıştı (dal önizlemeleri success). npm test 235/235.
+- Giden: kart tasarımı v2 + görseller, Kalite kartı, BigBag iadeleri Depo sekmesi, Onay Bekleyenler, ortak sekme menüsü, arşiv görselleri, dolum formu Çuval No, Depo Haritası + sekme düzeltmesi.
+- V8P SQL dosyası main'de ama canlı veritabanına UYGULANMADI (taslak; Vercel SQL çalıştırmaz).
