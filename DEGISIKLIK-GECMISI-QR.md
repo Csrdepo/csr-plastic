@@ -562,3 +562,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 
 ## 17.12.2026 — TOPLU CANLI DEPLOY
 - Kullanıcı onayıyla dal main'e alındı: 4e0eda2..4d85ed3 (fast-forward, 20 commit). npm test 259/259, build OK. Vercel csr-plastic + csr-plastic-sgfx: success.
+- 17.12.2026: İSG kartına görsel (public/csr-menu/v2/isg.svg: baret + uyarı üçgeni + ilk yardım) ve turuncu kart rengi.
