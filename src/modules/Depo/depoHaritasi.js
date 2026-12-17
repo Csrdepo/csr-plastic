@@ -1,6 +1,7 @@
 // Depo Haritasi: fiziksel BigBag depolarinin kare duzeni ve konum kodu.
-// Konum kodu mevcut bigbag_bolgesi (serbest metin) alanina yazilir: "D1-B1-05/03"
-//   D1 = depo, B1 = bolge, 05 = sutun (kolon), 03 = sira. Cizimdeki "05/03" etiketiyle aynidir.
+// Konum kodu mevcut bigbag_bolgesi (serbest metin) alanina yazilir: "D1-B1-13-C"
+//   D1 = depo, B1 = bolge, 13 = kolon (numara), C = sira (harf). Karede "13-C" gorunur.
+//   Eski "D1-B1-13/03" yazimi da okunur.
 // Kural: bir kareye tek BigBag. Veritabani degisikligi yoktur; kontrol arayuzdedir.
 
 // Her bolge: sira sira kolon sayilari (cizimden).
@@ -15,31 +16,36 @@ export const DEPOLAR = [
   ] }
 ]
 
-export const KONUM_DURUMLARI = [
-  ['BOS', 'Boş'],
-  ['DOLU', 'Dolu'],
-  ['SEVK', 'Sevkiyata ayrıldı'],
-  ['KONTROL', 'Kontrol gerekli']
+// Kare dolgusu urun grubunun rengidir; bu durumlar karede isaretle gosterilir.
+export const KONUM_ISARETLERI = [
+  ['SEVK', '🚚', 'Sevkiyata ayrıldı'],
+  ['KONTROL', '⚠', 'Kontrol gerekli']
 ]
+
+const HARFLER = 'ABCDEFGHIJKLMNOPRSTUVYZ'
+export const siraHarfi = n => HARFLER[n - 1] || String(n)
+const harftenSira = h => HARFLER.indexOf(h) + 1
 
 // Depoda fiziksel olarak duran BigBag durumlari; SATILDI / AGROMELDEN BESLEME depodan cikmistir.
 const DEPODAKI_DURUMLAR = new Set(['DEPO SEVK', 'KARANTINA'])
 
-const iki = n => String(n).padStart(2, '0')
-
 export const bolgeKonumSayisi = b => b.siralar.reduce((t, n) => t + n, 0)
 export const depoKonumSayisi = d => d.bolgeler.reduce((t, b) => t + bolgeKonumSayisi(b), 0)
 
+export const kareEtiketi = (kolon, sira) => `${kolon}-${siraHarfi(sira)}`
+
 export function konumKodu(depo, bolge, kolon, sira) {
-  return `D${depo}-B${bolge}-${iki(kolon)}/${iki(sira)}`
+  return `D${depo}-B${bolge}-${kareEtiketi(kolon, sira)}`
 }
 
 /** Metni konuma cevirir; gecersiz ya da cizimde olmayan konumda null doner. */
 export function konumCoz(metin) {
-  const m = String(metin ?? '').trim().toLocaleUpperCase('tr-TR')
-    .match(/^D\s*(\d+)\s*[-\s]\s*B\s*(\d+)\s*[-\s]\s*(\d{1,2})\s*\/\s*(\d{1,2})$/)
+  const t = String(metin ?? '').trim().toUpperCase()
+  const m = t.match(/^D\s*(\d+)\s*[-\s]\s*B\s*(\d+)\s*[-\s]\s*(\d{1,2})\s*-?\s*([A-Z])$/) ||
+    t.match(/^D\s*(\d+)\s*[-\s]\s*B\s*(\d+)\s*[-\s]\s*(\d{1,2})\s*\/\s*(\d{1,2})$/)
   if (!m) return null
-  const [depo, bolge, kolon, sira] = m.slice(1).map(Number)
+  const [depo, bolge, kolon] = m.slice(1, 4).map(Number)
+  const sira = /^\d+$/.test(m[4]) ? Number(m[4]) : harftenSira(m[4])
   const b = DEPOLAR.find(d => d.no === depo)?.bolgeler.find(x => x.no === bolge)
   if (!b || sira < 1 || sira > b.siralar.length || kolon < 1 || kolon > b.siralar[sira - 1]) return null
   return { depo, bolge, kolon, sira, kod: konumKodu(depo, bolge, kolon, sira) }

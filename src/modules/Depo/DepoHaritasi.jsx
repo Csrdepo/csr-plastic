@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { DEPOLAR, KONUM_DURUMLARI, bolgeKonumSayisi, depoKonumSayisi, haritaHesapla, konumCoz, konumKodu, sevkSerileri } from './depoHaritasi.js'
+import { DEPOLAR, KONUM_ISARETLERI, bolgeKonumSayisi, depoKonumSayisi, haritaHesapla, kareEtiketi, konumCoz, konumKodu, sevkSerileri, siraHarfi } from './depoHaritasi.js'
+import { rLdpeKodNormalizeEt, urunRengiGetir } from './depoUtils.js'
 import './depoHaritasi.css'
 
 const kg = v => (v == null || v === '' ? '—' : Number(v).toLocaleString('tr-TR') + ' kg')
@@ -33,8 +34,11 @@ export default function DepoHaritasi({ kayitlar, sevkiyatListeleri, onBigBag, on
         {DEPOLAR.map(d => <button key={d.no} type="button" aria-pressed={d.no === depoNo} onClick={() => { setDepoNo(d.no); if (!secimModu) setSecili(null) }}>
           {d.ad}<small>{depoKonumSayisi(d)} konum</small></button>)}
       </div>
-      <div className="dh-legend" aria-label="Renkler">
-        {KONUM_DURUMLARI.map(([k, ad]) => <span key={k}><i className={'dh-renk dh-' + k} />{ad} <b>{sayac[k]}</b></span>)}
+      <div className="dh-legend" aria-label="Ürün renkleri ve işaretler">
+        <span><i className="dh-renk dh-BOS" />Boş <b>{sayac.BOS}</b></span>
+        {[...sayac.urunler].sort((a, b) => a[0].localeCompare(b[0], 'tr-TR', { numeric: true })).map(([u, n]) =>
+          <span key={u}><i className="dh-renk" style={{ background: urunRengiGetir(u) }} />{u} <b>{n}</b></span>)}
+        {KONUM_ISARETLERI.map(([k, isaret, ad]) => <span key={k}><i className={'dh-isaret-ornek dh-' + k}>{isaret}</i>{ad} <b>{sayac[k]}</b></span>)}
       </div>
     </div>
     {secimModu && <p className="dh-not">Boş (yeşil) bir kareye dokunun. Bir kareye tek BigBag konur.</p>}
@@ -46,7 +50,7 @@ export default function DepoHaritasi({ kayitlar, sevkiyatListeleri, onBigBag, on
           <span />
           {Array.from({ length: Math.max(...b.siralar) }, (_, c) => <span key={c} className="dh-kolon">{c + 1}</span>)}
           {b.siralar.map((adet, r) => [
-            <span key={'s' + r} className="dh-sira">{r + 1}</span>,
+            <span key={'s' + r} className="dh-sira">{siraHarfi(r + 1)}</span>,
             ...Array.from({ length: Math.max(...b.siralar) }, (_, c) => {
               if (c >= adet) return <span key={r + '-' + c} />
               const kod = konumKodu(depo.no, b.no, c + 1, r + 1)
@@ -54,10 +58,15 @@ export default function DepoHaritasi({ kayitlar, sevkiyatListeleri, onBigBag, on
               const durum = h?.durum || 'BOS'
               const ilk = h?.bigbagler[0]
               const pasif = secimModu && durum !== 'BOS' && kod !== seciliKod
+              const urun = ilk ? rLdpeKodNormalizeEt(ilk.urun_kodu) || 'Ürün yok' : null
+              const isaret = KONUM_ISARETLERI.find(([k]) => k === durum)
               return <button key={kod} type="button" disabled={pasif} aria-pressed={secili === kod || seciliKod === kod}
-                className={'dh-hucre dh-' + durum} title={kod + (ilk ? ' · ' + ilk.seri_no : ' · BOŞ')} onClick={() => tikla(kod, kod === seciliKod ? 'BOS' : durum)}>
+                className={'dh-hucre ' + (ilk ? 'dh-dolu' : 'dh-BOS') + (isaret ? ' dh-' + durum : '')} style={ilk ? { background: urunRengiGetir(urun) } : undefined}
+                title={kod + (ilk ? ' · ' + ilk.seri_no + ' · ' + urun : ' · BOŞ') + (isaret ? ' · ' + isaret[2] : '')} onClick={() => tikla(kod, kod === seciliKod ? 'BOS' : durum)}>
+                {isaret && <i className="dh-isaret" aria-hidden="true">{isaret[1]}</i>}
+                <b>{kareEtiketi(c + 1, r + 1)}</b>
                 <strong>{ilk ? ilk.seri_no : 'BOŞ'}</strong>
-                <span>{String(c + 1).padStart(2, '0')}/{String(r + 1).padStart(2, '0')}</span>
+                {ilk && <span>{urun.replace(/^r-LDPE /, '')}</span>}
               </button>
             })
           ])}
@@ -90,9 +99,13 @@ export default function DepoHaritasi({ kayitlar, sevkiyatListeleri, onBigBag, on
 }
 
 function durumSay(depo, hucreler) {
-  const s = { BOS: 0, DOLU: 0, SEVK: 0, KONTROL: 0 }
+  const s = { BOS: 0, DOLU: 0, SEVK: 0, KONTROL: 0, urunler: new Map() }
   for (const b of depo.bolgeler) b.siralar.forEach((adet, r) => {
-    for (let c = 1; c <= adet; c++) s[hucreler.get(konumKodu(depo.no, b.no, c, r + 1))?.durum || 'BOS']++
+    for (let c = 1; c <= adet; c++) {
+      const h = hucreler.get(konumKodu(depo.no, b.no, c, r + 1))
+      s[h?.durum || 'BOS']++
+      if (h) { const u = rLdpeKodNormalizeEt(h.bigbagler[0].urun_kodu) || 'Ürün yok'; s.urunler.set(u, (s.urunler.get(u) || 0) + 1) }
+    }
   })
   return s
 }
@@ -103,7 +116,7 @@ export function KonumSecici({ deger, degistir, kayitlar, sevkiyatListeleri, hari
   const gecersiz = deger && !konumCoz(deger)
   return <>
     <div className="dh-secici">
-      <input type="text" disabled={disabled} value={deger || ''} onChange={e => degistir(e.target.value)} placeholder="Örn: D1-B1-05/03" style={inputStil} />
+      <input type="text" disabled={disabled} value={deger || ''} onChange={e => degistir(e.target.value)} placeholder="Örn: D1-B1-13-C" style={inputStil} />
       <button type="button" disabled={disabled} onClick={() => setAcik(true)}>🗺 Haritadan seç</button>
     </div>
     {gecersiz && <small className="dh-gecersiz">Bu bölge haritada yok; haritada görünmesi için kare seçin.</small>}

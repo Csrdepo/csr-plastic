@@ -12,22 +12,26 @@ test('Depo düzenleri çizimlerle aynı konum sayısında', () => {
   assert.equal(depoKonumSayisi(d2), 226)
 })
 
-test('Konum kodu üretilir ve esnek yazım çözülür', () => {
-  assert.equal(konumKodu(1, 1, 5, 3), 'D1-B1-05/03')
-  assert.equal(konumCoz('d1 b1 5/3').kod, 'D1-B1-05/03')
-  assert.equal(konumCoz(' D2-B1-20/06 ').kod, 'D2-B1-20/06')
+test('Konum kodu numara-harf: 13-C = 13. kolon, C sırası', () => {
+  assert.equal(konumKodu(1, 1, 13, 3), 'D1-B1-13-C')
+  assert.equal(konumKodu(2, 1, 1, 8), 'D2-B1-1-H')
+  assert.equal(konumCoz('d1 b1 13-c').kod, 'D1-B1-13-C')
+  assert.equal(konumCoz('D1-B1-13C').kod, 'D1-B1-13-C')
+  assert.equal(konumCoz(' D2-B1-20-F ').kod, 'D2-B1-20-F')
+  assert.equal(konumCoz('D1-B1-05/03').kod, 'D1-B1-5-C') // eski yazım da okunur
 })
 
 test('Çizimde olmayan konum reddedilir', () => {
   assert.equal(konumCoz('A-1'), null)
   assert.equal(konumCoz(''), null)
   assert.equal(konumCoz(null), null)
-  assert.equal(konumCoz('D1-B1-17/04'), null) // 4. sıra 16 kolon
-  assert.ok(konumCoz('D1-B1-18/03'))
-  assert.equal(konumCoz('D2-B1-17/07'), null) // 7. sıra 16 kolon
-  assert.equal(konumCoz('D2-B2-15/05'), null) // 5. sıra 14 kolon
-  assert.equal(konumCoz('D3-B1-01/01'), null)
-  assert.equal(konumCoz('D1-B1-01/08'), null)
+  assert.equal(konumCoz('D1-B1-17-D'), null) // D sırası 16 kolon
+  assert.ok(konumCoz('D1-B1-18-C'))
+  assert.equal(konumCoz('D2-B1-17-G'), null) // G sırası 16 kolon
+  assert.equal(konumCoz('D2-B2-15-E'), null) // E sırası 14 kolon
+  assert.equal(konumCoz('D3-B1-1-A'), null)
+  assert.equal(konumCoz('D1-B1-1-H'), null) // depo 1 bölge 1'de 7 sıra
+  assert.ok(konumCoz('D2-B1-16-H'))
 })
 
 test('Hücre durumları: dolu, sevkiyata ayrıldı, kontrol gerekli', () => {
@@ -41,15 +45,15 @@ test('Hücre durumları: dolu, sevkiyata ayrıldı, kontrol gerekli', () => {
 
 test('Satılan / Agromel BigBag kareyi doldurmaz; yeri olmayanlar ayrı listelenir', () => {
   const kayitlar = [
-    { id: 1, seri_no: 'CSR-1', durum: 'DEPO SEVK', bigbag_bolgesi: 'D1-B1-01/01' },
-    { id: 2, seri_no: 'CSR-2', durum: 'SATILDI', bigbag_bolgesi: 'D1-B1-02/01' },
-    { id: 3, seri_no: 'CSR-3', durum: 'AGROMELDEN BESLEME', bigbag_bolgesi: 'D1-B1-03/01' },
+    { id: 1, seri_no: 'CSR-1', durum: 'DEPO SEVK', bigbag_bolgesi: 'D1-B1-1-A' },
+    { id: 2, seri_no: 'CSR-2', durum: 'SATILDI', bigbag_bolgesi: 'D1-B1-2-A' },
+    { id: 3, seri_no: 'CSR-3', durum: 'AGROMELDEN BESLEME', bigbag_bolgesi: 'D1-B1-3-A' },
     { id: 4, seri_no: 'CSR-4', durum: 'DEPO SEVK', bigbag_bolgesi: 'A-1' },
     { id: 5, seri_no: 'CSR-5', durum: 'DEPO SEVK', bigbag_bolgesi: null }
   ]
   const { hucreler, haritaDisi } = haritaHesapla(kayitlar, sevkSerileri([{ seriNolar: ['CSR-9'] }]))
-  assert.deepEqual([...hucreler.keys()], ['D1-B1-01/01'])
-  assert.equal(hucreler.get('D1-B1-01/01').durum, 'DOLU')
+  assert.deepEqual([...hucreler.keys()], ['D1-B1-1-A'])
+  assert.equal(hucreler.get('D1-B1-1-A').durum, 'DOLU')
   assert.deepEqual(haritaDisi.map(k => k.id), [4, 5])
 })
 
@@ -60,4 +64,11 @@ test('Depo sayfası: Depo Haritası sekmesi ve iki bölge alanında haritadan se
   assert.equal((p.match(/<KonumSecici /g) || []).length, 2)
   assert.doesNotMatch(p, /placeholder="Örn: A-1"/)
   assert.match(oku('src/App.jsx'), /const depoPageContext = \{ iadeDurum,[^\n]*yeniKayitEkle, kayitlar \}/)
+})
+
+test('Harita: dolu kare ürün rengiyle, sıralar harfle', () => {
+  const h = oku('src/modules/Depo/DepoHaritasi.jsx')
+  assert.match(h, /urunRengiGetir\(urun\)/)
+  assert.match(h, /siraHarfi\(r \+ 1\)/)
+  assert.match(h, /placeholder="Örn: D1-B1-13-C"/)
 })

@@ -13,16 +13,22 @@
 .dh-kaydir{overflow-x:auto;padding:8px}
 .dh-izgara{display:grid;gap:3px;min-width:max-content}
 .dh-kolon,.dh-sira{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#475569}
-.dh-hucre{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:40px;padding:2px;border-radius:6px;border:1px solid #0000001a;font:inherit;font-size:10.5px;line-height:1.15;cursor:pointer;color:#1f2937}
-.dh-hucre strong{font-size:10px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dh-hucre span{font-size:10px;opacity:.8}
-.dh-hucre:hover:not(:disabled){outline:2px solid #0f766e;outline-offset:-1px}
+.dh-hucre{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:2px;border-radius:6px;border:1px solid #0000001a;font:inherit;line-height:1.1;cursor:pointer;color:#1f2937}
+.dh-hucre b{font-size:11px;font-weight:800}
+.dh-hucre strong{font-size:9.5px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dh-hucre span{font-size:9.5px;font-weight:700}
+.dh-hucre:hover:not(:disabled){outline:2px solid #0f172a;outline-offset:-1px}
 .dh-hucre[aria-pressed=true]{outline:3px solid #1d4ed8;outline-offset:-2px}
 .dh-hucre:disabled{cursor:not-allowed;opacity:.45}
-.dh-BOS{background:#dcf2e3}
-.dh-DOLU{background:#f6c9c9}
-.dh-SEVK{background:#fde0b0}
-.dh-KONTROL{background:#ddd3f5}
+.dh-BOS{background:#eef2f1;color:#94a3b8}
+.dh-BOS b{color:#64748b}
+.dh-dolu{color:#fff;text-shadow:0 1px 1px #0006}
+.dh-hucre.dh-SEVK{border:3px dashed #f59e0b}
+.dh-hucre.dh-KONTROL{border:3px solid #dc2626}
+.dh-isaret{position:absolute;top:2px;right:2px;font-style:normal;font-size:12px;line-height:1;background:#fff;border-radius:50%;padding:1px;text-shadow:none;box-shadow:0 1px 2px #0004}
+.dh-isaret-ornek{display:inline-flex;align-items:center;justify-content:center;width:20px;height:16px;font-style:normal;font-size:11px;border-radius:3px;background:#fff}
+.dh-isaret-ornek.dh-SEVK{border:2px dashed #f59e0b}
+.dh-isaret-ornek.dh-KONTROL{border:2px solid #dc2626}
 .dh-forklift{padding:6px 12px;background:#5f7179;color:#fff;font-size:12px;font-weight:700;letter-spacing:.4px}
 .dh-detay,.dh-disi{background:#fff;border:1px solid #d6e7dc;border-radius:14px;padding:12px}
 .dh-detay-ust{display:flex;justify-content:space-between;align-items:center;gap:10px}

@@ -434,7 +434,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Kurulmayanlar: everything-claude-code (1092 skill, 1415 betik, hook'lar), superpowers (oturum başı hook, zorunlu iş akışları), mattpocock/skills (TypeScript odaklı). Gerekçe: incelenemeyecek kadar büyük / iş akışını değiştiren hook'lar.
 
 ## Depo Haritası (17.12.2026) — yalnız arayüz, SQL yok
-- Depo > "Depo Haritası" sekmesi: DEPO 1 (B1 118 + B2 88) ve DEPO 2 (B1 152 + B2 74) kare düzeni; renkler Boş / Dolu / Sevkiyata ayrıldı / Kontrol gerekli; kareye dokununca içindeki BigBag ve Detay.
-- Konum kodu mevcut `bigbag_bolgesi` alanına yazılır: `D1-B1-05/03` (depo-bölge-kolon/sıra). Yeni Giriş ve BigBag detayında "Haritadan seç" (yalnız boş kareler seçilir). Bir kareye tek BigBag; kontrol arayüzde, veritabanında değil.
+- Depo > "Depo Haritası" sekmesi: DEPO 1 (B1 118 + B2 88) ve DEPO 2 (B1 152 + B2 74) kare düzeni; dolu kare ürün grubunun rengiyle (urunRengiGetir, Depo Ana Sayfa ile aynı), boş gri; Sevkiyata ayrıldı = 🚚 + kesikli turuncu çerçeve, Kontrol gerekli = ⚠ + kırmızı çerçeve; kareye dokununca içindeki BigBag ve Detay.
+- Konum kodu mevcut `bigbag_bolgesi` alanına yazılır: `D1-B1-13-C` (depo-bölge-kolon numarası-sıra harfi; karede `13-C`). Eski `D1-B1-13/03` yazımı da okunur. Yeni Giriş ve BigBag detayında "Haritadan seç" (yalnız boş kareler seçilir). Bir kareye tek BigBag; kontrol arayüzde, veritabanında değil.
 - Durum: DOLU = DEPO SEVK; SEVKİYATA AYRILDI = DEPO SEVK + kayıtlı sevkiyat listesinde; KONTROL = KARANTINA veya aynı karede 2+ BigBag. SATILDI / AGROMELDEN BESLEME haritada sayılmaz. Eski serbest yazımlı bölgeler "Haritada yeri olmayan" listesinde.
-- Dosyalar: src/modules/Depo/depoHaritasi.js, DepoHaritasi.jsx, depoHaritasi.css; DepoPage.jsx, App.jsx (context'e `kayitlar`). Test: tests/depo-haritasi.test.mjs; 233/233, derleme hatasız. Canlı: dalda, deploy bekliyor.
+- Dosyalar: src/modules/Depo/depoHaritasi.js, DepoHaritasi.jsx, depoHaritasi.css; DepoPage.jsx, App.jsx (context'e `kayitlar`). Test: tests/depo-haritasi.test.mjs; 234/234, derleme hatasız. Canlı: dalda, deploy bekliyor.
