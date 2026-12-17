@@ -39,3 +39,14 @@ test('V8O: ana sayfa kartı bağlı, yenileme 30 sn', () => {
   assert.match(s, /YENILEME_MS = 30000/)
   assert.match(s, /visibilityState === 'visible'/)
 })
+
+test('canli akis: hat durusu tek olay, sebep guncellenince yenisi gecer', () => {
+  const eski = { zaman: '2026-12-17T06:15:00Z', kategori: 'DURUS', baslik: '1.EXTRUDER duruş aldı', detay: 'Saat 09:15' }
+  const yeni = { ...eski, detay: 'Saat 09:15 · Sebep: bıçak', kisi: 'Ahmet' }
+  const l = birlestir([eski], [yeni])
+  assert.equal(l.length, 1)
+  assert.equal(l[0].detay, 'Saat 09:15 · Sebep: bıçak')
+  assert.equal(kategori('DURUS').ad, 'Hat duruşu')
+  const sql = readFileSync(new URL('../supabase/operations/27_Canli_Akis_Duruslar.sql', import.meta.url), 'utf8')
+  for (const k of ['makina_kullanim_formlari', 'ayristirma_makina_kullanim', 'form_taslaklari', 'ayristirma_form_taslaklari', 'form_onay_kayitlari', "' duruş aldı'", 'v8o_duruslar(v_alt, v_ust)']) assert.ok(sql.includes(k), k)
+})

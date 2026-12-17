@@ -9,15 +9,17 @@ export const KATEGORILER = {
   BAKIM: { ad: 'Bakım / arıza', ikon: '🛠️', renk: '#b91c1c' },
   ARITMA: { ad: 'Arıtma', ikon: '💧', renk: '#0369a1' },
   ONAY: { ad: 'Vardiya onayı', ikon: '✅', renk: '#166534' },
+  DURUS: { ad: 'Hat duruşu', ikon: '⛔', renk: '#dc2626' },
 }
 export const kategori = k => KATEGORILER[k] || { ad: k || 'Diğer', ikon: '•', renk: '#475569' }
 
-export const olayAnahtari = o => `${o.zaman}|${o.kategori}|${o.baslik}|${o.kisi || ''}|${o.detay || ''}`
+// Duruş: aynı hattın aynı saatteki duruşu tek olay (sebep sonradan yazılınca yenisi eskisinin yerine geçer).
+export const olayAnahtari = o => o.kategori === 'DURUS' ? `${o.zaman}|DURUS|${o.baslik}` : `${o.zaman}|${o.kategori}|${o.baslik}|${o.kisi || ''}|${o.detay || ''}`
 
 // Yeni gelenleri mevcut listeyle birleştirir: tekrar yok, yeniden eskiye sıralı.
 export function birlestir(mevcut = [], yeni = []) {
   const m = new Map()
-  for (const o of [...yeni, ...mevcut]) if (o && o.zaman) m.set(olayAnahtari(o), o)
+  for (const o of [...mevcut, ...yeni]) if (o && o.zaman) m.set(olayAnahtari(o), o)
   return [...m.values()].sort((a, b) => new Date(b.zaman) - new Date(a.zaman))
 }
 
