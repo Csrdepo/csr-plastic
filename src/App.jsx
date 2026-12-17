@@ -1587,6 +1587,15 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     return yerelTarihStr(ham)
   }
 
+  // KYS.FR.014 numune formu: CSR no ile BigBag bilgisi (ürün, iş emri, üretim tarihi, kg)
+  function kaliteBigbagBul(seri) {
+    const g = String(seri || '').trim().toUpperCase()
+    const no = /^(CSR)?0*(\d+)$/.exec(g)
+    const k = kayitlar.find(x => String(x.seri_no || '').toUpperCase() === g) ||
+      (no ? kayitlar.find(x => { const m = /^CSR0*(\d+)$/.exec(String(x.seri_no || '').toUpperCase()); return m && m[1] === no[2] }) : null)
+    return k ? { seri_no: k.seri_no, urun_kodu: rLdpeKodNormalizeEt(k.urun_kodu), is_emri: k.is_emri || '', uretim_tarihi: kayitTarihiniAl(k) || '', miktar: k.miktar ?? '' } : null
+  }
+
   const dunTarih = (() => {
     const d = new Date(bigbagSaat)
     d.setDate(d.getDate() - 1)
@@ -1948,7 +1957,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     return <Suspense fallback={<p role="status">Uygunsuzluk formu açılıyor…</p>}><UygunsuzlukPage key={oturum.user.id} baslangicSekme={uygSayi>0?'bekleyen':'yeni'} geri={()=>{setUygAcik(false);window.scrollTo(0,0)}}/></Suspense>
   }
   if (oturum && !anaBolum && kaliteAcik && kaliteKartGorunur) {
-    return <Suspense fallback={<p role="status">Kalite açılıyor…</p>}><KalitePage key={oturum.user.id} uygSayi={uygSayi} iadeKarar={Boolean(iadeDurum?.karar)} iadeSayi={iadeDurum?.karar ? iadeSayi : 0} onStockRefresh={verileriGetir} geri={()=>{setKaliteAcik(false);window.scrollTo(0,0)}}/></Suspense>
+    return <Suspense fallback={<p role="status">Kalite açılıyor…</p>}><KalitePage key={oturum.user.id} uygSayi={uygSayi} iadeKarar={Boolean(iadeDurum?.karar)} iadeSayi={iadeDurum?.karar ? iadeSayi : 0} onStockRefresh={verileriGetir} bigbagBul={kaliteBigbagBul} geri={()=>{setKaliteAcik(false);window.scrollTo(0,0)}}/></Suspense>
   }
   if (oturum && !anaBolum && iadeAcik && iadeRol) {
     return <Suspense fallback={<p role="status">İadeler açılıyor…</p>}><IadeSayfasi key={oturum.user.id} geri={()=>{setIadeAcik(false);window.scrollTo(0,0)}} onStockRefresh={verileriGetir}/></Suspense>

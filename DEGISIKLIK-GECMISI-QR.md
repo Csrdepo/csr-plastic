@@ -498,3 +498,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - src/modules/Hammadde/KabulEtiketi.jsx (etiketVerisi: tarih, tedarikçi, sipariş, LOT, balya, cins·oran, miktar, KABUL/ŞARTLI, bölge = stok sahasında aynı LOT'lu bölgeler, Onay kg = net kg), A4 yatay baskı (yalnız etiket basılır). KabulEtiketiPanel: Kalite kartı kutusu (mevcut csr_15_mal_kabulleri_balyali_oku yetkisiyle; RET hariç). Mal kabul arşivi detayında da 'Kabul etiketi' düğmesi.
 - Katalog: KYS.FR.012 eklendi (36 form), form-revizyon imzası işlendi. Üst bilgi sistem standardı (ilk yayın 01.01.2027), kâğıttaki 11.11.2024/Rev 001 değil.
 - Test: tests/kabul-etiketi.test.mjs; 244/244, build OK; Chromium PDF tek sayfa A4 yatay.
+
+## 17.12.2026 — KYS.FR.014 Numune Gönderim + KYS.FR.036 Durum Bildirim (SQL 13 + UI)
+- SQL: supabase/operations/13_KYS_Formlari_FR014_FR036.sql (yalnız csr_kys'e yeni tablolar kys_formlar/kys_form_gecmisi/kys_form_sayac + 5 RPC csr_kys_form_*; mevcut tablolara dokunmaz). Yerel test: supabase/test-local/13_kys_formlari_test.sql → 24/24 beklenen sonuç.
+- FR.014: depo/sevkiyat/vardiya/kalite doldurur → Kalite onaylar ya da düzeltme ister (gerekçe zorunlu), sahibi düzeltip yeniden gönderir. 5 ürün satırı, BigBag no yazınca ürün/iş emri/üretim tarihi/kg otomatik. Fotoğraf: tarayıcıda küçültülmüş JPEG (≤5 adet), kayıtta saklanır, listede gelmez. Belge no NG-YYYYMM-nnn.
+- FR.036: vardiya/şefler/kalite/İK bildirir → Kalite/İK/sistem sahibi değerlendirir (sonuç, sorumlu, hedef tarih, Açık/Tamamlandı; kapanış tarihi otomatik). Belge no DB-YYYYMM-nnn.
+- UI: Kalite kartında iki yeni kutu (yetkiye göre görünür, bekleyen rozetli), src/modules/KysForm/*. Katalog 38 form. npm test 249/249, build OK.

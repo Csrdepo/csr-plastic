@@ -1,0 +1,15 @@
+/* KYS.FR.014 / KYS.FR.036 */
+.kys-kalemler { display: grid; gap: 10px; margin: 10px 0; }
+.kys-kalem { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; }
+.kys-kalem legend { font-weight: 700; padding: 0 6px; }
+.kys-kalem label { display: grid; gap: 4px; font-size: 13px; }
+.kys-kalem > button { align-self: end; }
+.kys-foto { margin: 10px 0; display: grid; gap: 8px; }
+.kys-foto-liste { display: flex; flex-wrap: wrap; gap: 8px; }
+.kys-foto-liste figure { margin: 0; display: grid; gap: 4px; }
+.kys-foto-liste img { width: 140px; height: 105px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1; }
+.kys-dikey th, .kys-dikey td { text-align: center; }
+.kys-dikey tr > th:first-child { text-align: left; }
+@media print {
+  .kys-foto-baski img { width: 45mm; height: 34mm; }
+}

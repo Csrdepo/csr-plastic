@@ -8,8 +8,8 @@ const kayit = JSON.parse(readFileSync(new URL('../src/formlar/formRevizyonlari.j
 const imza = f => createHash('sha256').update(formImzaVerisi(f)).digest('hex').slice(0, 16)
 
 test('36 form, numaralar benzersiz ve bölüm kısaltmalı', () => {
-  assert.equal(FORMLAR.length, 36)
-  assert.equal(new Set(FORMLAR.map(f => f.no)).size, 36)
+  assert.equal(FORMLAR.length, 38)
+  assert.equal(new Set(FORMLAR.map(f => f.no)).size, 38)
   for (const f of FORMLAR) {
     assert.ok(BOLUMLER[f.bolum], f.no)
     assert.match(f.no, /^(ÜRT|HMD|DPL|ÇEV|BKM|YNT|İK|KYS)\.FR\.\d{3}$/)

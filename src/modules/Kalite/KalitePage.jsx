@@ -1,18 +1,25 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { supabase } from '../../supabaseClient'
 import '../Onay/onayMerkezi.css'
 
 const UygunsuzlukPage = lazy(() => import('../Uygunsuzluk/UygunsuzlukPage.jsx'))
 const IadePanel = lazy(() => import('../Depo/IadePanel.jsx'))
 const KabulEtiketiPanel = lazy(() => import('../Hammadde/KabulEtiketiPanel.jsx'))
+const KysFormPage = lazy(() => import('../KysForm/KysFormPage.jsx'))
 
 // Ana sayfadaki "Kalite" kartı: Uygunsuzluk Formu (KYS.FR.010) herkese;
 // BigBag iade kalite kararı yalnız karar yetkisi olana (sunucu csr_iade_api yetkiyi ayrıca denetler).
-export default function KalitePage({ geri, uygSayi = 0, iadeKarar = false, iadeSayi = 0, onStockRefresh }) {
-  const [bolum, setBolum] = useState(null)
+export default function KalitePage({ geri, uygSayi = 0, iadeKarar = false, iadeSayi = 0, onStockRefresh, bigbagBul }) {
+  const [bolum, setBolum] = useState(null), [kys, setKys] = useState(null)
   const kapat = () => { setBolum(null); window.scrollTo(0, 0) }
+  // KYS.FR.014 / FR.036 yetki ve bekleyen sayıları (SQL 13 yoksa kutular gizli kalır)
+  useEffect(() => { if (!bolum) supabase.rpc('csr_kys_form_profil').then(({ data }) => setKys(data || null), () => setKys(null)) }, [bolum])
 
   if (bolum === 'uygunsuzluk') return <Suspense fallback={<p role="status">Uygunsuzluk formu açılıyor…</p>}>
     <UygunsuzlukPage baslangicSekme={uygSayi > 0 ? 'bekleyen' : 'yeni'} geri={kapat} /></Suspense>
+
+  if (bolum === 'KYS.FR.014' || bolum === 'KYS.FR.036') return <Suspense fallback={<p role="status">Form açılıyor…</p>}>
+    <KysFormPage form={bolum} geri={kapat} bigbagBul={bigbagBul} /></Suspense>
 
   const ust = <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div><h1>Kalite</h1><span>Uygunsuzluk ve kalite kararları</span></div></div>
     <button type="button" className="csr-archive-back" onClick={bolum ? kapat : geri}>{bolum ? '← Kalite' : '← Ana sayfa'}</button></header>
@@ -41,6 +48,16 @@ export default function KalitePage({ geri, uygSayi = 0, iadeKarar = false, iadeS
           <span className="om-kutu-metin"><strong>Hammadde Kabul Etiketi</strong><small>KYS.FR.012 · Mal kabulden otomatik dolar, bölgeye asmak için yazdırın.</small></span>
           <span className="om-ok" aria-hidden="true">›</span>
         </button>
+        {kys && (kys.fr014_olustur || kys.fr014_onay || kys.tumu) && <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('KYS.FR.014'); window.scrollTo(0, 0) }}>
+          <span className="om-ikon" aria-hidden="true">🧪</span>
+          <span className="om-kutu-metin"><strong>Numune Gönderim Formu</strong><small>KYS.FR.014 · Depo/sevkiyat doldurur, Kalite onaylar.</small>{kys.fr014_onay ? rozet(kys.fr014_bekleyen) : null}</span>
+          <span className="om-ok" aria-hidden="true">›</span>
+        </button>}
+        {kys && (kys.fr036_olustur || kys.fr036_degerlendir || kys.tumu) && <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('KYS.FR.036'); window.scrollTo(0, 0) }}>
+          <span className="om-ikon" aria-hidden="true">📝</span>
+          <span className="om-kutu-metin"><strong>Durum Bildirim ve Değerlendirme Talep Formu</strong><small>KYS.FR.036 · İSG, KKD, eğitim, çalışma koşulları bildirimi; ilgili birim değerlendirir.</small>{kys.fr036_degerlendir ? rozet(kys.fr036_acik) : null}</span>
+          <span className="om-ok" aria-hidden="true">›</span>
+        </button>}
         {iadeKarar && <button type="button" className="om-kutu om-ton-turuncu" onClick={() => { setBolum('iade'); window.scrollTo(0, 0) }}>
           <span className="om-ikon" aria-hidden="true">↩️</span>
           <span className="om-kutu-metin"><strong>BigBag iade kararı</strong><small>Karantinadaki iade BigBag'ler için kalite kararı</small>{rozet(iadeSayi)}</span>

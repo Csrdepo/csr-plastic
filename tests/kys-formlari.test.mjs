@@ -1,0 +1,55 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { BOS_FR014, BOS_FR036, BOS_KALEM, fr014Hatalari, fr014Veri, fr036Hatalari, degerlendirmeHatalari, kalemBigbagtan } from '../src/modules/KysForm/kysFormKurallari.js'
+
+test('KYS.FR.014 istemci denetimi ve gönderilecek veri', () => {
+  const f = BOS_FR014()
+  assert.ok(fr014Hatalari(f).includes('Firma bilgisi'))
+  assert.ok(fr014Hatalari(f).includes('En az bir ürün satırı'))
+  f.firma = 'ABC Ltd'; f.kalemler = [{ ...BOS_KALEM(), bigbag_no: 'CSR000005' }, BOS_KALEM()]
+  assert.deepEqual(fr014Hatalari(f), ['Her satırda ürün bilgisi'])
+  f.kalemler[0].urun = ' r-LDPE '
+  assert.deepEqual(fr014Hatalari(f), [])
+  const v = fr014Veri(f)
+  assert.equal(v.kalemler.length, 1)
+  assert.equal(v.kalemler[0].urun, 'r-LDPE')
+  f.kalemler = Array.from({ length: 6 }, () => ({ ...BOS_KALEM(), urun: 'x' }))
+  assert.ok(fr014Hatalari(f).includes('En fazla 5 ürün'))
+})
+
+test('KYS.FR.014 BigBag kaydından otomatik doldurma', () => {
+  const k = kalemBigbagtan({ ...BOS_KALEM(), bigbag_no: 'CSR5', numune_sayisi: '2' }, { seri_no: 'CSR000005', urun_kodu: 'r-LDPE 2000', is_emri: 'L-201', uretim_tarihi: '2026-12-17', miktar: 1050 })
+  assert.deepEqual(k, { urun: 'r-LDPE 2000', is_emri: 'L-201', bigbag_no: 'CSR000005', uretim_tarihi: '2026-12-17', bigbag_kg: '1050', numune_sayisi: '2', numune_miktari: '' })
+  assert.equal(kalemBigbagtan({ urun: 'Elle' }, null).urun, 'Elle')
+})
+
+test('KYS.FR.036 bildirim ve değerlendirme denetimi', () => {
+  const f = BOS_FR036()
+  assert.deepEqual(fr036Hatalari(f), ['İlgili personel', 'Bildirim konusu', 'İlgili birim', 'Öncelik', 'Gözlemlenen durum'])
+  Object.assign(f, { ilgili_personel: 'Ali Veli', konular: ['KKD', 'DIGER'], birimler: ['ISG'], oncelik: 'ACIL', gozlem: 'Baret yok' })
+  assert.deepEqual(fr036Hatalari(f), ['Diğer konu açıklaması'])
+  f.diger_aciklama = 'Gürültü'
+  assert.deepEqual(fr036Hatalari(f), [])
+  assert.deepEqual(degerlendirmeHatalari({ sonuc: '', durum: 'X' }), ['Değerlendirme sonucu', 'Durum'])
+  assert.deepEqual(degerlendirmeHatalari({ sonuc: 'Eğitim verildi', durum: 'TAMAMLANDI' }), [])
+})
+
+test('SQL 13: tablolar kapalı, RPC yetkileri ve rol kuralları', () => {
+  const s = readFileSync(new URL('../supabase/operations/13_KYS_Formlari_FR014_FR036.sql', import.meta.url), 'utf8')
+  for (const f of ['csr_kys_form_profil', 'csr_kys_form_kaydet', 'csr_kys_form_karar', 'csr_kys_form_listesi', 'csr_kys_form_getir'])
+    assert.match(s, new RegExp(`FUNCTION public\\.${f}\\([^)]*\\)[^;]*?SECURITY DEFINER SET search_path TO ''`, 's'), f)
+  assert.match(s, /REVOKE ALL ON csr_kys\.kys_formlar, csr_kys\.kys_form_gecmisi, csr_kys\.kys_form_sayac FROM PUBLIC/)
+  assert.match(s, /'fr014_onay',\s+p_rol IN \('kalite','sistem_sahibi'\)/)
+  assert.match(s, /'fr036_degerlendir', p_rol IN \('kalite','insan_kaynaklari','sistem_sahibi'\)/)
+  assert.match(s, /data:image\/\(jpeg\|webp\);base64/)
+  assert.doesNotMatch(s, /bigbag_kayitlari|csr_hammadde\./, 'mevcut tablolara dokunmaz')
+})
+
+test('Kalite kartı FR.014 / FR.036 kutuları ve App bağlantısı', () => {
+  const k = readFileSync(new URL('../src/modules/Kalite/KalitePage.jsx', import.meta.url), 'utf8')
+  assert.match(k, /csr_kys_form_profil/)
+  assert.match(k, /KYS\.FR\.014/); assert.match(k, /KYS\.FR\.036/)
+  const a = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
+  assert.match(a, /bigbagBul=\{kaliteBigbagBul\}/)
+})

@@ -140,6 +140,15 @@ export const FORMLAR = [
   { no: 'KYS.FR.012', bolum: 'KYS', ad: 'Hammadde Kabul Etiketi', alanlar: [
     ['Etiket (mal kabulden otomatik)', ['Tarih', 'Tedarikçi adı', 'Sipariş no', 'LOT no', 'Balya sayısı', 'Hammadde adı / cinsi', 'Miktar']],
     ['Karar', ['Kabul / Şartlı kabul', 'Açıklama: hammaddenin stok alanındaki bölgesi', 'Onay (kg)']]] },
+  { no: 'KYS.FR.014', bolum: 'KYS', ad: 'Numune Gönderim Formu', alanlar: [
+    ['Firma', ['Firma bilgisi']],
+    ['Numuneler (en fazla 5 ürün)', ['Ürün bilgisi', 'İş emri no', 'BigBag numarası', 'BigBag üretim tarihi', 'BigBag miktarı (kg)', 'Numune sayısı', 'Numune miktarı', 'Fotoğraf']],
+    ['Gönderen', ['Açıklama', 'Tarih', 'Formu dolduran kişi']],
+    ['Kalite', ['Onay / Düzeltme istendi', 'Onaylayan', 'Not']]] },
+  { no: 'KYS.FR.036', bolum: 'KYS', ad: 'Durum Bildirim ve Değerlendirme Talep Formu', alanlar: [
+    ['1. Bildirim Bilgileri', ['Bildirim no', 'Bildirim tarihi', 'Bildiren adı soyadı', 'Görevi / vardiya', 'İlgili personel', 'Birimi / görevi', 'Olay / gözlem tarihi', 'Çalışma alanı / bölüm']],
+    ['2. Bildirim Konusu', ['Konu (İSG ve güvenli çalışma / İşyeri hekimi değerlendirmesi / KKD kullanımı / Eğitim ve bilgilendirme ihtiyacı / Görev ve çalışma koşulları / Diğer)', 'İlgili birim (İşyeri hekimi / İSG birimi / İnsan Kaynakları / Birim yönetimi)', 'Öncelik (Rutin / Öncelikli / Acil güvenlik riski)', 'Gözlemlenen durum ve etkisi', 'Talep edilen değerlendirme / geçici tedbir']],
+    ['3. Değerlendirme ve Takip', ['Değerlendirme sonucu / planlanan faaliyet', 'Faaliyet sorumlusu', 'Hedef tarih', 'Durum (Açık / Tamamlandı)', 'Kapanış tarihi', 'Değerlendiren', 'Takip eden']]] },
 ]
 
 // İmza: alanlar + ekrandaki kaynak tanımı. Görsel/yazı değişiklikleri imzayı etkilemez.
