@@ -432,3 +432,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   - karpathy-guidelines (multica-ai/andrej-karpathy-skills, MIT): kod yazarken dikkat kuralları.
   - ui-ux-pro-max (nextlevelbuilder/ui-ux-pro-max-skill, MIT): arayüz tasarım rehberi; yerel CSV arama betiği, ağ erişimi yok. Test klasörü alınmadı.
 - Kurulmayanlar: everything-claude-code (1092 skill, 1415 betik, hook'lar), superpowers (oturum başı hook, zorunlu iş akışları), mattpocock/skills (TypeScript odaklı). Gerekçe: incelenemeyecek kadar büyük / iş akışını değiştiren hook'lar.
+
+## Depo Haritası (17.12.2026) — yalnız arayüz, SQL yok
+- Depo > "Depo Haritası" sekmesi: DEPO 1 (B1 118 + B2 88) ve DEPO 2 (B1 152 + B2 74) kare düzeni; renkler Boş / Dolu / Sevkiyata ayrıldı / Kontrol gerekli; kareye dokununca içindeki BigBag ve Detay.
+- Konum kodu mevcut `bigbag_bolgesi` alanına yazılır: `D1-B1-05/03` (depo-bölge-kolon/sıra). Yeni Giriş ve BigBag detayında "Haritadan seç" (yalnız boş kareler seçilir). Bir kareye tek BigBag; kontrol arayüzde, veritabanında değil.
+- Durum: DOLU = DEPO SEVK; SEVKİYATA AYRILDI = DEPO SEVK + kayıtlı sevkiyat listesinde; KONTROL = KARANTINA veya aynı karede 2+ BigBag. SATILDI / AGROMELDEN BESLEME haritada sayılmaz. Eski serbest yazımlı bölgeler "Haritada yeri olmayan" listesinde.
+- Dosyalar: src/modules/Depo/depoHaritasi.js, DepoHaritasi.jsx, depoHaritasi.css; DepoPage.jsx, App.jsx (context'e `kayitlar`). Test: tests/depo-haritasi.test.mjs; 233/233, derleme hatasız. Canlı: dalda, deploy bekliyor.

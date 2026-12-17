@@ -17,7 +17,7 @@
 ## Son durum (17.12.2026) — yeni oturum buradan başlar
 - Çalışma dalı: `claude/handover-env-example`. main = canlı (Vercel). main'e push yalnız kullanıcı onayıyla.
 - Canlı SQL: V8N vardiya belgeleri, V8O canlı akış uygulandı. V8P (supabase/migrations/20261217140000_csr_v8p_gunluk_belgeler.sql) TASLAK: test/rollback/UI yok, canlıya verilmedi.
-- Canlı UI: main a733446. Dalda bekleyen (Vercel limiti yüzünden, toplu deploy edilecek): kart tasarımı v2, Kalite kartı, iade Depo sekmesi, Onay Bekleyenler görünümü, ortak sekme menüsü (src/csr-tema.css), arşiv görselleri, dolum formu Çuval No.
+- Canlı UI: main a733446. Dalda bekleyen (Vercel limiti yüzünden, toplu deploy edilecek): kart tasarımı v2, Kalite kartı, iade Depo sekmesi, Onay Bekleyenler görünümü, ortak sekme menüsü (src/csr-tema.css), arşiv görselleri, dolum formu Çuval No, Depo Haritası (DEPO 1/2, konum kodu D1-B1-05/03, SQL yok).
 - Sıradaki: 1) onayla toplu Vercel deploy  2) V8P tamamla  3) görünüm iyileştirmeleri (modül başlık şeridi, formlar, Bakım/Arıtma/Vardiya).
 - Ayrıntılı geçmiş: DEGISIKLIK-GECMISI-QR.md (gerekirse yalnız ilgili bölümü oku, tamamını değil).
 - Yerel test: `npm test`, `npm run build`; DB testleri supabase/test-local (calistir.sh).

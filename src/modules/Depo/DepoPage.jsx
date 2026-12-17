@@ -4,6 +4,7 @@ import AraSiloDepo from '../../components/AraSiloDepo.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
 import ListeSecimi from './ListeSecimi.jsx'
 import DepoOzet from './DepoOzet.jsx'
+import DepoHaritasi, { KonumSecici } from './DepoHaritasi.jsx'
 import { QRCodeSVG } from 'qrcode.react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { gorunurYenileme } from '../../components/gorunurYenileme.js'
@@ -179,6 +180,7 @@ export default function DepoPage({ context, onStockRefresh }) {
     yeniGorselSecildi,
     yeniKayitEkle
   } = context
+  const tumKayitlar = context.kayitlar || genelFiltreliKayitlar
 
   const [depoB5Yetki,setDepoB5Yetki]=useState(null)
   const [depoB5Hata,setDepoB5Hata]=useBildirimState('')
@@ -242,6 +244,7 @@ export default function DepoPage({ context, onStockRefresh }) {
               { id: 'dashboard', label: 'Depo Ana Sayfa', icon:'⌂', activeBg: '#15803d' },
               { id: 'ekle', label: 'Yeni Giriş', icon:'＋', activeBg: '#15803d' },
               { id: 'qr', label: 'QR / Kod Sorgu', icon:'▦', activeBg: '#16a34a' },
+              { id: 'harita', label: 'Depo Haritası', icon:'▦', activeBg: '#15803d' },
               { id: 'liste', label: `BigBag Listesi (${genelFiltreliKayitlar.length})`, icon:'▤', activeBg: '#15803d' },
               ...(depoIzin.sevkOku
                 ? [{ id: 'sevkiyat', label: 'Sevkiyat Formu', icon:'🚚', activeBg: '#0f766e' }]
@@ -251,7 +254,7 @@ export default function DepoPage({ context, onStockRefresh }) {
               ...(QR_CUVAL_ACIK?[]:[{id:'ara',label:'Ara Ürün Çuvalları',icon:'▣',activeBg:'#15803d'}]),
               {id:'rapor',label:'Stok Raporları',icon:'▥',activeBg:'#15803d'},
               {id:'iade',label:'BigBag İadeleri',icon:'↩',activeBg:'#7c3aed'}
-            ].filter(t => ({dashboard: depoIzin.liste, liste: depoIzin.liste, ekle: depoIzin.ekle, qr: depoIzin.qr, sevkiyat: depoIzin.sevkOku,teslim:teslimYetki,silo:siloYetki,ara:siloYetki,rapor:raporYetki,iade:Boolean(context.iadeDurum)})[t.id]).map(t => (
+            ].filter(t => ({dashboard: depoIzin.liste, harita: depoIzin.liste, liste: depoIzin.liste, ekle: depoIzin.ekle, qr: depoIzin.qr, sevkiyat: depoIzin.sevkOku,teslim:teslimYetki,silo:siloYetki,ara:siloYetki,rapor:raporYetki,iade:Boolean(context.iadeDurum)})[t.id]).map(t => (
               <button
                 key={t.id}
                 type="button"
@@ -261,6 +264,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                     setSeciliListeFiltre(null)
                     setArama('')
                   }
+                  if (t.id === 'harita' && depoIzin.sevkOku) kayitliSevkiyatListeleriniGetir()
                   if (t.id === 'sevkiyat') {
                     setSevkiyatMesaji('')
                     kayitliSevkiyatListeleriniGetir()
@@ -274,6 +278,7 @@ export default function DepoPage({ context, onStockRefresh }) {
             ))}
           </nav>
 
+          {sekme === 'harita' && depoIzin.liste && <DepoHaritasi kayitlar={tumKayitlar} sevkiyatListeleri={kayitliSevkiyatListeleri} onBigBag={k => setDetayKayit({ ...k, urun_kodu: rLdpeKodNormalizeEt(k.urun_kodu) })} />}
           {sekme === 'iade' && context.iadeDurum && <Suspense fallback={<p role="status">İadeler açılıyor…</p>}><IadePanel onStockRefresh={onStockRefresh} /></Suspense>}
           {depoB5Hata&&<div className="no-print" role="alert" style={{color:'#991b1b',padding:8}}>Yeni depo bölümlerinin yetkisi okunamadı: {depoB5Hata}</div>}
           {B5_AKTIF && siloYetki && <AraSiloDepo section={sekme} qrModu={QR_CUVAL_ACIK} onStockRefresh={onStockRefresh} onBag={k=>{setPrintError('');setDetayKayit(null);setSeciliEtiket({...k,_b5:true})}} onSiloBag={depoIzin.ekle?kod=>{setKaynak('HOMOJENİZASYON SİLOSU');setUrunKodu(kod);setMiktar('');setSekme('ekle')}:undefined} />}
@@ -745,7 +750,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                   </label>
 
                   <label style={labelStil}>BİGBAG BÖLGESİ
-                    <input disabled={!(depoIzin.genel || depoIzin.sinirli)} type="text" value={detayKayit.bigbag_bolgesi || ''} onChange={e => setDetayKayit({ ...detayKayit, bigbag_bolgesi: e.target.value })} placeholder="Örn: A-1" style={inputStil} />
+                    <KonumSecici disabled={!(depoIzin.genel || depoIzin.sinirli)} deger={detayKayit.bigbag_bolgesi} degistir={v => setDetayKayit(d => ({ ...d, bigbag_bolgesi: v }))} kayitlar={tumKayitlar} sevkiyatListeleri={kayitliSevkiyatListeleri} haricId={detayKayit.id} inputStil={inputStil} />
                   </label>
                 </div>
 
@@ -1122,7 +1127,7 @@ export default function DepoPage({ context, onStockRefresh }) {
 
                   <label style={labelStil}>
                     <AlanEtiketi ikon="📍" baslik="BİGBAG BÖLGESİ" />
-                    <input type="text" value={bigbagBolgesi} onChange={e => setBigbagBolgesi(e.target.value)} placeholder="Örn: A-1" style={inputStil} />
+                    <KonumSecici deger={bigbagBolgesi} degistir={setBigbagBolgesi} kayitlar={tumKayitlar} sevkiyatListeleri={kayitliSevkiyatListeleri} inputStil={inputStil} />
                   </label>
                 </div>
 
