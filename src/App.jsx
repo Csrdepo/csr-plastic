@@ -36,7 +36,7 @@ const IstekPage = lazy(() => import('./modules/Istek/IstekPage.jsx'))
 const UygunsuzlukPage = lazy(() => import('./modules/Uygunsuzluk/UygunsuzlukPage.jsx'))
 const IadeSayfasi = lazy(() => import('./modules/Depo/IadeSayfasi.jsx'))
 const KalitePage = lazy(() => import('./modules/Kalite/KalitePage.jsx'))
-const KysFormPage = lazy(() => import('./modules/KysForm/KysFormPage.jsx'))
+const IsgPage = lazy(() => import('./modules/Isg/IsgPage.jsx'))
 const SevkiyatOnaySayfasi = lazy(() => import('./modules/Depo/SevkiyatOnaySayfasi.jsx'))
 const CanliAkis = lazy(() => import('./modules/CanliAkis/CanliAkis.jsx'))
 const VardiyaBelgeArsivi = lazy(() => import('./modules/VardiyaBelge/VardiyaBelgeArsivi.jsx'))
@@ -146,7 +146,7 @@ export default function App() {
   useEffect(() => {
     let aktif = true
     if (!oturum?.user?.id || !yetkilerHazir) { setIsgYetki(null); return }
-    if (!anaBolum && !isgAcik) supabase.rpc('csr_kys_form_profil').then(({ data, error }) => { if (aktif) setIsgYetki(!error && data && (data.isg_olustur || data.isg_onay) ? data : null) }).catch(() => { if (aktif) setIsgYetki(null) })
+    if (!anaBolum && !isgAcik) supabase.rpc('csr_kys_form_profil').then(({ data, error }) => { if (aktif) setIsgYetki(!error && data && (data.rk_olustur || data.isg_olustur || data.isg_onay) ? data : null) }).catch(() => { if (aktif) setIsgYetki(null) })
     return () => { aktif = false }
   }, [oturum?.user?.id, yetkilerHazir, anaBolum, isgAcik])
   // Kalite kartı: Uygunsuzluk Formu (İstek'i görebilen herkes + amir/kalite) ve iade kalite kararı.
@@ -1967,7 +1967,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     return <Suspense fallback={<p role="status">Uygunsuzluk formu açılıyor…</p>}><UygunsuzlukPage key={oturum.user.id} baslangicSekme={uygSayi>0?'bekleyen':'yeni'} geri={()=>{setUygAcik(false);window.scrollTo(0,0)}}/></Suspense>
   }
   if (oturum && !anaBolum && isgAcik && isgYetki) {
-    return <Suspense fallback={<p role="status">İSG açılıyor…</p>}><KysFormPage key={oturum.user.id} form="İSG.FR.005" geriAd="← Ana sayfa" geri={()=>{setIsgAcik(false);window.scrollTo(0,0)}}/></Suspense>
+    return <Suspense fallback={<p role="status">İSG açılıyor…</p>}><IsgPage key={oturum.user.id} geri={()=>{setIsgAcik(false);window.scrollTo(0,0)}}/></Suspense>
   }
   if (oturum && !anaBolum && kaliteAcik && kaliteKartGorunur) {
     return <Suspense fallback={<p role="status">Kalite açılıyor…</p>}><KalitePage key={oturum.user.id} uygSayi={uygSayi} iadeKarar={Boolean(iadeDurum?.karar)} iadeSayi={iadeDurum?.karar ? iadeSayi : 0} onStockRefresh={verileriGetir} bigbagBul={kaliteBigbagBul} geri={()=>{setKaliteAcik(false);window.scrollTo(0,0)}}/></Suspense>
@@ -2013,7 +2013,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
         <div className="csr-menu-grid">
           {MENU_KARTLARI.filter(k=>kartGorunur(k.id)).map(k=><MenuKart key={k.id} kart={k} kilitli={!oturum} sayac={k.id==='hammadde'?mkkSayi:k.id==='depo'&&iadeDurum&&!iadeDurum.karar?iadeSayi:0} onClick={()=>bolumSec(k.id)}/>)}
           {kaliteKartGorunur && <MenuKart kart={{id:'kalite',baslik:'Kalite',aciklama:iadeDurum?.karar?'Uygunsuzluk formu ve iade kararları':'Uygunsuzluk formu (KYS.FR.010)',renk:'mint'}} sayac={uygSayi+(iadeDurum?.karar?iadeSayi:0)} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setKaliteAcik(true);window.scrollTo(0,0)}}/>}
-          {isgYetki && <MenuKart kart={{id:'isg',baslik:'İSG',aciklama:'İş Kazası Bildirim Formu (İSG.FR.005)',renk:'peach'}} sayac={Number(isgYetki.isg_bekleyen||0)} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setKaliteAcik(false);setIsgAcik(true);window.scrollTo(0,0)}}/>}
+          {isgYetki && <MenuKart kart={{id:'isg',baslik:'İSG',aciklama:'Ramak kala ve iş kazası bildirimleri',renk:'peach'}} sayac={Number(isgYetki.isg_bekleyen||0)+Number(isgYetki.rk_bekleyen||0)} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setKaliteAcik(false);setIsgAcik(true);window.scrollTo(0,0)}}/>}
           {sevkOnayRol && sevkOnayDurum && <MenuKart kart={{id:'sevk-onay',baslik:'Sevkiyat Onayı',aciklama:'Kalite onaylar, stoktan otomatik düşer',renk:'peach',gorsel:'/csr-menu/sevk-onay.svg'}} sayac={Number(sevkOnayDurum.bekleyen||0)} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setSevkOnayAcik(true);window.scrollTo(0,0)}}/>}
           {vbOkurRol && <MenuKart kart={{id:'canli-akis',baslik:'Canlı Akış',aciklama:'Fabrikada şu an olanlar, adım adım',renk:'mint',gorsel:'/csr-menu/canli-akis.svg'}} onClick={()=>{setArsivMenu(false);setAnaBolum(null);setFormlarAcik(false);setOnayAcik(false);setIkAcik(false);setUygAcik(false);setIadeAcik(false);setSevkOnayAcik(false);setCanliAcik(true);window.scrollTo(0,0)}}/>}
           {oturum && <MenuKart kart={{id:'bildirim',baslik:'Bildirim Merkezi',aciklama:'İş emri duyuruları, uyarılar, ayarlar',renk:'cream',gorsel:'/csr-menu/bildirim.svg'}} sayac={bildirimler.say} onClick={bildirimMerkeziAc}/>}

@@ -32,3 +32,11 @@ export function isKazasiHatalari(f) {
     !/^\d{4}-\d{2}-\d{2}/.test(String(f.kaza_tarihi || '')) && 'Kaza tarihi', String(f.olay || '').trim().length < 3 && 'Yaralanmaya neden olan olay'].filter(Boolean)
 }
 
+
+// İSG.FR.007 Ramak Kala Olay Bildirim
+export const RISKLER = [['DUSUK', 'Düşük / Yeşil'], ['ORTA', 'Orta / Sarı'], ['YUKSEK', 'Yüksek / Kırmızı']]
+export const BOS_RK = () => ({ olay_tarihi: bugun(), olay_saati: '', gorevi: '', taniklar: '', bolum: '', yonetici: '', aciklama: '', oneriler: '' })
+export function rkHatalari(f) {
+  return [!/^\d{4}-\d{2}-\d{2}/.test(String(f.olay_tarihi || '')) && 'Tarih', String(f.bolum || '').trim().length < 2 && 'Gözlem yapılan bölüm',
+    String(f.aciklama || '').trim().length < 3 && 'Açıklama'].filter(Boolean)
+}

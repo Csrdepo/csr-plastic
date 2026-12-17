@@ -554,3 +554,7 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test `supabase/test-local/21_isg_fr005_test.sql` 13/13.
 - UI: `IsKazasiFormu.jsx` + `isgKurallari.js` (alan listesi), KysFormPage'e eklendi; ana sayfada yeni "İSG" kartı (yetkisi olanlara, bekleyen sayısıyla). Katalog 44 form (bolum ISG). npm test 258/258, build OK.
 - SQL 21 CANLIDA (CSR_21_OK).
+
+## 17.12.2026 — İSG.FR.007 Ramak Kala Olay Bildirim Formu (SQL 22 + UI)
+- SQL 22: tüm personel doldurur → vardiya amiri onayı (AMIR_ONAYI; amir kendi doldurduysa atlanır) → İSG değerlendirmesi (Gülcan/Seçil/Yıldız: risk Düşük/Orta/Yüksek, acil faaliyet, düzeltici/önleyici faaliyet satırları, araştırma gerekli mi) → ONAYLANDI. Kendi formunu onaylayamaz. Görünürlük: dolduran + amirler + İSG onaylayanları. No RK-YYYYMM-nnn. Yerel test 14/14.
+- UI: RamakKalaFormu.jsx, İSG kartı artık menü (IsgPage): Ramak Kala (herkes) + İş Kazası (yetkililer). Katalog 45. npm test 259/259, build OK.

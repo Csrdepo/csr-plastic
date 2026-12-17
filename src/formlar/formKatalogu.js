@@ -143,6 +143,9 @@ export const FORMLAR = [
     ['Tıbbi Müdahale', ['Yapıldı mı', 'Yapan kişi', 'Yer / il / ilçe', 'Tarih / saat', 'SGK bildirim tarihi / saati']],
     ['İş Kazası', ['Kişi sayısı', 'İl / ilçe', 'Kaza tarihi / saati', 'Adres', 'Yer / bölüm', 'Sebep açıklama', 'Sebep', 'Sebep olan araç-gereç']],
     ['Şahitler', ['TC', 'Ad soyad', 'E-posta', 'Telefon', 'Adres']]] },
+  { no: 'İSG.FR.007', bolum: 'ISG', ad: 'Ramak Kala Olay Bildirim Formu', alanlar: [
+    ['A. Bildiren kişi', ['Raporlayan (İsim-İmza)', 'Tarih / Saat', 'Görevi', 'Görgü tanıklarının isimleri', 'Gözlem yapılan bölüm', 'Gözlem yapılan bölümden sorumlu yönetici', 'Ramak kala / olay hakkında açıklama', 'Öneriler']],
+    ['B. İSG uzmanı', ['Risk derecelendirme (Düşük-Yeşil / Orta-Sarı / Yüksek-Kırmızı)', 'Acil önleyici faaliyet(ler)', 'Düzeltici/önleyici faaliyetler (No / Aksiyon / Sorumlu / Hedef tarih / Kapanma onayı / Tarih)', 'Araştırma formu gerekli mi (Evet / Hayır)', 'İSG uzmanı (İsim-İmza) / Tarih', 'Sorumlu departman/bölüm yöneticisi (İmza) / Tarih']]] },
   { no: 'İK.FR.048', bolum: 'IK', ad: 'Şikâyet Kayıt Formu', alanlar: [
     ['Şikâyet', ['Şikâyet No', 'Şikâyet Tarihi', 'Şikâyet Sahibi Adı / Soyadı', 'Şikâyetin Konusu', 'Olayın Yeri', 'Şikâyet Nedeni']],
     ['Değerlendirme', ['Yapılacak İşlem (vardiya amiri)', 'Sonuç (İnsan Kaynakları)', 'Onay Tarihi', 'Etik Kurul Onayı']]] },

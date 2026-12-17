@@ -156,3 +156,10 @@ test('İSG.FR.005 iş kazası: zorunlu alanlar ve TC', async () => {
   assert.equal(new Set(anahtarlar).size, anahtarlar.length)
   assert.ok(anahtarlar.every(k => /^[a-z_]+$/.test(k)))
 })
+
+test('İSG.FR.007 ramak kala: zorunlu alanlar', async () => {
+  const { rkHatalari, BOS_RK, RISKLER } = await import('../src/modules/KysForm/isgKurallari.js')
+  assert.equal(rkHatalari({ ...BOS_RK(), bolum: 'Depo', aciklama: 'Forklift' }).length, 0)
+  assert.equal(rkHatalari({ olay_tarihi: '', bolum: '', aciklama: '' }).length, 3)
+  assert.deepEqual(RISKLER.map(r => r[0]), ['DUSUK', 'ORTA', 'YUKSEK'])
+})
