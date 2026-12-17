@@ -4,7 +4,8 @@ import { NumuneFormu, NumuneGorunum } from './NumuneFormu.jsx'
 import { DurumBildirimFormu, DurumBildirimGorunum } from './DurumBildirimFormu.jsx'
 import { MalzemeFormu, MalzemeGorunum } from './MalzemeFormu.jsx'
 import { SikayetFormu, SikayetGorunum } from './SikayetFormu.jsx'
-import { FR014, FR006, FR048, DURUM, MALZEME_KARAR, ONCELIKLER, adlar, tarih } from './kysFormKurallari.js'
+import { KontrolOnayFormu, KontrolOnayGorunum, ayYaz } from './KontrolOnayFormu.jsx'
+import { FR014, FR006, FR048, FR020, DURUM, MALZEME_KARAR, ONCELIKLER, adlar, tarih } from './kysFormKurallari.js'
 import '../../formlar/formlar.css'
 import '../IK/ik.css'
 import '../Uygunsuzluk/uygunsuzluk.css'
@@ -14,10 +15,10 @@ async function rpc(ad, p) { const { data, error } = await supabase.rpc(ad, p); i
 
 // KYS.FR.014 (Numune Gönderim) ve KYS.FR.036 (Durum Bildirim) ortak sayfası: yeni / formlarım / bekleyen / tümü.
 export default function KysFormPage({ form, geri, bigbagBul, geriAd = '← Kalite' }) {
-  const fr014 = form === FR014, fr006 = form === FR006, fr048 = form === FR048
+  const fr014 = form === FR014, fr006 = form === FR006, fr048 = form === FR048, fr020 = form === FR020
   // Form → profil anahtarları (sunucu csr_kys.kf_yetki ile aynı)
-  const A = fr048 ? { o: 'sk_olustur', k: 'sk_karar', b: 'sk_bekleyen' } : fr006 ? { o: 'fr006_olustur', k: 'fr006_onay', b: 'fr006_bekleyen' } : fr014 ? { o: 'fr014_olustur', k: 'fr014_onay', b: 'fr014_bekleyen' } : { o: 'fr036_olustur', k: 'fr036_degerlendir', b: 'fr036_acik' }
-  const onayli = fr014 || fr006 || fr048
+  const A = fr020 ? { o: 'fr020_olustur', k: 'fr020_onay', b: 'fr020_bekleyen' } : fr048 ? { o: 'sk_olustur', k: 'sk_karar', b: 'sk_bekleyen' } : fr006 ? { o: 'fr006_olustur', k: 'fr006_onay', b: 'fr006_bekleyen' } : fr014 ? { o: 'fr014_olustur', k: 'fr014_onay', b: 'fr014_bekleyen' } : { o: 'fr036_olustur', k: 'fr036_degerlendir', b: 'fr036_acik' }
+  const onayli = fr014 || fr006 || fr048 || fr020
   const [profil, setProfil] = useState(null), [hata, setHata] = useState(''), [mesaj, setMesaj] = useState('')
   const [sekme, setSekme] = useState(null), [liste, setListe] = useState(null), [secili, setSecili] = useState(null), [duzeltilen, setDuzeltilen] = useState(null)
   const kilit = useRef(false)
@@ -60,19 +61,19 @@ export default function KysFormPage({ form, geri, bigbagBul, geriAd = '← Kalit
   }
 
   const sekmeSec = s => { setSekme(s); setSecili(null); setDuzeltilen(null); setMesaj(''); setHata('') }
-  const sekmeler = yetki ? [...(yetki.olustur ? [['yeni', fr048 ? 'Yeni şikâyet' : fr006 ? 'Yeni form' : fr014 ? 'Yeni numune formu' : 'Yeni bildirim']] : []), ['benim', 'Formlarım'],
+  const sekmeler = yetki ? [...(yetki.olustur ? [['yeni', fr020 ? 'Yeni kontrol formu' : fr048 ? 'Yeni şikâyet' : fr006 ? 'Yeni form' : fr014 ? 'Yeni numune formu' : 'Yeni bildirim']] : []), ['benim', 'Formlarım'],
     ...(yetki.karar ? [['bekleyen', `${fr048 ? 'Onay bekleyenler' : fr006 ? 'Karar bekleyenler' : fr014 ? 'Onay bekleyenler' : 'Açık bildirimler'}${bekSayi ? ` (${bekSayi})` : ''}`]] : []), ...(yetki.tumu ? [['tumu', 'Tüm formlar']] : [])] : []
 
   let icerik
   if (!profil && hata) icerik = <p role="alert" className="ik-hata">{hata}</p>
   else if (!profil || !sekme) icerik = <p role="status">Yükleniyor…</p>
-  else if (duzeltilen) icerik = fr048 ? <SikayetFormu profil={profil} mevcut={duzeltilen} gonder={gonder} /> : fr006 ? <MalzemeFormu profil={profil} mevcut={duzeltilen} gonder={gonder} /> : <NumuneFormu profil={profil} mevcut={duzeltilen} gonder={gonder} bigbagBul={bigbagBul} />
-  else if (sekme === 'yeni') icerik = fr048 ? <SikayetFormu key={mesaj} profil={profil} gonder={gonder} /> : fr006 ? <MalzemeFormu key={mesaj} profil={profil} gonder={gonder} /> : fr014 ? <NumuneFormu key={mesaj} profil={profil} gonder={gonder} bigbagBul={bigbagBul} /> : <DurumBildirimFormu key={mesaj} profil={profil} gonder={gonder} />
+  else if (duzeltilen) icerik = fr020 ? <KontrolOnayFormu mevcut={duzeltilen} gonder={gonder} /> : fr048 ? <SikayetFormu profil={profil} mevcut={duzeltilen} gonder={gonder} /> : fr006 ? <MalzemeFormu profil={profil} mevcut={duzeltilen} gonder={gonder} /> : <NumuneFormu profil={profil} mevcut={duzeltilen} gonder={gonder} bigbagBul={bigbagBul} />
+  else if (sekme === 'yeni') icerik = fr020 ? <KontrolOnayFormu key={mesaj} gonder={gonder} /> : fr048 ? <SikayetFormu key={mesaj} profil={profil} gonder={gonder} /> : fr006 ? <MalzemeFormu key={mesaj} profil={profil} gonder={gonder} /> : fr014 ? <NumuneFormu key={mesaj} profil={profil} gonder={gonder} bigbagBul={bigbagBul} /> : <DurumBildirimFormu key={mesaj} profil={profil} gonder={gonder} />
   else if (secili) {
     const kararVer = yetki.karar && (fr006 || secili.olusturan_uid !== profil.uid || profil.rol === 'sistem_sahibi')
     icerik = <>
       <div className="ik-arac no-print"><button type="button" onClick={() => { setSecili(null); yukle() }}>← Liste</button><button type="button" onClick={() => window.print()}>Yazdır</button></div>
-      {fr048 ? <SikayetGorunum key={secili.surum} k={secili} profil={profil} cagir={cagir} /> : fr006 ? <MalzemeGorunum key={secili.surum} k={secili} kararVer={kararVer} cagir={cagir} /> : fr014 ? <NumuneGorunum k={secili} kararVer={kararVer} cagir={cagir} /> : <DurumBildirimGorunum key={secili.surum} k={secili} kararVer={kararVer} cagir={cagir} />}
+      {fr020 ? <KontrolOnayGorunum k={secili} kararVer={kararVer} cagir={cagir} /> : fr048 ? <SikayetGorunum key={secili.surum} k={secili} profil={profil} cagir={cagir} /> : fr006 ? <MalzemeGorunum key={secili.surum} k={secili} kararVer={kararVer} cagir={cagir} /> : fr014 ? <NumuneGorunum k={secili} kararVer={kararVer} cagir={cagir} /> : <DurumBildirimGorunum key={secili.surum} k={secili} kararVer={kararVer} cagir={cagir} />}
       {onayli && sekme === 'benim' && secili.durum === 'DUZELTME' && <button type="button" className="ik-ana-buton no-print" onClick={() => setDuzeltilen(secili)}>Düzelt ve yeniden gönder</button>}
       {(secili.gecmis || []).length > 0 && <details className="ik-gecmis no-print"><summary>İşlem geçmişi</summary><ul>
         {secili.gecmis.map((g, i) => <li key={i}>{new Date(g.zaman).toLocaleString('tr-TR')} · {g.islem} · {g.yapan || '—'}{g.gerekce ? ` — ${g.gerekce}` : ''}</li>)}</ul></details>}
@@ -82,7 +83,7 @@ export default function KysFormPage({ form, geri, bigbagBul, geriAd = '← Kalit
     {liste && !liste.length && <p>{sekme === 'bekleyen' ? 'Bekleyen form yok.' : 'Kayıt yok.'}</p>}
     <div className="ik-liste">{(liste || []).map(k => <button type="button" key={k.id} className="ik-kart" onClick={() => ac(k)}>
       <strong>{k.belge_no} · {tarih(k.olusturma_zamani)}{sekme !== 'benim' ? ` · ${k.olusturan}` : ''}</strong>
-      <span>{fr048 ? String(k.veri?.konu || '').slice(0, 100) : fr006 ? `${[k.veri?.lot, k.veri?.urun_kodu].filter(Boolean).join(' · ')} — ${String(k.veri?.tanim || '').slice(0, 80)}${k.degerlendirme?.karar ? ` — ${MALZEME_KARAR[k.degerlendirme.karar] || ''}` : ''}`
+      <span>{fr020 ? `${k.veri?.klasor || ''} · ${ayYaz(k.veri?.ay)} — ${k.veri?.sonuc === 'UYGUN' ? 'Uygun' : 'Uygunsuz'}${(k.veri?.hatalar || []).length ? ` — ${k.veri.hatalar.length} hatalı form` : ''}` : fr048 ? String(k.veri?.konu || '').slice(0, 100) : fr006 ? `${[k.veri?.lot, k.veri?.urun_kodu].filter(Boolean).join(' · ')} — ${String(k.veri?.tanim || '').slice(0, 80)}${k.degerlendirme?.karar ? ` — ${MALZEME_KARAR[k.degerlendirme.karar] || ''}` : ''}`
         : fr014 ? `${k.veri?.firma || ''} — ${(k.veri?.kalemler || []).map(x => x.urun).join(', ')}`
         : `${k.veri?.ilgili_personel || ''} — ${adlar(ONCELIKLER, [k.veri?.oncelik])} — ${String(k.veri?.gozlem || '').slice(0, 80)}`}</span>
       <span className="ik-durum">{DURUM[k.durum] || k.durum}</span>
@@ -91,7 +92,7 @@ export default function KysFormPage({ form, geri, bigbagBul, geriAd = '← Kalit
 
   return <main className="csr-formlar ik-sayfa">
     <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div>
-      <h1>{fr048 ? 'Şikâyet Kayıt Formu' : fr006 ? 'Uygun Olmayan Malzeme Kontrol Formu' : fr014 ? 'Numune Gönderim Formu' : 'Durum Bildirim Formu'}</h1><span>{profil ? `${profil.ad} · ${form}` : form}</span></div></div>
+      <h1>{fr020 ? 'Kontrol Onay Formu' : fr048 ? 'Şikâyet Kayıt Formu' : fr006 ? 'Uygun Olmayan Malzeme Kontrol Formu' : fr014 ? 'Numune Gönderim Formu' : 'Durum Bildirim Formu'}</h1><span>{profil ? `${profil.ad} · ${form}` : form}</span></div></div>
       <button type="button" className="csr-archive-back" onClick={geri}>{geriAd}</button></header>
     {sekmeler.length > 0 && <div className="ik-sekmeler csr-sekme-bar no-print" role="tablist">{sekmeler.map(([k, ad]) => <button key={k} role="tab" aria-selected={sekme === k} aria-pressed={sekme === k} onClick={() => sekmeSec(k)}>{ad}</button>)}</div>}
     {mesaj && <p role="status" className="ik-basari no-print">{mesaj}</p>}

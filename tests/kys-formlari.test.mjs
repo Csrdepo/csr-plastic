@@ -99,3 +99,13 @@ test('İK.FR.048 şikâyet: SQL 16 akışı ve gizlilik, İK kartında giriş', 
   const ik = readFileSync(new URL('../src/modules/IK/IkPage.jsx', import.meta.url), 'utf8')
   assert.match(ik, /<KysFormPage form="İK.FR.048"/)
 })
+
+test('KYS.FR.020 kontrol onay: SQL 17 kuralları ve Kalite kartı', () => {
+  const s = readFileSync(new URL('../supabase/operations/17_KYS_FR020_Kontrol_Onay.sql', import.meta.url), 'utf8')
+  assert.match(s, /'fr020_olustur', p_rol IN \('kalite','sistem_sahibi'\)/)
+  assert.match(s, /'fr020_onay',\s+p_rol IN \('vardiya_sevkiyat','sistem_sahibi'\)/)
+  assert.match(s, /Bu klasör ve ay için kontrol formu zaten var/)
+  assert.doesNotMatch(s, /bigbag_kayitlari|csr_hammadde\./)
+  const k = readFileSync(new URL('../src/modules/Kalite/KalitePage.jsx', import.meta.url), 'utf8')
+  assert.match(k, /KYS\.FR\.020/)
+})
