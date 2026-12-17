@@ -523,3 +523,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Tüm personel doldurur (İK kartı → "📝 Şikâyet Kayıt Formu") → vardiya amiri "yapılacak işlem" yazıp onaylar (kendi şikâyetini değil) → Gülcan (İK) ya da Seçil (vardiya_izleme) "sonuç" yazıp onaylar → ARŞİV. Her aşamada düzeltme istenebilir.
 - Gizlilik: yalnız şikâyet sahibi, vardiya amirleri, İK, Seçil, sistem sahibi görür (Kalite görmez). No SK-YYYYMM-nnn. Etik kurul onayı basılı formda boş imza satırı.
 - Yerel test supabase/test-local/16_ik_fr048_test.sql 17/17. Katalog 40 form. npm test 253/253, build OK.
+- CANLI: SQL 16 kullanıcı çalıştırdı (CSR_16_OK). UI dalda, toplu deploy bekliyor.
