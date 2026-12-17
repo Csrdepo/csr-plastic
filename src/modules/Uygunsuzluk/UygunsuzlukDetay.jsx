@@ -5,7 +5,7 @@ import { SURECLER, SONUCLAR, DOFLAR, DURUM, ISLEM, tarih, zamanYaz, degerlendirm
 
 // KYS.FR.010 dolu hali (2 sayfa, yazdırılabilir). mod: 'amir' → Onayla / Düzeltme iste; 'kalite' → değerlendirme.
 export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt, profil }) {
-  const [atama, setAtama] = useState({ uid: u.atanan_uid || '', termin: '', not: '' }), [cevap, setCevap] = useState('')
+  const [atama, setAtama] = useState({ uid: u.atanan_uid || '', termin: '', not: '' }), [cevap, setCevap] = useState(''), [islem, setIslem] = useState('')
   const [gerekce, setGerekce] = useState(''), [d, setD] = useState({ degerlendirme: '', sonuc: '', dof: '', dof_no: '' })
   const [mesaj, setMesaj] = useState(''), [yaz, setYaz] = useState(false), kilit = useRef(false)
   async function cagir(ad, p, onayMetni) {
@@ -84,20 +84,26 @@ export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt, profil }) 
     </div>}
     {mod === 'kalite' && kaliteSirasi && <div className="ik-karar no-print">
       {u.termin_doldu && <p className="ik-uyari">Termin doldu ({tarih(u.termin)}). Formu kapatın ya da ek termin verin.</p>}
-      <h3>{u.atanan ? 'Ek termin / yeniden ata' : 'Sorumluya ata (termin ile)'}</h3>
+      <fieldset className="ik-secenek"><legend>Ne yapılacak?</legend>
+        <label><input type="radio" name="uyg-islem" checked={islem === 'ata'} onChange={() => { setIslem('ata'); setMesaj('') }} />{u.atanan ? 'Ek termin ver / yeniden ata' : 'Sorumluya ata (termin ile)'}</label>
+        <label><input type="radio" name="uyg-islem" checked={islem === 'kapat'} onChange={() => { setIslem('kapat'); setMesaj('') }} />Değerlendir ve kapat</label>
+      </fieldset>
+      {islem === 'ata' && <>
       <div className="ik-izgara">
         <label>Sorumlu<select value={atama.uid} onChange={e => setAtama(o => ({ ...o, uid: e.target.value }))}><option value="">Seçin</option>
           {(profil?.atanacaklar || []).map(k => <option key={k.uid} value={k.uid}>{k.ad}</option>)}</select></label>
         <label>Termin<input type="date" value={atama.termin} onChange={e => setAtama(o => ({ ...o, termin: e.target.value }))} /></label>
         <label className="ik-genis">Not (isteğe bağlı)<input value={atama.not} maxLength={2000} onChange={e => setAtama(o => ({ ...o, not: e.target.value }))} /></label>
       </div>
-      <div className="ik-karar-butonlar"><button type="button" disabled={yaz} onClick={ata}>{u.atanan ? 'Ek termin ver' : 'Ata'}</button></div>
-      <h3>Değerlendir ve kapat</h3>
+      <div className="ik-karar-butonlar"><button type="button" className="ik-ana-buton" disabled={yaz} onClick={ata}>{u.atanan ? 'Ek termin ver' : 'Ata ve bildir'}</button></div>
+      </>}
+      {islem === 'kapat' && <>
       <label>Uygunsuzluğun değerlendirilmesi<textarea rows={5} maxLength={6000} value={d.degerlendirme} onChange={e => setD(o => ({ ...o, degerlendirme: e.target.value }))} /></label>
       <fieldset className="ik-secenek"><legend>Sonuç</legend>{SONUCLAR.map(([k, ad]) => <label key={k}><input type="radio" name="sonuc" checked={d.sonuc === k} onChange={() => setD(o => ({ ...o, sonuc: k }))} />{ad}</label>)}</fieldset>
       <fieldset className="ik-secenek"><legend>DÖF</legend>{DOFLAR.map(([k, ad]) => <label key={k}><input type="radio" name="dof" checked={d.dof === k} onChange={() => setD(o => ({ ...o, dof: k }))} />{ad}</label>)}</fieldset>
       {d.dof === 'GEREKLI' && <label>DÖF No<input value={d.dof_no} maxLength={100} onChange={e => setD(o => ({ ...o, dof_no: e.target.value }))} /></label>}
       <div className="ik-karar-butonlar"><button type="button" className="ik-ana-buton" disabled={yaz} onClick={degerlendir}>Değerlendirmeyi kaydet ve kapat</button></div>
+      </>}
     </div>}
     {duzelt && u.durum === 'DUZELTME' && <button type="button" className="ik-ana-buton no-print" onClick={duzelt}>Düzelt ve yeniden gönder</button>}
     {mesaj && <p role="alert" className="ik-hata">{mesaj}</p>}
