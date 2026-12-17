@@ -548,3 +548,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Duyuru penceresinde cihazda telefon bildirimi kapalıysa "Telefon bildirimini aç" düğmesi (canlıda 28 kişiden 3'ü açık).
 - Yerel test supabase/test-local/20_duyuru_bildirim_test.sql OK. npm test 257/257, build OK. api değişikliği main deploy ile canlıya çıkar.
 - CANLI: SQL 20 kullanıcı çalıştırdı (CSR_20_OK, 28 alıcı, telefonu açık 3). api/csr-push.js + UI toplu deploy bekliyor.
+
+## 17.12.2026 — İSG.FR.005 İş Kazası Bildirim Formu (SQL 21 + UI)
+- SQL 21 (`21_ISG_FR005_Is_Kazasi.sql`): form no KZ-YYYYMM-nnn. Dolduran: vardiya amirleri, şefler, İK, Seçil Hanım, Yıldız Hanım. Onaylayan: İK (Gülcan), Seçil, Yıldız; kendi formunu onaylayamaz. Onayda SGK bildirim tarihi/saati kaydedilir. Gizli: yalnız dolduran + onaylayanlar görür.
+- Yerel test `supabase/test-local/21_isg_fr005_test.sql` 13/13.
+- UI: `IsKazasiFormu.jsx` + `isgKurallari.js` (alan listesi), KysFormPage'e eklendi; ana sayfada yeni "İSG" kartı (yetkisi olanlara, bekleyen sayısıyla). Katalog 44 form (bolum ISG). npm test 258/258, build OK.

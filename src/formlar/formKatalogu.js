@@ -9,7 +9,7 @@ import { BASVURU_TURLERI } from '../modules/Istek/data/basvuruTurleri.js'
 export { ILK_YAYIN, revizyonMetni, revizyonGecmisi, formUstBilgi, formEtiketMetni } from './formUstBilgi.js'
 
 export const BOLUMLER = {
-  URT: 'Üretim / Ayrıştırma / Forklift', HMD: 'Hammadde', DPL: 'Depo', CEV: 'Arıtma', BKM: 'Bakım', YNT: 'Yönetim', IK: 'İnsan Kaynakları', KYS: 'Kalite Yönetim Sistemi', IDA: 'İdari İşler',
+  URT: 'Üretim / Ayrıştırma / Forklift', HMD: 'Hammadde', DPL: 'Depo', CEV: 'Arıtma', BKM: 'Bakım', YNT: 'Yönetim', IK: 'İnsan Kaynakları', KYS: 'Kalite Yönetim Sistemi', IDA: 'İdari İşler', ISG: 'İş Sağlığı ve Güvenliği',
 }
 
 const anahtarlar = o => Object.keys(o).filter(k => k !== 'id').sort()
@@ -136,6 +136,13 @@ export const FORMLAR = [
   { no: 'İDA.FR.001', bolum: 'IDA', ad: 'Duyuru Formu', alanlar: [
     ['Duyuru', ['Duyuru tarihi', 'Başlık', 'Toplantı/etkinlik tarihi, saati, yeri (varsa)', 'Duyuru metni (maddeler)', 'Yayın bitiş tarihi']],
     ['İmza', ['Kalite Yönetim Sorumlusu', 'Mali ve İdari İşler Müdürü / İş Veren Vekili']]] },
+  { no: 'İSG.FR.005', bolum: 'ISG', ad: 'İş Kazası Bildirim Formu', alanlar: [
+    ['İşyeri', ['İl', 'Vardiya başlangıç/bitiş saati', 'Adres', 'Unvan', 'Telefon / Faks', 'Kaza sonrası işyeri durumu']],
+    ['Sigortalı', ['Ad soyad', 'TC kimlik no', 'İşe giriş tarihi', 'Görevi', 'Ücretli izin gün sayısı', 'Adres / il / ilçe', 'Mesleki eğitim', 'İSG eğitimi', 'Kaza günü işbaşı saati', 'Kazadan sonra ne yaptı', 'İşi bırakma tarihi/saati', 'Genel faaliyet', 'Özel faaliyet', 'Kullandığı araç-gereç', 'Yaralanmaya neden olan olay', 'Yaranın türü', 'Vücuttaki yeri', 'Neden olan araç-gereç']],
+    ['Kaza Sonucu', ['İş göremezlik', 'İşgünü kaybı', 'Gerçekleştiği yer', 'Ortam', 'Çalışılan ortam', 'Çalışılan çevre']],
+    ['Tıbbi Müdahale', ['Yapıldı mı', 'Yapan kişi', 'Yer / il / ilçe', 'Tarih / saat', 'SGK bildirim tarihi / saati']],
+    ['İş Kazası', ['Kişi sayısı', 'İl / ilçe', 'Kaza tarihi / saati', 'Adres', 'Yer / bölüm', 'Sebep açıklama', 'Sebep', 'Sebep olan araç-gereç']],
+    ['Şahitler', ['TC', 'Ad soyad', 'E-posta', 'Telefon', 'Adres']]] },
   { no: 'İK.FR.048', bolum: 'IK', ad: 'Şikâyet Kayıt Formu', alanlar: [
     ['Şikâyet', ['Şikâyet No', 'Şikâyet Tarihi', 'Şikâyet Sahibi Adı / Soyadı', 'Şikâyetin Konusu', 'Olayın Yeri', 'Şikâyet Nedeni']],
     ['Değerlendirme', ['Yapılacak İşlem (vardiya amiri)', 'Sonuç (İnsan Kaynakları)', 'Onay Tarihi', 'Etik Kurul Onayı']]] },

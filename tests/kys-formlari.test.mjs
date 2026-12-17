@@ -147,3 +147,12 @@ test('SQL 20: duyuru yayınlanınca zil + telefon bildirimi (yapan hariç), hata
   const z = readFileSync(new URL('../src/components/ArizaBildirimleri.jsx', import.meta.url), 'utf8')
   assert.match(z, /duyuru:\['📢','green'\]/)
 })
+
+test('İSG.FR.005 iş kazası: zorunlu alanlar ve TC', async () => {
+  const { isKazasiHatalari, ISG_BOLUMLER } = await import('../src/modules/KysForm/isgKurallari.js')
+  assert.equal(isKazasiHatalari({ sigortali_ad: 'Ali Veli', tc: '12345678901', kaza_tarihi: '2026-12-17', olay: 'Yanık' }).length, 0)
+  assert.deepEqual(isKazasiHatalari({ sigortali_ad: 'Al', tc: '0234', kaza_tarihi: '', olay: '' }).length, 4)
+  const anahtarlar = ISG_BOLUMLER.flatMap(([, a]) => a.map(x => x[0]))
+  assert.equal(new Set(anahtarlar).size, anahtarlar.length)
+  assert.ok(anahtarlar.every(k => /^[a-z_]+$/.test(k)))
+})

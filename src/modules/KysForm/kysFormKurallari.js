@@ -7,6 +7,7 @@ export const FR006 = 'KYS.FR.006'
 export const FR048 = 'İK.FR.048'
 export const FR020 = 'KYS.FR.020'
 export const FR035 = 'KYS.FR.035'
+export const FR005 = 'İSG.FR.005'
 export const MALZEME_BOLUMLER = [['GIRIS_MUAYENE', 'Giriş Muayene'], ['AYRISTIRMA', 'Ayrıştırma'], ['URETIM', 'Üretim'], ['ARITMA', 'Arıtma'],
   ['KURUTMA', 'Kurutma'], ['KESME_SOGUTMA', 'Kesme Soğutma'], ['SON_KONTROL', 'Son Kontrol']]
 export const MALZEME_KARAR = { KABUL: 'Kabul — olduğu gibi kullan', RED: 'Red — zayi', SARTLI: 'Şartlı kabul' }
