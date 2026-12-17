@@ -473,13 +473,14 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 ## Canlı yayın a3cb8c0 (17.12.2026 10:41 UTC)
 - Kullanıcı yerelde denedi, onayladı. main 71dfb20 → a3cb8c0 (fast-forward). İçerik: hazır BigBag (eski stok) modu + BigBag no elle, temizlik SQL dosyaları/notları. 239/239, build OK. Vercel iki proje success.
 
-## BigBag etiketi 60x40 mm termal baskı (17.12.2026) — dalda, canlı değil
+## BigBag etiketi 60x40 mm termal baskı (17.12.2026) — CANLI f4898a4
 - Kullanıcı: termal etiket yazıcısı, 60x40 mm. Önceden @page yoktu; etiket ekran ölçüsüyle (320px, QR 160px) basılıyordu, 40 mm'yi aşıyordu.
 - src/modules/Depo/etiketBaski.js: yazdırırken ayrı baskı kopyası (QR SVG kopyalanır, CSR no / ürün / NET KG), @page 60mm 40mm margin 0, QR 30 mm; stil yalnız etiket basılırken eklenir (sevkiyat listesi/formu baskısı etkilenmez); afterprint+1.5 sn sonra temizlenir. Ekrandaki etiket aynı.
 - Test: Chromium PDF tek sayfa 169.9x113.0 pt (=60x40 mm), yazılar taşmıyor. tests/etiket-60x40.test.mjs; npm test/build OK.
 
-## Telefon kamerasıyla QR (17.12.2026) — dalda, canlı değil
+## Telefon kamerasıyla QR (17.12.2026) — CANLI f4898a4
 - QR zaten link (?seri=). Değişiklik: link window.location.origin yerine sabit QR_ADRES (https://csr-plastic-nine.vercel.app, kullanıcı onayladı; VITE_QR_ADRES ile değişebilir) — yerelden basılan etikette localhost yazmasın.
 - ?seri= ile açılınca (depoIzin.qr) BigBag bilgi kartı (detay modalı) açılır; önceden ekleme yetkilide Yeni Giriş formu kopyalanarak açılıyordu. Bulunamazsa bildirim.
 - Not: csrKoduNormalizeEt kısa sayıyı CSR+4 hane yapar (1 → CSR0001); yeni numaralar CSR000001 ise elle '1' araması tutmayabilir — ayrıca bakılacak.
 - tests/qr-telefon.test.mjs; 242/242, build OK.
+- Canlıya alındı: kullanıcı onayı (PC başında değil, 'kendin canlıya ver'), main a3cb8c0 → f4898a4, Vercel iki proje success 12:25 UTC. Gerçek yazıcıda ilk baskı henüz bekleniyor.
