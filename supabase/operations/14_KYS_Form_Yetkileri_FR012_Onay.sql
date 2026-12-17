@@ -1,0 +1,209 @@
+-- CSR 14: KYS form yetkileri kullanıcının istediği gibi + KYS.FR.012 etiket onayı.
+--   FR.014 Numune  : doldurur depo (operatör/şef/lojistik) + vardiya amirleri; onaylar Yıldız (kalite), Ulaş (vardiya_sevkiyat),
+--                    Seçil (vardiya_izleme), Cem (depo_lojistik). Kimse kendi formunu onaylayamaz (sistem sahibi hariç).
+--   FR.036 Bildirim: doldurur vardiya amirleri + bölüm şefleri; değerlendirir kalite / İK.
+--   FR.012 Etiket  : Melik (depo_sefi) + vardiya amirleri onaya gönderir; Yıldız (kalite) onaylar; yazdırma onaydan sonra.
+-- Yalnız csr_kys nesneleri değişir (SQL 13 üzerine). Tekrar çalıştırılabilir.
+BEGIN;
+
+DO $$ BEGIN
+  IF to_regclass('csr_kys.kys_formlar') IS NULL THEN RAISE EXCEPTION 'Önce SQL 13 çalıştırılmalı'; END IF;
+END $$;
+
+ALTER TABLE csr_kys.kys_formlar DROP CONSTRAINT IF EXISTS kys_formlar_form_no_check;
+ALTER TABLE csr_kys.kys_formlar ADD CONSTRAINT kys_formlar_form_no_check CHECK (form_no IN ('KYS.FR.012','KYS.FR.014','KYS.FR.036'));
+-- Bir mal kabul için tek etiket formu
+CREATE UNIQUE INDEX IF NOT EXISTS kys_formlar_fr012_mal_kabul ON csr_kys.kys_formlar ((veri->>'mal_kabul_id')) WHERE form_no='KYS.FR.012';
+
+CREATE OR REPLACE FUNCTION csr_kys.kf_yetki(p_rol text) RETURNS jsonb
+  LANGUAGE sql IMMUTABLE SET search_path TO '' AS $$
+  SELECT jsonb_build_object(
+    'fr014_olustur', p_rol IN ('depo_operatoru','depo_sefi','depo_lojistik','vardiya_amiri','sistem_sahibi'),
+    'fr014_onay',    p_rol IN ('kalite','vardiya_sevkiyat','vardiya_izleme','depo_lojistik','sistem_sahibi'),
+    'fr036_olustur', p_rol IN ('vardiya_amiri','depo_sefi','ayristirma_sefi','aritma_sefi','bakim_sefi','sistem_sahibi'),
+    'fr036_degerlendir', p_rol IN ('kalite','insan_kaynaklari','sistem_sahibi'),
+    'fr012_olustur', p_rol IN ('depo_sefi','vardiya_amiri','sistem_sahibi'),
+    'fr012_onay',    p_rol IN ('kalite','sistem_sahibi'),
+    'tumu', p_rol IN ('kalite','insan_kaynaklari','vardiya_amiri','vardiya_izleme','vardiya_sevkiyat','sistem_sahibi'))
+$$;
+
+-- Form → yetki anahtarları ve "bekleyen" durumu
+CREATE OR REPLACE FUNCTION csr_kys.kf_anahtar(p_form text, OUT olustur text, OUT karar text, OUT bekleyen text, OUT on_ek text)
+  LANGUAGE sql IMMUTABLE SET search_path TO '' AS $$
+  SELECT CASE p_form WHEN 'KYS.FR.012' THEN 'fr012_olustur' WHEN 'KYS.FR.014' THEN 'fr014_olustur' WHEN 'KYS.FR.036' THEN 'fr036_olustur' END,
+         CASE p_form WHEN 'KYS.FR.012' THEN 'fr012_onay' WHEN 'KYS.FR.014' THEN 'fr014_onay' WHEN 'KYS.FR.036' THEN 'fr036_degerlendir' END,
+         CASE p_form WHEN 'KYS.FR.036' THEN 'ACIK' ELSE 'ONAY_BEKLIYOR' END,
+         CASE p_form WHEN 'KYS.FR.012' THEN 'HE' WHEN 'KYS.FR.014' THEN 'NG' ELSE 'DB' END
+$$;
+
+CREATE OR REPLACE FUNCTION public.csr_kys_form_profil() RETURNS jsonb
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+DECLARE b record; y jsonb;
+BEGIN
+  SELECT * INTO b FROM csr_kys.d_ben();
+  IF b.uid IS NULL THEN RAISE EXCEPTION 'Yetkisiz işlem' USING ERRCODE='42501'; END IF;
+  y := csr_kys.kf_yetki(b.rol);
+  RETURN jsonb_build_object('ad',b.ad,'rol',b.rol,'uid',b.uid) || y
+    || jsonb_build_object(
+      'fr014_bekleyen', CASE WHEN (y->>'fr014_onay')::boolean THEN (SELECT count(*) FROM csr_kys.kys_formlar WHERE form_no='KYS.FR.014' AND durum='ONAY_BEKLIYOR' AND olusturan_uid<>b.uid) ELSE 0 END,
+      'fr036_acik',     CASE WHEN (y->>'fr036_degerlendir')::boolean THEN (SELECT count(*) FROM csr_kys.kys_formlar WHERE form_no='KYS.FR.036' AND durum='ACIK') ELSE 0 END,
+      'fr012_bekleyen', CASE WHEN (y->>'fr012_onay')::boolean THEN (SELECT count(*) FROM csr_kys.kys_formlar WHERE form_no='KYS.FR.012' AND durum='ONAY_BEKLIYOR') ELSE 0 END);
+END $$;
+
+CREATE OR REPLACE FUNCTION csr_kys.kf_veri_dogrula(p_form text, v jsonb) RETURNS jsonb
+  LANGUAGE plpgsql IMMUTABLE SET search_path TO '' AS $$
+DECLARE x jsonb;
+BEGIN
+  IF jsonb_typeof(v) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'Geçersiz form'; END IF;
+  IF length(v::text) > 3500000 THEN RAISE EXCEPTION 'Form çok büyük (fotoğrafları azaltın)'; END IF;
+  IF p_form='KYS.FR.012' THEN
+    IF coalesce(v->>'mal_kabul_id','') !~ '^[1-9][0-9]{0,17}$' THEN RAISE EXCEPTION 'Mal kabul seçilmedi'; END IF;
+    IF length(btrim(coalesce(v->>'lot',''))) < 1 THEN RAISE EXCEPTION 'LOT no eksik'; END IF;
+    IF length(v::text) > 20000 THEN RAISE EXCEPTION 'Etiket verisi çok uzun'; END IF;
+  ELSIF p_form='KYS.FR.014' THEN
+    IF length(btrim(coalesce(v->>'firma','')))<2 THEN RAISE EXCEPTION 'Firma bilgisini yazın'; END IF;
+    IF jsonb_typeof(v->'kalemler') IS DISTINCT FROM 'array' OR jsonb_array_length(v->'kalemler') NOT BETWEEN 1 AND 5 THEN RAISE EXCEPTION 'En az 1, en fazla 5 ürün/numune satırı girin'; END IF;
+    FOR x IN SELECT * FROM jsonb_array_elements(v->'kalemler') LOOP
+      IF jsonb_typeof(x)<>'object' OR length(btrim(coalesce(x->>'urun','')))<1 THEN RAISE EXCEPTION 'Her satırda ürün bilgisi gerekli'; END IF;
+    END LOOP;
+    IF v ? 'fotograflar' THEN
+      IF jsonb_typeof(v->'fotograflar')<>'array' OR jsonb_array_length(v->'fotograflar')>5 THEN RAISE EXCEPTION 'En fazla 5 fotoğraf'; END IF;
+      FOR x IN SELECT * FROM jsonb_array_elements(v->'fotograflar') LOOP
+        IF jsonb_typeof(x)<>'string' OR x#>>'{}' !~ '^data:image/(jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$' OR length(x#>>'{}')>800000 THEN RAISE EXCEPTION 'Geçersiz veya çok büyük fotoğraf'; END IF;
+      END LOOP;
+    END IF;
+  ELSE
+    IF length(btrim(coalesce(v->>'ilgili_personel','')))<2 THEN RAISE EXCEPTION 'İlgili personeli yazın'; END IF;
+    IF jsonb_typeof(v->'konular') IS DISTINCT FROM 'array' OR jsonb_array_length(v->'konular')=0 THEN RAISE EXCEPTION 'Bildirim konusunu seçin'; END IF;
+    IF jsonb_typeof(v->'birimler') IS DISTINCT FROM 'array' OR jsonb_array_length(v->'birimler')=0 THEN RAISE EXCEPTION 'İlgili birimi seçin'; END IF;
+    IF coalesce(v->>'oncelik','') NOT IN ('RUTIN','ONCELIKLI','ACIL') THEN RAISE EXCEPTION 'Önceliği seçin'; END IF;
+    IF length(btrim(coalesce(v->>'gozlem','')))<3 THEN RAISE EXCEPTION 'Gözlemlenen durumu yazın'; END IF;
+  END IF;
+  RETURN v;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.csr_kys_form_kaydet(p_form text, p_veri jsonb, p_id bigint DEFAULT NULL, p_surum integer DEFAULT NULL) RETURNS jsonb
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+DECLARE b record; y jsonb; a record; f csr_kys.kys_formlar; v jsonb; d text; n int;
+BEGIN
+  SELECT * INTO b FROM csr_kys.d_ben();
+  IF b.uid IS NULL THEN RAISE EXCEPTION 'Yetkisiz işlem' USING ERRCODE='42501'; END IF;
+  IF p_form NOT IN ('KYS.FR.012','KYS.FR.014','KYS.FR.036') THEN RAISE EXCEPTION 'Geçersiz form'; END IF;
+  y := csr_kys.kf_yetki(b.rol); a := csr_kys.kf_anahtar(p_form);
+  IF NOT (y->>a.olustur)::boolean THEN RAISE EXCEPTION 'Bu formu doldurma yetkiniz yok' USING ERRCODE='42501'; END IF;
+  v := csr_kys.kf_veri_dogrula(p_form, coalesce(p_veri,'{}'));
+  IF p_id IS NULL THEN
+    IF p_form='KYS.FR.012' AND EXISTS (SELECT 1 FROM csr_kys.kys_formlar WHERE form_no='KYS.FR.012' AND veri->>'mal_kabul_id'=v->>'mal_kabul_id') THEN
+      RAISE EXCEPTION 'Bu mal kabul için etiket zaten onaya gönderilmiş'; END IF;
+    d := to_char(clock_timestamp() AT TIME ZONE 'Europe/Istanbul','YYYYMM');
+    INSERT INTO csr_kys.kys_form_sayac(anahtar,son) VALUES (a.on_ek||d,1)
+      ON CONFLICT (anahtar) DO UPDATE SET son=csr_kys.kys_form_sayac.son+1 RETURNING son INTO n;
+    INSERT INTO csr_kys.kys_formlar(form_no,belge_no,durum,veri,olusturan_uid,olusturan)
+      VALUES (p_form, a.on_ek||'-'||d||'-'||lpad(n::text,3,'0'), a.bekleyen, v, b.uid, b.ad) RETURNING * INTO f;
+    INSERT INTO csr_kys.kys_form_gecmisi(form_id,islem,yapan_uid) VALUES (f.id,'GONDERILDI',b.uid);
+  ELSE
+    SELECT * INTO f FROM csr_kys.kys_formlar WHERE id=p_id FOR UPDATE;
+    IF NOT FOUND OR f.form_no<>p_form THEN RAISE EXCEPTION 'Kayıt bulunamadı'; END IF;
+    -- FR.012: düzeltmeyi gönderen ya da başka bir yetkili (Melik / vardiya amiri) yapabilir; diğerlerinde yalnız sahibi.
+    IF f.olusturan_uid<>b.uid AND p_form<>'KYS.FR.012' THEN RAISE EXCEPTION 'Kayıt bulunamadı'; END IF;
+    IF f.durum<>'DUZELTME' THEN RAISE EXCEPTION 'Yalnız düzeltme istenen form değiştirilebilir'; END IF;
+    IF p_surum IS DISTINCT FROM f.surum THEN RAISE EXCEPTION 'Form başka bir yerde değişti; sayfayı yenileyin'; END IF;
+    IF p_form='KYS.FR.012' AND v->>'mal_kabul_id' IS DISTINCT FROM f.veri->>'mal_kabul_id' THEN RAISE EXCEPTION 'Mal kabul değiştirilemez'; END IF;
+    UPDATE csr_kys.kys_formlar SET veri=v, durum='ONAY_BEKLIYOR', surum=surum+1, guncelleme_zamani=clock_timestamp() WHERE id=f.id RETURNING * INTO f;
+    INSERT INTO csr_kys.kys_form_gecmisi(form_id,islem,yapan_uid) VALUES (f.id,'YENIDEN_GONDERILDI',b.uid);
+  END IF;
+  RETURN csr_kys.kf_json(f, true);
+END $$;
+
+CREATE OR REPLACE FUNCTION public.csr_kys_form_karar(p_id bigint, p_surum integer, p_islem text, p_veri jsonb DEFAULT '{}') RETURNS jsonb
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $$
+DECLARE b record; y jsonb; a record; f csr_kys.kys_formlar; v jsonb := coalesce(p_veri,'{}'); g text := nullif(btrim(coalesce(p_veri->>'gerekce','')),''); yeni text; ht date;
+BEGIN
+  SELECT * INTO b FROM csr_kys.d_ben();
+  IF b.uid IS NULL THEN RAISE EXCEPTION 'Yetkisiz işlem' USING ERRCODE='42501'; END IF;
+  y := csr_kys.kf_yetki(b.rol);
+  SELECT * INTO f FROM csr_kys.kys_formlar WHERE id=p_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Kayıt bulunamadı'; END IF;
+  a := csr_kys.kf_anahtar(f.form_no);
+  IF NOT (y->>a.karar)::boolean THEN RAISE EXCEPTION 'Onay yetkiniz yok' USING ERRCODE='42501'; END IF;
+  IF p_surum IS DISTINCT FROM f.surum THEN RAISE EXCEPTION 'Form başka bir yerde değişti; sayfayı yenileyin'; END IF;
+  IF f.olusturan_uid=b.uid AND b.rol<>'sistem_sahibi' THEN RAISE EXCEPTION 'Kendi doldurduğunuz formu onaylayamazsınız'; END IF;
+  IF f.form_no IN ('KYS.FR.012','KYS.FR.014') THEN
+    IF f.durum<>'ONAY_BEKLIYOR' THEN RAISE EXCEPTION 'Bu form onay beklemiyor'; END IF;
+    IF p_islem='ONAYLA' THEN yeni:='ONAYLANDI';
+    ELSIF p_islem='DUZELTME' THEN IF g IS NULL THEN RAISE EXCEPTION 'Düzeltme gerekçesini yazın'; END IF; yeni:='DUZELTME';
+    ELSE RAISE EXCEPTION 'Geçersiz işlem'; END IF;
+    UPDATE csr_kys.kys_formlar SET durum=yeni, degerlendirme=jsonb_build_object('not',g), karar_veren_uid=b.uid, karar_zamani=clock_timestamp(),
+      surum=surum+1, guncelleme_zamani=clock_timestamp() WHERE id=f.id RETURNING * INTO f;
+  ELSE
+    IF f.durum<>'ACIK' THEN RAISE EXCEPTION 'Bu bildirim kapatılmış'; END IF;
+    IF p_islem<>'DEGERLENDIR' THEN RAISE EXCEPTION 'Geçersiz işlem'; END IF;
+    IF length(btrim(coalesce(v->>'sonuc','')))<3 THEN RAISE EXCEPTION 'Değerlendirme sonucunu yazın'; END IF;
+    IF coalesce(v->>'durum','') NOT IN ('ACIK','TAMAMLANDI') THEN RAISE EXCEPTION 'Durumu seçin'; END IF;
+    BEGIN ht := nullif(v->>'hedef_tarih','')::date; EXCEPTION WHEN others THEN RAISE EXCEPTION 'Hedef tarih geçersiz'; END;
+    yeni := v->>'durum'; g := NULL;
+    UPDATE csr_kys.kys_formlar SET durum=yeni,
+      degerlendirme=jsonb_build_object('sonuc',btrim(v->>'sonuc'),'sorumlu',nullif(btrim(coalesce(v->>'sorumlu','')),''),'hedef_tarih',ht,
+        'kapanis_tarihi', CASE WHEN yeni='TAMAMLANDI' THEN to_char(clock_timestamp() AT TIME ZONE 'Europe/Istanbul','YYYY-MM-DD') END,
+        'teslim_alan', b.ad),
+      karar_veren_uid=b.uid, karar_zamani=clock_timestamp(), surum=surum+1, guncelleme_zamani=clock_timestamp() WHERE id=f.id RETURNING * INTO f;
+  END IF;
+  INSERT INTO csr_kys.kys_form_gecmisi(form_id,islem,yapan_uid,gerekce) VALUES (f.id, p_islem||'→'||yeni, b.uid, g);
+  RETURN csr_kys.kf_json(f, true);
+END $$;
+
+-- Liste (fotoğrafsız). FR.012'de etiketi gönderenler de tüm etiketleri görür (mal kabul ekranında durum için).
+CREATE OR REPLACE FUNCTION public.csr_kys_form_listesi(p_form text, p_mod text) RETURNS jsonb
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+DECLARE b record; y jsonb; a record; karar boolean; r jsonb;
+BEGIN
+  SELECT * INTO b FROM csr_kys.d_ben();
+  IF b.uid IS NULL THEN RAISE EXCEPTION 'Yetkisiz işlem' USING ERRCODE='42501'; END IF;
+  IF p_form NOT IN ('KYS.FR.012','KYS.FR.014','KYS.FR.036') OR p_mod NOT IN ('BENIM','BEKLEYEN','TUMU') THEN RAISE EXCEPTION 'Geçersiz filtre'; END IF;
+  y := csr_kys.kf_yetki(b.rol); a := csr_kys.kf_anahtar(p_form);
+  karar := (y->>a.karar)::boolean;
+  IF p_mod='BEKLEYEN' AND NOT karar THEN RETURN '[]'::jsonb; END IF;
+  IF p_mod='TUMU' AND NOT (karar OR (y->>'tumu')::boolean OR (p_form='KYS.FR.012' AND (y->>a.olustur)::boolean)) THEN
+    RAISE EXCEPTION 'Yetkisiz işlem' USING ERRCODE='42501'; END IF;
+  SELECT coalesce(jsonb_agg(csr_kys.kf_json(f,false) ORDER BY f.id DESC),'[]') INTO r FROM (
+    SELECT * FROM csr_kys.kys_formlar f WHERE f.form_no=p_form
+      AND (p_mod<>'BENIM' OR f.olusturan_uid=b.uid)
+      AND (p_mod<>'BEKLEYEN' OR (f.durum=a.bekleyen AND (p_form='KYS.FR.036' OR f.olusturan_uid<>b.uid)))
+    ORDER BY f.id DESC LIMIT CASE WHEN p_form='KYS.FR.012' THEN 1000 ELSE 200 END) f;
+  RETURN r;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.csr_kys_form_getir(p_id bigint) RETURNS jsonb
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO '' AS $$
+DECLARE b record; y jsonb; a record; f csr_kys.kys_formlar;
+BEGIN
+  SELECT * INTO b FROM csr_kys.d_ben();
+  IF b.uid IS NULL THEN RAISE EXCEPTION 'Yetkisiz işlem' USING ERRCODE='42501'; END IF;
+  y := csr_kys.kf_yetki(b.rol);
+  SELECT * INTO f FROM csr_kys.kys_formlar WHERE id=p_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Kayıt bulunamadı'; END IF;
+  a := csr_kys.kf_anahtar(f.form_no);
+  IF NOT (f.olusturan_uid=b.uid OR (y->>'tumu')::boolean OR (y->>a.karar)::boolean
+     OR (f.form_no='KYS.FR.012' AND (y->>a.olustur)::boolean)) THEN
+    RAISE EXCEPTION 'Kayıt bulunamadı'; END IF;
+  RETURN csr_kys.kf_json(f, true);
+END $$;
+
+DO $$ DECLARE f text; BEGIN
+  FOREACH f IN ARRAY ARRAY['csr_kys.kf_yetki(text)','csr_kys.kf_anahtar(text)','csr_kys.kf_veri_dogrula(text,jsonb)',
+    'public.csr_kys_form_profil()','public.csr_kys_form_kaydet(text,jsonb,bigint,integer)','public.csr_kys_form_karar(bigint,integer,text,jsonb)',
+    'public.csr_kys_form_listesi(text,text)','public.csr_kys_form_getir(bigint)'] LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f);
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE format('REVOKE ALL ON FUNCTION %s FROM anon', f); END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN
+      IF f LIKE 'public.%' THEN EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', f);
+      ELSE EXECUTE format('REVOKE ALL ON FUNCTION %s FROM authenticated', f); END IF;
+    END IF;
+  END LOOP;
+END $$;
+
+SELECT 'CSR_14_OK' AS sonuc,
+  (SELECT count(*) FROM csr_kys.kys_formlar) AS mevcut_form,
+  (SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname='kys_formlar_form_no_check') AS form_kurali;
+
+COMMIT;

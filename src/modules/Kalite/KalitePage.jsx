@@ -31,8 +31,8 @@ export default function KalitePage({ geri, uygSayi = 0, iadeKarar = false, iadeS
 
   if (bolum === 'kabulEtiketi') return <main className="csr-formlar om-sayfa">{ust}
     <section className="om-bolum"><div className="om-bolum-bas no-print"><span className="om-ikon" aria-hidden="true">🏷️</span><div><h2>Hammadde Kabul Etiketi</h2>
-      <p>KYS.FR.012 · Mal kabul seçin; etiket otomatik dolar. A4 yatay basılır, stok sahasındaki bölgeye asılır.</p></div></div>
-      <Suspense fallback={<p role="status">Mal kabuller açılıyor…</p>}><KabulEtiketiPanel /></Suspense></section></main>
+      <p>KYS.FR.012 · Mal kabul seçin; etiket otomatik dolar. Kalite onayından sonra A4 yatay basılır, stok sahasındaki bölgeye asılır.</p></div></div>
+      <Suspense fallback={<p role="status">Mal kabuller açılıyor…</p>}><KabulEtiketiPanel profil={kys} /></Suspense></section></main>
 
   const rozet = n => n > 0 ? <span className="om-rozet om-rozet-var">{n} bekliyor</span> : <span className="om-rozet om-rozet-tamam">✓ Bekleyen yok</span>
   return <main className="csr-formlar om-sayfa">{ust}
@@ -43,11 +43,11 @@ export default function KalitePage({ geri, uygSayi = 0, iadeKarar = false, iadeS
           <span className="om-kutu-metin"><strong>Uygunsuzluk Formu</strong><small>KYS.FR.010 · Tespit ettiğiniz uygunsuzluğu bildirin. Vardiya amiri onaylar, Kalite değerlendirir.</small>{rozet(uygSayi)}</span>
           <span className="om-ok" aria-hidden="true">›</span>
         </button>
-        <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('kabulEtiketi'); window.scrollTo(0, 0) }}>
+        {kys && (kys.fr012_olustur || kys.fr012_onay || kys.tumu) && <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('kabulEtiketi'); window.scrollTo(0, 0) }}>
           <span className="om-ikon" aria-hidden="true">🏷️</span>
-          <span className="om-kutu-metin"><strong>Hammadde Kabul Etiketi</strong><small>KYS.FR.012 · Mal kabulden otomatik dolar, bölgeye asmak için yazdırın.</small></span>
+          <span className="om-kutu-metin"><strong>Hammadde Kabul Etiketi</strong><small>KYS.FR.012 · Depo şefi / vardiya amiri onaya gönderir, Kalite onaylar, sonra yazdırılır.</small>{kys.fr012_onay ? rozet(kys.fr012_bekleyen) : null}</span>
           <span className="om-ok" aria-hidden="true">›</span>
-        </button>
+        </button>}
         {kys && (kys.fr014_olustur || kys.fr014_onay || kys.tumu) && <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('KYS.FR.014'); window.scrollTo(0, 0) }}>
           <span className="om-ikon" aria-hidden="true">🧪</span>
           <span className="om-kutu-metin"><strong>Numune Gönderim Formu</strong><small>KYS.FR.014 · Depo/sevkiyat doldurur, Kalite onaylar.</small>{kys.fr014_onay ? rozet(kys.fr014_bekleyen) : null}</span>

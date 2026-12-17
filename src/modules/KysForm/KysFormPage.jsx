@@ -65,7 +65,7 @@ export default function KysFormPage({ form, geri, bigbagBul }) {
   else if (duzeltilen) icerik = <NumuneFormu profil={profil} mevcut={duzeltilen} gonder={gonder} bigbagBul={bigbagBul} />
   else if (sekme === 'yeni') icerik = fr014 ? <NumuneFormu key={mesaj} profil={profil} gonder={gonder} bigbagBul={bigbagBul} /> : <DurumBildirimFormu key={mesaj} profil={profil} gonder={gonder} />
   else if (secili) {
-    const kararVer = yetki.karar
+    const kararVer = yetki.karar && (fr014 ? secili.olusturan_uid !== profil.uid : true)
     icerik = <>
       <div className="ik-arac no-print"><button type="button" onClick={() => { setSecili(null); yukle() }}>← Liste</button><button type="button" onClick={() => window.print()}>Yazdır</button></div>
       {fr014 ? <NumuneGorunum k={secili} kararVer={kararVer} cagir={cagir} /> : <DurumBildirimGorunum key={secili.surum} k={secili} kararVer={kararVer} cagir={cagir} />}

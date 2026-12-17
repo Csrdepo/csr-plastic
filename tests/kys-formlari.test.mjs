@@ -53,3 +53,22 @@ test('Kalite kartı FR.014 / FR.036 kutuları ve App bağlantısı', () => {
   const a = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
   assert.match(a, /bigbagBul=\{kaliteBigbagBul\}/)
 })
+
+test('SQL 14: kullanıcının istediği yetkiler, kendi formunu onaylama yasağı, FR.012 onayı', () => {
+  const s = readFileSync(new URL('../supabase/operations/14_KYS_Form_Yetkileri_FR012_Onay.sql', import.meta.url), 'utf8')
+  assert.match(s, /'fr014_olustur', p_rol IN \('depo_operatoru','depo_sefi','depo_lojistik','vardiya_amiri','sistem_sahibi'\)/)
+  assert.match(s, /'fr014_onay',\s+p_rol IN \('kalite','vardiya_sevkiyat','vardiya_izleme','depo_lojistik','sistem_sahibi'\)/)
+  assert.match(s, /'fr036_olustur', p_rol IN \('vardiya_amiri','depo_sefi','ayristirma_sefi','aritma_sefi','bakim_sefi','sistem_sahibi'\)/)
+  assert.match(s, /'fr012_olustur', p_rol IN \('depo_sefi','vardiya_amiri','sistem_sahibi'\)/)
+  assert.match(s, /'fr012_onay',\s+p_rol IN \('kalite','sistem_sahibi'\)/)
+  assert.match(s, /Kendi doldurduğunuz formu onaylayamazsınız/)
+  assert.match(s, /CREATE UNIQUE INDEX IF NOT EXISTS kys_formlar_fr012_mal_kabul/)
+  assert.doesNotMatch(s, /bigbag_kayitlari|csr_hammadde\./)
+})
+
+test('FR.012 etiket: yazdırma yalnız Kalite onayından sonra', () => {
+  const k = readFileSync(new URL('../src/modules/Hammadde/KabulEtiketi.jsx', import.meta.url), 'utf8')
+  assert.match(k, /\{onaylanmis && <button type="button" className="hs-birincil" onClick=\{yazdir\}>/)
+  assert.match(k, /\{onaylanmis && createPortal\(/)
+  assert.match(k, /csr_kys_form_kaydet/); assert.match(k, /csr_kys_form_karar/)
+})

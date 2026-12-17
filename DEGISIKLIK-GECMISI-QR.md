@@ -505,3 +505,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - FR.036: vardiya/şefler/kalite/İK bildirir → Kalite/İK/sistem sahibi değerlendirir (sonuç, sorumlu, hedef tarih, Açık/Tamamlandı; kapanış tarihi otomatik). Belge no DB-YYYYMM-nnn.
 - UI: Kalite kartında iki yeni kutu (yetkiye göre görünür, bekleyen rozetli), src/modules/KysForm/*. Katalog 38 form. npm test 249/249, build OK.
 - CANLI: SQL 13 kullanıcı çalıştırdı (CSR_13_OK, 5 RPC, RLS açık). main 4e0eda2 push → Vercel iki proje success.
+
+## 17.12.2026 — SQL 14: KYS form yetkileri kullanıcının istediği gibi + FR.012 etiket onayı
+- FR.014: doldurur depo (operatör/şef/lojistik) + vardiya amirleri; onaylar Yıldız (kalite), Ulaş (vardiya_sevkiyat), Seçil (vardiya_izleme), Cem (depo_lojistik). Kendi formunu onaylayamaz.
+- FR.036: doldurur vardiya amirleri + bölüm şefleri (depo/ayrıştırma/arıtma/bakım); değerlendirir kalite/İK.
+- FR.012: Melik (depo_sefi) + vardiya amirleri "Kalite onayına gönder" (bölge düzenlenebilir); Yıldız onaylar/düzeltme ister; yazdırma yalnız onaydan sonra, etikette "Onaylayan" yazar. Mal kabul başına tek etiket (benzersiz indeks). Hammadde arşivindeki etiket yalnız önizleme.
+- Yerel test supabase/test-local/14_kys_yetkileri_test.sql 18/18. npm test 251/251, build OK.

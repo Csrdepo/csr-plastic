@@ -1,4 +1,5 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { supabase } from '../../supabaseClient'
 import { createPortal } from 'react-dom'
 import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 
@@ -40,7 +41,7 @@ function Etiket({ v }) {
         <small>AÇIKLAMA: * Hammaddenin stok alanındaki bölgesini yazınız.</small>
         <div className="hk-bolge">{v.bolge ? `${v.bolge} BÖLGESİ` : ''}</div>
       </div>
-      <div className="hk-onay"><span>ONAY (KG)</span><b>{v.onay}</b></div>
+      <div className="hk-onay"><span>ONAY (KG)</span><b>{v.onay}</b>{v.onaylayan && <small>Onaylayan: {v.onaylayan}</small>}</div>
     </div>
   </div>
 }
@@ -68,26 +69,54 @@ const CSS = `
   .hk-baski .hk-etiket{max-width:none;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }`
 
-// Ekranda önizleme + "Yazdır". Yazdırırken yalnız etiket basılır (sayfanın geri kalanı gizlenir).
-export default function KabulEtiketi({ malKabul, bolgeler, kapat }) {
-  const v = etiketVerisi(malKabul, bolgeler)
+const DURUM_ADI = { ONAY_BEKLIYOR: 'Kalite onayı bekliyor', ONAYLANDI: 'Kalite onayladı', DUZELTME: 'Düzeltme istendi' }
+async function rpc(ad, p) { const { data, error } = await supabase.rpc(ad, p); if (error) throw new Error(error.message); return data }
+
+// Ekranda önizleme. Akış: depo şefi / vardiya amiri "Onaya gönder" → Kalite "Onayla" → "Etiketi yazdır".
+// kayit: KYS.FR.012 onay kaydı (yoksa henüz gönderilmemiş). profil: csr_kys_form_profil. Profil yoksa yalnız önizleme.
+export default function KabulEtiketi({ malKabul, bolgeler, kapat, kayit: ilkKayit = null, profil = null, degisti }) {
+  const [kayit, setKayit] = useState(ilkKayit)
+  const otomatik = { ...etiketVerisi(malKabul, bolgeler), mal_kabul_id: String(malKabul?.id ?? '') }
+  const [bolge, setBolge] = useState(ilkKayit?.veri?.bolge ?? otomatik.bolge)
+  const [not, setNot] = useState(''), [mesaj, setMesaj] = useState(''), [yaz, setYaz] = useState(false), kilit = useRef(false)
+  const duzenlenebilir = Boolean(profil?.fr012_olustur) && (!kayit || kayit.durum === 'DUZELTME')
+  const v = { ...(kayit && !duzenlenebilir ? kayit.veri : otomatik), bolge: duzenlenebilir ? bolge : (kayit?.veri?.bolge ?? otomatik.bolge),
+    onaylayan: kayit?.durum === 'ONAYLANDI' ? kayit.karar_veren : '' }
+  const onaylanmis = kayit?.durum === 'ONAYLANDI'
+  const onaylayabilir = Boolean(profil?.fr012_onay) && kayit?.durum === 'ONAY_BEKLIYOR' && (kayit.olusturan_uid !== profil.uid || profil.rol === 'sistem_sahibi')
   useEffect(() => () => document.documentElement.classList.remove('hk-baski-acik'), [])
   const yazdir = () => {
     document.documentElement.classList.add('hk-baski-acik')
     window.addEventListener('afterprint', () => setTimeout(() => document.documentElement.classList.remove('hk-baski-acik'), 1500), { once: true })
     window.print()
   }
+  async function islem(f, basari) {
+    if (kilit.current) return
+    kilit.current = true; setYaz(true); setMesaj('')
+    try { const k = await f(); setKayit(k); setMesaj(basari); degisti?.(k) } catch (e) { setMesaj(e.message) } finally { kilit.current = false; setYaz(false) }
+  }
+  const gonder = () => islem(() => rpc('csr_kys_form_kaydet', { p_form: ETIKET_NO, p_veri: { ...otomatik, bolge: String(bolge || '').trim() }, p_id: kayit?.id ?? null, p_surum: kayit?.surum ?? null }), 'Etiket Kalite onayına gönderildi.')
+  const karar = (k, veri) => islem(() => rpc('csr_kys_form_karar', { p_id: kayit.id, p_surum: kayit.surum, p_islem: k, p_veri: veri }), k === 'ONAYLA' ? 'Etiket onaylandı, yazdırılabilir.' : 'Düzeltme istendi.')
   return <div className="hk-onizleme">
     <style>{CSS}</style>
     <div className="hs-satir no-print" style={{ margin: '8px 0' }}>
-      <h3>Hammadde kabul etiketi · {v.lot}</h3>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" className="hs-birincil" onClick={yazdir}>🖨 Etiketi yazdır</button>
+      <h3>Hammadde kabul etiketi · {v.lot}{kayit ? ` · ${kayit.belge_no} · ${DURUM_ADI[kayit.durum] || kayit.durum}` : ''}</h3>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {onaylanmis && <button type="button" className="hs-birincil" onClick={yazdir}>🖨 Etiketi yazdır</button>}
+        {duzenlenebilir && <button type="button" className="hs-birincil" disabled={yaz} onClick={gonder}>{kayit ? 'Düzeltip yeniden gönder' : 'Kalite onayına gönder'}</button>}
+        {onaylayabilir && <button type="button" className="hs-birincil" disabled={yaz} onClick={() => window.confirm('Etiket onaylansın mı?') && karar('ONAYLA', {})}>✓ Onayla</button>}
         {kapat && <button type="button" className="hs-ikincil" onClick={kapat}>Kapat</button>}
       </div>
     </div>
-    {!v.bolge && <p className="hs-not no-print">Bu LOT stok sahasında bir bölgede görünmüyor; bölge kısmı boş basılır, elle yazabilirsiniz.</p>}
+    {kayit?.durum === 'DUZELTME' && kayit.degerlendirme?.not && <p className="hs-hata no-print">Düzeltme istendi ({kayit.karar_veren || 'Kalite'}): {kayit.degerlendirme.not}</p>}
+    {duzenlenebilir && <label className="hs-alan no-print" style={{ maxWidth: 420 }}><span>Stok alanındaki bölge</span><input value={bolge} maxLength={200} onChange={e => setBolge(e.target.value)} placeholder="Örn. 2/A" /></label>}
+    {onaylayabilir && <div className="hs-satir no-print" style={{ gap: 8, margin: '8px 0' }}>
+      <input value={not} maxLength={1000} onChange={e => setNot(e.target.value)} placeholder="Düzeltme notu (düzeltme isterken zorunlu)" style={{ flex: 1, minWidth: 220 }} />
+      <button type="button" className="hs-ikincil" disabled={yaz} onClick={() => not.trim() ? karar('DUZELTME', { gerekce: not.trim() }) : setMesaj('Ne düzeltilmesi gerektiğini yazın.')}>Düzeltme iste</button>
+    </div>}
+    {!onaylanmis && <p className="hs-not no-print">Etiket Kalite onayından sonra yazdırılır.{!profil ? ' Onay işlemleri: Kalite kartı → Hammadde Kabul Etiketi.' : ''}</p>}
+    {mesaj && <p role="status" className="hs-not no-print"><b>{mesaj}</b></p>}
     <Etiket v={v} />
-    {createPortal(<div className="hk-baski" aria-hidden="true"><Etiket v={v} /></div>, document.body)}
+    {onaylanmis && createPortal(<div className="hk-baski" aria-hidden="true"><Etiket v={v} /></div>, document.body)}
   </div>
 }
