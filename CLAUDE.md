@@ -21,7 +21,7 @@
 - Bekleyen (main'e alınmadı): 9c861be İSG kartı görseli; FR.010 atama-termin UI. Canlıya gönderim TOPLU yapılır, kullanıcı söyleyince.
 - Not: dala her push iki Vercel önizlemesi açar (günlük limit); gereksiz push yapma.
 - Deneme verisi temizliği CANLIDA YAPILDI (17.12.2026, 10_Deneme_Temizlik_Sil.sql): tüm işlem verileri 0, bolgeler 42 / kullanıcı 28 korundu, vardiya bu hafta kaldı, yedek şema csr_yedek_20261217 (88 tablo), CSR no 1'den, iş emri L-201'den. Kalan: Storage'daki deneme fotoğrafları (SQL silmez), cihazlarda eski yerel taslaklar. CANLIDA: Yeni Giriş 'Depodaki hazır BigBag' modu (kaynak ESKİ STOK (DEVİR), BigBag no elle; SQL 11). Kullanıcı gerçek BigBag girişine başladı.
-- Sıradaki: 1) V8P tamamla  2) eski serbest yazımlı BigBag bölgelerini haritaya taşımak (kullanıcıyla)  3) görünüm iyileştirmeleri (modül başlık şeridi, formlar, Bakım/Arıtma/Vardiya).
+- Sıradaki: 0) DÖF formu (kullanıcı fotoğrafını atacak): FR.010 "DÖF Gerekli" seçilince otomatik DÖF kaydı + sorumlu/termin. 1) V8P tamamla  2) eski serbest yazımlı BigBag bölgelerini haritaya taşımak (kullanıcıyla)  3) görünüm iyileştirmeleri (modül başlık şeridi, formlar, Bakım/Arıtma/Vardiya).
 - Ayrıntılı geçmiş: DEGISIKLIK-GECMISI-QR.md (gerekirse yalnız ilgili bölümü oku, tamamını değil).
 - Yerel test: `npm test`, `npm run build`; DB testleri supabase/test-local (calistir.sh).
 
