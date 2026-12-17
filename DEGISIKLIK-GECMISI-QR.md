@@ -469,3 +469,6 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - UI: hazır modda alan "BİGBAG NO (ÇUVALDAKİ)", boşsa otomatik. 239/239, build OK.
 - Canlı 1. deneme: sürüm kontrolü durdurdu (değişiklik yok). Sebep: canlı fonksiyon V7 ile aynı, yalnız satır sonları CRLF (md5 f582a80c…, 767 karakter). Kontrol \r atılarak karşılaştıracak şekilde düzeltildi; yerelde CRLF sürümle denendi: OK, ikinci çalıştırmada durur.
 - CANLIDA UYGULANDI (17.12.2026): CSR_11_OK, security_definer true, trigger O.
+
+## Canlı yayın a3cb8c0 (17.12.2026 10:41 UTC)
+- Kullanıcı yerelde denedi, onayladı. main 71dfb20 → a3cb8c0 (fast-forward). İçerik: hazır BigBag (eski stok) modu + BigBag no elle, temizlik SQL dosyaları/notları. 239/239, build OK. Vercel iki proje success.
