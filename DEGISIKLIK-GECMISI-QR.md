@@ -426,3 +426,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
   BigBag Dolum formları (BigBagDolumFormlari.jsx) ve vardiya Depo stok formu (VardiyaBelgeGorunum.jsx). Yardımcı: src/components/bigbagNo.js.
 - SQL/numaralandırma değişmedi. npm test 227/227 (yeni tests/bigbag-no.test.mjs), build OK. Branch'te.
 - Ek: "Ara Ürün QR" ayrı sütunu kaldırıldı; QR no yalnız olan satırda Çuval No hücresinin altında "QR: ..." (kullanıcı onayı). Test güncellendi, 227/227.
+
+## 17.12.2026 — Claude yetenekleri (skills) projeye eklendi
+- Kullanıcı isteği: sosyal medyadaki 5 skill paketi. İncelendi; 2'si kuruldu (.claude/skills, uygulamaya etkisi yok, Vercel'e gitmez):
+  - karpathy-guidelines (multica-ai/andrej-karpathy-skills, MIT): kod yazarken dikkat kuralları.
+  - ui-ux-pro-max (nextlevelbuilder/ui-ux-pro-max-skill, MIT): arayüz tasarım rehberi; yerel CSV arama betiği, ağ erişimi yok. Test klasörü alınmadı.
+- Kurulmayanlar: everything-claude-code (1092 skill, 1415 betik, hook'lar), superpowers (oturum başı hook, zorunlu iş akışları), mattpocock/skills (TypeScript odaklı). Gerekçe: incelenemeyecek kadar büyük / iş akışını değiştiren hook'lar.
