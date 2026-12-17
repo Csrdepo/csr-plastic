@@ -3,6 +3,25 @@
 
 export const FR014 = 'KYS.FR.014'
 export const FR036 = 'KYS.FR.036'
+export const FR006 = 'KYS.FR.006'
+export const MALZEME_BOLUMLER = [['GIRIS_MUAYENE', 'Giriş Muayene'], ['AYRISTIRMA', 'Ayrıştırma'], ['URETIM', 'Üretim'], ['ARITMA', 'Arıtma'],
+  ['KURUTMA', 'Kurutma'], ['KESME_SOGUTMA', 'Kesme Soğutma'], ['SON_KONTROL', 'Son Kontrol']]
+export const MALZEME_KARAR = { KABUL: 'Kabul — olduğu gibi kullan', RED: 'Red — zayi', SARTLI: 'Şartlı kabul' }
+export const SARTLI_TUR = [['YENIDEN_ISLEM', 'Yeniden işlem'], ['URUN_KODU', 'Ürün kodu değişikliği']]
+export const BOS_FR006 = () => ({ lot: '', urun_kodu: '', uygunsuzluk_tarihi: bugun(), tanim: '', bolumler: [], duzeltici: '', dof_no: '' })
+export function fr006Hatalari(f) {
+  const h = []
+  if (String(f.tanim || '').trim().length < 3) h.push('Uygunsuzluğun tanımı')
+  if (!(f.bolumler || []).length) h.push('Tespit yapılan bölüm')
+  return h
+}
+export function malzemeKararHatalari(d) {
+  const h = []
+  if (!MALZEME_KARAR[d.karar]) h.push('Karar')
+  if (d.karar === 'SARTLI' && !SARTLI_TUR.some(([k]) => k === d.sartli_tur)) h.push('Şartlı kabul türü')
+  if (d.karar === 'SARTLI' && d.sartli_tur === 'URUN_KODU' && !String(d.yeni_urun_kodu || '').trim()) h.push('Yeni ürün kodu')
+  return h
+}
 export const EN_FAZLA_KALEM = 5
 export const EN_FAZLA_FOTO = 5
 export const FOTO_EN_FAZLA_KARAKTER = 800000

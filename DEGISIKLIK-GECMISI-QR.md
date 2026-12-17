@@ -512,3 +512,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - FR.012: Melik (depo_sefi) + vardiya amirleri "Kalite onayına gönder" (bölge düzenlenebilir); Yıldız onaylar/düzeltme ister; yazdırma yalnız onaydan sonra, etikette "Onaylayan" yazar. Mal kabul başına tek etiket (benzersiz indeks). Hammadde arşivindeki etiket yalnız önizleme.
 - Yerel test supabase/test-local/14_kys_yetkileri_test.sql 18/18. npm test 251/251, build OK.
 - CANLI: SQL 14 kullanıcı çalıştırdı (CSR_14_OK). UI main'e verilmedi; kullanıcı: "en son hepsini beraber alacağız".
+
+## 17.12.2026 — SQL 15: KYS.FR.006 Uygun Olmayan Malzeme Kontrol Formu
+- Doldurur: vardiya amirleri, Melik (depo_sefi), Yakup (ayristirma_sefi), Yıldız (kalite), Ulaş (vardiya_sevkiyat). Karar: Yıldız (kendi formu dahil) → Kabul (olduğu gibi kullan) / Red (zayi) / Şartlı kabul (yeniden işlem ya da ürün kodu değişikliği + yeni kod) ya da düzeltme ister.
+- Rapor no AY/YIL/SIRA (12/2026/1, her ay 1'den). Bölümler işaretlenir, DÖF no elle. Kararı onaylayanlar (Ulaş, Yıldız, Seçil) basılı formda; Yıldız satırına sistem onayı yazılır.
+- Yerel test supabase/test-local/15_kys_fr006_test.sql 15/15. Katalog 39 form. npm test 252/252, build OK. Kalite kartında yeni kutu.

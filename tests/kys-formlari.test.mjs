@@ -72,3 +72,17 @@ test('FR.012 etiket: yazdırma yalnız Kalite onayından sonra', () => {
   assert.match(k, /\{onaylanmis && createPortal\(/)
   assert.match(k, /csr_kys_form_kaydet/); assert.match(k, /csr_kys_form_karar/)
 })
+
+test('KYS.FR.006: istemci denetimleri ve SQL 15 kuralları', async () => {
+  const { BOS_FR006, fr006Hatalari, malzemeKararHatalari } = await import('../src/modules/KysForm/kysFormKurallari.js')
+  assert.deepEqual(fr006Hatalari(BOS_FR006()), ['Uygunsuzluğun tanımı', 'Tespit yapılan bölüm'])
+  assert.deepEqual(fr006Hatalari({ ...BOS_FR006(), tanim: 'Renkli parça', bolumler: ['AYRISTIRMA'] }), [])
+  assert.deepEqual(malzemeKararHatalari({ karar: 'SARTLI' }), ['Şartlı kabul türü'])
+  assert.deepEqual(malzemeKararHatalari({ karar: 'SARTLI', sartli_tur: 'URUN_KODU' }), ['Yeni ürün kodu'])
+  assert.deepEqual(malzemeKararHatalari({ karar: 'RED' }), [])
+  const s = readFileSync(new URL('../supabase/operations/15_KYS_FR006_Uygun_Olmayan_Malzeme.sql', import.meta.url), 'utf8')
+  assert.match(s, /'fr006_olustur', p_rol IN \('vardiya_amiri','depo_sefi','ayristirma_sefi','kalite','vardiya_sevkiyat','sistem_sahibi'\)/)
+  assert.match(s, /'fr006_onay',\s+p_rol IN \('kalite','sistem_sahibi'\)/)
+  assert.match(s, /substr\(d,5,2\)\|\|'\/'\|\|substr\(d,1,4\)\|\|'\/'\|\|n/)
+  assert.doesNotMatch(s, /bigbag_kayitlari|csr_hammadde\./)
+})

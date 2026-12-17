@@ -18,7 +18,7 @@ export default function KalitePage({ geri, uygSayi = 0, iadeKarar = false, iadeS
   if (bolum === 'uygunsuzluk') return <Suspense fallback={<p role="status">Uygunsuzluk formu açılıyor…</p>}>
     <UygunsuzlukPage baslangicSekme={uygSayi > 0 ? 'bekleyen' : 'yeni'} geri={kapat} /></Suspense>
 
-  if (bolum === 'KYS.FR.014' || bolum === 'KYS.FR.036') return <Suspense fallback={<p role="status">Form açılıyor…</p>}>
+  if (bolum === 'KYS.FR.006' || bolum === 'KYS.FR.014' || bolum === 'KYS.FR.036') return <Suspense fallback={<p role="status">Form açılıyor…</p>}>
     <KysFormPage form={bolum} geri={kapat} bigbagBul={bigbagBul} /></Suspense>
 
   const ust = <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div><h1>Kalite</h1><span>Uygunsuzluk ve kalite kararları</span></div></div>
@@ -46,6 +46,11 @@ export default function KalitePage({ geri, uygSayi = 0, iadeKarar = false, iadeS
         {kys && (kys.fr012_olustur || kys.fr012_onay || kys.tumu) && <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('kabulEtiketi'); window.scrollTo(0, 0) }}>
           <span className="om-ikon" aria-hidden="true">🏷️</span>
           <span className="om-kutu-metin"><strong>Hammadde Kabul Etiketi</strong><small>KYS.FR.012 · Depo şefi / vardiya amiri onaya gönderir, Kalite onaylar, sonra yazdırılır.</small>{kys.fr012_onay ? rozet(kys.fr012_bekleyen) : null}</span>
+          <span className="om-ok" aria-hidden="true">›</span>
+        </button>}
+        {kys && (kys.fr006_olustur || kys.fr006_onay || kys.tumu) && <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('KYS.FR.006'); window.scrollTo(0, 0) }}>
+          <span className="om-ikon" aria-hidden="true">🚫</span>
+          <span className="om-kutu-metin"><strong>Uygun Olmayan Malzeme Kontrol Formu</strong><small>KYS.FR.006 · Vardiya amirleri ve şefler doldurur, Kalite karar verir (kabul / red / şartlı kabul).</small>{kys.fr006_onay ? rozet(kys.fr006_bekleyen) : null}</span>
           <span className="om-ok" aria-hidden="true">›</span>
         </button>}
         {kys && (kys.fr014_olustur || kys.fr014_onay || kys.tumu) && <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('KYS.FR.014'); window.scrollTo(0, 0) }}>
