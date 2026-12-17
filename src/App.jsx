@@ -370,11 +370,11 @@ export default function App() {
 
   useEffect(() => {
     if (!yetkilerHazir) return
-    const izinli = {dashboard: depoIzin.liste, liste: depoIzin.liste, ekle: depoIzin.ekle, qr: depoIzin.qr, sevkiyat: depoIzin.sevkOku, silo: B5_AKTIF && depoIzin.liste, ara: B5_AKTIF && depoIzin.liste, teslim: B5_AKTIF, rapor: B5_AKTIF}
+    const izinli = {dashboard: depoIzin.liste, harita: depoIzin.liste, iade: Boolean(iadeDurum), liste: depoIzin.liste, ekle: depoIzin.ekle, qr: depoIzin.qr, sevkiyat: depoIzin.sevkOku, silo: B5_AKTIF && depoIzin.liste, ara: B5_AKTIF && depoIzin.liste, teslim: B5_AKTIF, rapor: B5_AKTIF}
     if (!izinli[sekme]) setSekme(depoIzin.liste ? 'dashboard' : depoIzin.ekle ? 'ekle' : depoIzin.qr ? 'qr' : 'sevkiyat')
     if (!depoIzin.sayim) setHizliSayimModu(false)
     if (!depoIzin.qrSayim) setQrSayimModu(false)
-  }, [yetkilerHazir, yetkiOzeti, sekme])
+  }, [yetkilerHazir, yetkiOzeti, sekme, iadeDurum])
 
   async function kayitliSevkiyatListeleriniGetir() {
     if (!depoIzin.sevkOku) { setKayitliSevkiyatListeleri([]); return false }

@@ -72,3 +72,13 @@ test('Harita: dolu kare ürün rengiyle, sıralar harfle', () => {
   assert.match(h, /siraHarfi\(r \+ 1\)/)
   assert.match(h, /placeholder="Örn: D1-B1-13-C"/)
 })
+
+test('App sekme koruması Depo Haritası ve BigBag İadeleri sekmelerini Ana Sayfa\'ya atmaz', () => {
+  const a = oku('src/App.jsx')
+  assert.match(a, /const izinli = \{[^}]*harita: depoIzin\.liste/)
+  assert.match(a, /const izinli = \{[^}]*iade: Boolean\(iadeDurum\)/)
+  // DepoPage'deki her sekme App'teki izin listesinde olmalı
+  const ids = [...oku('src/modules/Depo/DepoPage.jsx').matchAll(/\{ ?id: ?'(\w+)', ?label/g)].map(m => m[1])
+  const izinli = a.match(/const izinli = \{([^}]*)\}/)[1]
+  for (const id of ids) assert.match(izinli, new RegExp('\\b' + id + ':'), id + ' izin listesinde yok')
+})
