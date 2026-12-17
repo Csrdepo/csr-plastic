@@ -16,7 +16,7 @@
 
 ## Son durum (17.12.2026) — yeni oturum buradan başlar
 - Çalışma dalı: `claude/handover-env-example`. main = canlı (Vercel). main'e push yalnız kullanıcı onayıyla.
-- Canlı SQL: V8N vardiya belgeleri, V8O canlı akış uygulandı. V8P (supabase/migrations/20261217140000_csr_v8p_gunluk_belgeler.sql) TASLAK: test/rollback/UI yok, canlıya verilmedi.
+- Canlı SQL: V8N vardiya belgeleri, V8O canlı akış uygulandı. 17.12: SQL 11 (eski stok BigBag no), SQL 12 (BigBag guard csr_hammadde şema izni düzeltmesi; kullanıcı izniyle Claude uyguladı). V8P (supabase/migrations/20261217140000_csr_v8p_gunluk_belgeler.sql) TASLAK: test/rollback/UI yok, canlıya verilmedi.
 - Canlı UI: main f4898a4 (17.12.2026 12:25 UTC, Vercel success, iki proje): + BigBag etiketi 60x40 termal (Bixolon/Seagull sürücü 'CSR 2026'), QR sabit adres csr-plastic-nine.vercel.app, QR okutunca bilgi kartı. Önceki: a3cb8c0, 71dfb20. Toplu deploy yapıldı: kart tasarımı v2, Kalite kartı, iade Depo sekmesi, Onay Bekleyenler, ortak sekme menüsü, arşiv görselleri, dolum formu Çuval No, Depo Haritası (ürün rengi, konum D1-B1-13-C, SQL yok).
 - Not: dala her push iki Vercel önizlemesi açar (günlük limit); gereksiz push yapma.
 - Deneme verisi temizliği CANLIDA YAPILDI (17.12.2026, 10_Deneme_Temizlik_Sil.sql): tüm işlem verileri 0, bolgeler 42 / kullanıcı 28 korundu, vardiya bu hafta kaldı, yedek şema csr_yedek_20261217 (88 tablo), CSR no 1'den, iş emri L-201'den. Kalan: Storage'daki deneme fotoğrafları (SQL silmez), cihazlarda eski yerel taslaklar. CANLIDA: Yeni Giriş 'Depodaki hazır BigBag' modu (kaynak ESKİ STOK (DEVİR), BigBag no elle; SQL 11). Kullanıcı gerçek BigBag girişine başladı.
