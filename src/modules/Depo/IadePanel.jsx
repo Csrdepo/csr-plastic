@@ -26,7 +26,7 @@ const S = {
 }
 const RENK = { KARAR_BEKLIYOR: '#7c3aed', KARANTINA: '#7c3aed', NORMAL_STOK: '#16a34a', AGROMEL: '#d97706' }
 
-export default function IadePanel({ onSayi, onStockRefresh }) {
+export default function IadePanel({ onSayi, onStockRefresh, arsiv = false }) {
   const [yetki, setYetki] = useState(null)
   const [liste, setListe] = useState(null)
   const [hata, setHata] = useState(''), [mesaj, setMesaj] = useState('')
@@ -39,7 +39,7 @@ export default function IadePanel({ onSayi, onStockRefresh }) {
   const yukle = useCallback(async () => {
     setHata('')
     try {
-      const [y, l] = await Promise.all([api('yetki'), api('liste', { gun: 60 })])
+      const [y, l] = await Promise.all([api('yetki'), api('liste', { gun: arsiv ? 400 : 60 })])
       setYetki(y); setListe(Array.isArray(l) ? l : []); onSayi?.(Number(y?.bekleyen || 0))
     } catch (e) { setListe([]); setHata(e.message) }
   }, [onSayi])
@@ -84,14 +84,14 @@ export default function IadePanel({ onSayi, onStockRefresh }) {
   }
 
   if (!yetki && !hata) return <p role="status">İadeler yükleniyor…</p>
-  const gosterilen = (liste || []).filter(r => mod === 'TUMU' || r.acik)
+  const gosterilen = (liste || []).filter(r => arsiv ? !r.acik : (mod === 'TUMU' || r.acik))
   const onceki = Number(aday?.onceki_iade_kg || 0)
 
   return <section aria-label="BigBag iadeleri" style={{ maxWidth: 980 }}>
     {hata && <div role="alert" style={S.hata}>{hata}</div>}
     {mesaj && <div role="status" style={S.mesaj}>{mesaj}</div>}
 
-    {yetki?.kabul && <div style={S.kart}>
+    {!arsiv && yetki?.kabul && <div style={S.kart}>
       <h2 style={S.baslik}>↩ Müşteri iadesi al</h2>
       <p style={S.not}>Satılmış (SATILDI) BigBag'in seri numarasını girin. İade alınan ürün Kalite kararına kadar KARANTİNA'da kalır: satılamaz, sevkiyata eklenemez, Agromel'e verilemez.</p>
       <form onSubmit={adayBul} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -126,13 +126,13 @@ export default function IadePanel({ onSayi, onStockRefresh }) {
 
     <div style={S.kart}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-        <h2 style={{ ...S.baslik, margin: 0 }}>{yetki?.karar ? 'İade kararları' : 'İadeler'}</h2>
+        <h2 style={{ ...S.baslik, margin: 0 }}>{arsiv ? 'Sonuçlanan iadeler (son 400 gün)' : yetki?.karar ? 'İade kararları' : 'İadeler'}</h2>
         <div style={{ display: 'flex', gap: 6 }}>
-          {[['ACIK', 'Açık işler'], ['TUMU', 'Son 60 gün']].map(([k, ad]) => <button key={k} type="button" aria-pressed={mod === k} onClick={() => setMod(k)} style={{ ...S.btn, background: mod === k ? '#15803d' : '#f0fdf4', color: mod === k ? '#fff' : '#14532d', border: '1px solid #86efac' }}>{ad}</button>)}
+          {!arsiv && [['ACIK', 'Açık işler'], ['TUMU', 'Son 60 gün']].map(([k, ad]) => <button key={k} type="button" aria-pressed={mod === k} onClick={() => setMod(k)} style={{ ...S.btn, background: mod === k ? '#15803d' : '#f0fdf4', color: mod === k ? '#fff' : '#14532d', border: '1px solid #86efac' }}>{ad}</button>)}
           <button type="button" disabled={yaz} onClick={yukle} style={{ ...S.btn, background: '#fff', border: '1px solid #d1d5db' }}>↻</button>
         </div>
       </div>
-      {liste && !gosterilen.length && <p style={S.not}>{mod === 'ACIK' ? 'Açık iade işi yok.' : 'Son 60 günde iade yok.'}</p>}
+      {liste && !gosterilen.length && <p style={S.not}>{arsiv ? 'Sonuçlanmış iade yok.' : mod === 'ACIK' ? 'Açık iade işi yok.' : 'Son 60 günde iade yok.'}</p>}
       {gosterilen.map(r => {
         const adim = iadeAdimi(r)
         return <article key={r.id} style={{ borderLeft: `5px solid ${RENK[r.durum] || '#9ca3af'}`, background: '#fafafa', borderRadius: 10, padding: 12, marginTop: 10 }}>
@@ -148,7 +148,7 @@ export default function IadePanel({ onSayi, onStockRefresh }) {
             {r.aksiyon_tamam && <><br />Tamamlayan: {r.tamamlayan} · {zaman(r.tamamlama_zamani)}</>}
           </div>
           {adim && <p style={{ ...S.not, fontWeight: 700, color: '#7c2d12' }}>{adim}</p>}
-          {yetki?.karar && ['KARAR_BEKLIYOR', 'KARANTINA'].includes(r.durum) && <div style={{ marginTop: 8 }}>
+          {!arsiv && yetki?.karar && ['KARAR_BEKLIYOR', 'KARANTINA'].includes(r.durum) && <div style={{ marginTop: 8 }}>
             <input aria-label={`${r.seri_no} karar notu`} placeholder="Not (isteğe bağlı)" maxLength={1000} value={notlar[r.id] || ''} onChange={e => setNotlar(n => ({ ...n, [r.id]: e.target.value }))} style={{ ...S.input, marginBottom: 8 }} />
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button type="button" disabled={yaz} onClick={() => karar(r, 'NORMAL')} style={{ ...S.btn, background: '#16a34a', color: '#fff' }}>Normal stok</button>
@@ -156,7 +156,7 @@ export default function IadePanel({ onSayi, onStockRefresh }) {
               <button type="button" disabled={yaz} onClick={() => karar(r, 'AGROMEL')} style={{ ...S.btn, background: '#d97706', color: '#fff' }}>Agromelden besle</button>
             </div>
           </div>}
-          {yetki?.kabul && r.durum !== 'KARAR_BEKLIYOR' && !r.aksiyon_tamam && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+          {!arsiv && yetki?.kabul && r.durum !== 'KARAR_BEKLIYOR' && !r.aksiyon_tamam && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
             <input aria-label={`${r.seri_no} yeni bölge`} placeholder="Yeni bölge (taşındıysa)" maxLength={100} value={bolgeler[r.id] || ''} onChange={e => setBolgeler(b => ({ ...b, [r.id]: e.target.value }))} style={{ ...S.input, flex: '1 1 200px' }} />
             <button type="button" disabled={yaz} onClick={() => tamamla(r)} style={{ ...S.btn, background: '#15803d', color: '#fff' }}>Tamamlandı</button>
           </div>}

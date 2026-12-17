@@ -570,3 +570,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test 23_uyg_atama_test.sql 15/15. UI: UygunsuzlukDetay (atama/ek termin/sorumlu paneli), liste durumunda sorumlu + termin, zil/push metni. npm test 259/259, build OK.
 - SQL 23 CANLIDA (CSR_23_OK, 0 kayıt, atanabilir 7 kişi).
 - 17.12.2026: Uygunsuzluk kalite paneli sadeleştirildi: önce 'Ne yapılacak?' (Sorumluya ata / Değerlendir ve kapat), yalnız seçilen bölüm görünür.
+
+## 17.12.2026 — Dijital Arşiv taraması: her form için klasör (SQL 24 + UI)
+- Tarama: Canlıda açık kayıt yok (yalnız 1 kapalı uygunsuzluk, 1 duyuru). Eksik: yeni formların hiçbiri Dijital Arşiv'de değildi; KYS listeleri son 200 kayıtla sınırlıydı.
+- Eklenen arşiv klasörleri: KYS.FR.006/012/014/020/035/036, KYS.FR.010 uygunsuzluk (KAPANDI), İK.FR.048 şikâyet, İSG.FR.005/007, İK.FR.004 izin, İDA.FR.001 duyuru, BigBag iadeleri (sonuçlanan, 400 gün), mal kabul kayıtları (Hammadde arşivi).
+- Yetki: tümünü görebilen tümünü, diğerleri yalnız kendi sonuçlanmış formlarını görür (sunucu kuralı).
+- SQL 24 csr_kys_form_arsiv(form, başlangıç, bitiş): yalnız sonuçlanmış formlar, en fazla 1 yıl aralık, 2000 kayıt. Yerel test 24_kys_arsiv_test.sql 11/11. SQL 24 yoksa ekran son 200 kayıttan süzer.
+- npm test 259/259, build OK.

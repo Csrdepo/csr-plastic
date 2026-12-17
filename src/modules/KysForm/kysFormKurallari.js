@@ -121,3 +121,18 @@ export async function fotoKucult(dosya) {
     throw new Error('Fotoğraf çok büyük')
   } finally { URL.revokeObjectURL(url) }
 }
+
+// Dijital Arşiv: form → sonuçlanmış durumlar ve görme yetkisi (sunucu kf_yetki ile aynı mantık).
+export const KYS_ARSIV = [
+  ['KYS.FR.006', 'Uygun olmayan malzeme formları', 'fr006_olustur', p => p.tumu || p.fr006_onay],
+  ['KYS.FR.014', 'Numune gönderim formları', 'fr014_olustur', p => p.tumu || p.fr014_onay],
+  ['KYS.FR.020', 'Kontrol onay formları', 'fr020_olustur', p => p.tumu || p.fr020_onay],
+  ['KYS.FR.035', 'Satın alma giriş kontrol formları', 'fr035_olustur', p => p.tumu || p.fr035_onay],
+  ['KYS.FR.036', 'Durum bildirim formları', 'fr036_olustur', p => p.tumu || p.fr036_degerlendir],
+  ['İK.FR.048', 'Şikâyet kayıt formları', 'sk_olustur', p => p.sk_tumu],
+  ['İSG.FR.005', 'İş kazası bildirim formları', 'isg_olustur', p => p.isg_onay],
+  ['İSG.FR.007', 'Ramak kala bildirim formları', 'rk_olustur', p => p.rk_karar],
+]
+export const SONUCLANMIS = ['ONAYLANDI', 'TAMAMLANDI', 'ARSIV']
+export const kysArsivTumu = (form, p) => Boolean(p && (KYS_ARSIV.find(x => x[0] === form)?.[3](p)))
+export const kysArsivGorur = (form, p) => { const t = KYS_ARSIV.find(x => x[0] === form); return Boolean(p && t && (t[3](p) || p[t[2]])) }

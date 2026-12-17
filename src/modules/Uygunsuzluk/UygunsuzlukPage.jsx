@@ -11,9 +11,9 @@ async function rpc(ad, p) { const { data, error } = await supabase.rpc(ad, p); i
 const gunStr = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
 // KYS.FR.010 Uygunsuzluk Formu: yeni bildirim, formlarım, onay/değerlendirme bekleyenler, tüm formlar.
-export default function UygunsuzlukPage({ geri, baslangicSekme }) {
+export default function UygunsuzlukPage({ geri, baslangicSekme, arsiv = false }) {
   const [profil, setProfil] = useState(null), [hata, setHata] = useState('')
-  const [sekme, setSekme] = useState(baslangicSekme || 'yeni'), [secili, setSecili] = useState(null), [duzeltilen, setDuzeltilen] = useState(null)
+  const [sekme, setSekme] = useState(arsiv ? 'arsiv' : (baslangicSekme || 'yeni')), [secili, setSecili] = useState(null), [duzeltilen, setDuzeltilen] = useState(null)
   const [liste, setListe] = useState(null), [bekSayi, setBekSayi] = useState(0), [mesaj, setMesaj] = useState('')
   const [bas, setBas] = useState(() => gunStr(new Date(Date.now() - 90 * 864e5))), [bit, setBit] = useState(() => gunStr(new Date()))
   const onayci = Boolean(profil?.amir || profil?.kalite || profil?.sorumlu)
@@ -23,8 +23,8 @@ export default function UygunsuzlukPage({ geri, baslangicSekme }) {
     if (!profil || sekme === 'yeni') return
     setListe(null)
     try {
-      const l = await rpc('csr_uyg_listesi', sekme === 'benim' ? { p_mod: 'BENIM' } : sekme === 'bekleyen' ? { p_mod: 'BEKLEYEN' } : { p_mod: 'TUMU', p_baslangic: bas, p_bitis: bit })
-      setListe(Array.isArray(l) ? l : []); if (sekme === 'bekleyen') setBekSayi(l.length)
+      const l = await rpc('csr_uyg_listesi', (sekme === 'benim' || (sekme === 'arsiv' && !profil.tumu)) ? { p_mod: 'BENIM' } : sekme === 'bekleyen' ? { p_mod: 'BEKLEYEN' } : { p_mod: 'TUMU', p_baslangic: bas, p_bitis: bit })
+      setListe(Array.isArray(l) ? (sekme === 'arsiv' ? l.filter(u => u.durum === 'KAPANDI') : l) : []); if (sekme === 'bekleyen') setBekSayi(l.length)
     } catch (e) { setListe([]); setHata(e.message) }
   }, [profil, sekme, bas, bit])
   useEffect(() => { yukle() }, [yukle])
@@ -32,7 +32,7 @@ export default function UygunsuzlukPage({ geri, baslangicSekme }) {
 
   const sekmeSec = s => { setSekme(s); setSecili(null); setDuzeltilen(null); setMesaj(''); setHata('') }
   const bekAd = profil?.kalite ? 'Değerlendirme bekleyenler' : profil?.amir ? 'Onay bekleyenler / bana atananlar' : 'Bana atananlar'
-  const sekmeler = [['yeni', 'Yeni uygunsuzluk'], ['benim', 'Formlarım'], ...(onayci ? [['bekleyen', `${bekAd}${bekSayi ? ` (${bekSayi})` : ''}`]] : []), ...(profil?.tumu ? [['tumu', 'Tüm formlar']] : [])]
+  const sekmeler = arsiv ? [] : [['yeni', 'Yeni uygunsuzluk'], ['benim', 'Formlarım'], ...(onayci ? [['bekleyen', `${bekAd}${bekSayi ? ` (${bekSayi})` : ''}`]] : []), ...(profil?.tumu ? [['tumu', 'Tüm formlar']] : [])]
 
   let icerik
   if (hata) icerik = <p role="alert" className="ik-hata">{hata}</p>
@@ -46,12 +46,12 @@ export default function UygunsuzlukPage({ geri, baslangicSekme }) {
       duzelt={sekme === 'benim' ? () => setDuzeltilen(secili) : null} />
   </>
   else icerik = <>
-    {sekme === 'tumu' && <div className="ik-filtre no-print">
+    {(sekme === 'tumu' || (sekme === 'arsiv' && profil.tumu)) && <div className="ik-filtre no-print">
       <label>Başlangıç<input type="date" value={bas} max={bit} onChange={e => e.target.value && setBas(e.target.value)} /></label>
       <label>Bitiş<input type="date" value={bit} min={bas} onChange={e => e.target.value && setBit(e.target.value)} /></label>
     </div>}
     {!liste && <p role="status">Yükleniyor…</p>}
-    {liste && !liste.length && <p>{sekme === 'bekleyen' ? 'Bekleyen uygunsuzluk formu yok.' : 'Kayıt yok.'}</p>}
+    {liste && !liste.length && <p>{sekme === 'bekleyen' ? 'Bekleyen uygunsuzluk formu yok.' : sekme === 'arsiv' ? 'Arşivde kapanmış form yok.' : 'Kayıt yok.'}</p>}
     <div className="ik-liste">{(liste || []).map(u => <button type="button" key={u.id} className={'ik-kart uyg-' + u.durum} onClick={() => setSecili(u)}>
       <strong>{u.rapor_no} · {tarih(u.uygunsuzluk_tarihi)}{sekme !== 'benim' ? ` · ${u.tespit_eden}` : ''}</strong>
       <span>{surecAdlari(u.surecler)} — {u.tanim.length > 90 ? u.tanim.slice(0, 90) + '…' : u.tanim}</span>
@@ -61,7 +61,7 @@ export default function UygunsuzlukPage({ geri, baslangicSekme }) {
 
   return <main className="csr-formlar ik-sayfa">
     <header className="csr-home-hero no-print"><div className="csr-brand"><img src="/csr-menu/csr-original-logo.png" alt="" /><div><h1>Uygunsuzluk Formu</h1><span>{profil ? `${profil.ad} · KYS.FR.010` : 'KYS.FR.010'}</span></div></div>
-      <button type="button" className="csr-archive-back" onClick={geri}>← İstek / Öneri</button></header>
+      <button type="button" className="csr-archive-back" onClick={geri}>{arsiv ? '← Arşiv kategorileri' : '← İstek / Öneri'}</button></header>
     <div className="ik-sekmeler csr-sekme-bar no-print" role="tablist">{sekmeler.map(([k, ad]) => <button key={k} role="tab" aria-selected={sekme === k} aria-pressed={sekme === k} onClick={() => sekmeSec(k)}>{ad}</button>)}</div>
     {mesaj && <p role="status" className="ik-basari no-print">{mesaj}</p>}
     {icerik}

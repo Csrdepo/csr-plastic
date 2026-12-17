@@ -21,9 +21,10 @@ export default function IkPage({ geri, baslangicSekme }) {
   useEffect(() => { if (!sikayet) supabase.rpc('csr_kys_form_profil').then(({ data }) => setSkSayi(Number(data?.sk_bekleyen) || 0), () => {}) }, [sikayet])
   const [bas, setBas] = useState(() => gunStr(new Date(Date.now() - 30 * 864e5))), [bit, setBit] = useState(() => gunStr(new Date(Date.now() + 60 * 864e5)))
 
+  useEffect(() => { if (profil && sekme === 'arsiv' && !profil.arsiv) setSekme('benim') }, [profil, sekme])
   useEffect(() => { rpc('csr_izin_profilim').then(setProfil).catch(e => setHata(e.message === 'Yetkisiz işlem' ? 'İzin formu için sistemde tanımlı bir personel hesabı gerekir.' : e.message)) }, [])
   const yukle = useCallback(async () => {
-    if (!profil || sekme === 'yeni') return
+    if (!profil || sekme === 'yeni' || (sekme === 'arsiv' && !profil.arsiv)) return
     setListe(null)
     try {
       const l = await rpc('csr_izin_listesi', sekme === 'benim' ? { p_mod: 'BENIM' } : sekme === 'onay' ? { p_mod: 'ONAY' } : { p_mod: 'ARSIV', p_baslangic: bas, p_bitis: bit })

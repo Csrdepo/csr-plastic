@@ -53,12 +53,12 @@ function SahaHaritasi({bolgeler,arsiv}) {
   </div>
 }
 
-export default function HammaddePage({yetki}) {
+export default function HammaddePage({yetki, baslangic}) {
   // V8G8: kalite rolü (bekleyen listesi açılırsa) Kalite onayı sekmesini görür; son onay yetkilileri kalite onaylarını izler.
   const [kaliteSayi,setKaliteSayi] = useState(null)
   useEffect(()=>{let aktif=true;supabase.rpc('csr_mkk_liste',{p_mod:'BEKLEYEN'}).then(({data,error})=>{if(aktif&&!error&&Array.isArray(data))setKaliteSayi(data.length)}).catch(()=>{});return()=>{aktif=false}},[])
   const kaliteRol = kaliteSayi!==null
-  const [sekme,setSekme] = useState(yetki.saha?'saha':'arsiv')
+  const [sekme,setSekme] = useState(baslangic || (yetki.saha?'saha':'arsiv'))
   const [bolgeler,setBolgeler] = useState([]), [tedarikciler,setTedarikciler] = useState([]), [arsiv,setArsiv] = useState([])
   const [filtre,setFiltre] = useState({p_baslangic:bugun().slice(0,7)+'-01',p_bitis:bugun()})
   const [sorgu,setSorgu] = useState(filtre), [arama,setArama] = useState(''), [durum,setDurum] = useState('')
