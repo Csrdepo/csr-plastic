@@ -452,3 +452,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Lot no sevkiyat formunda is_emirleri'nden dinamik okunur: eski iş emirleri sonradan sisteme eklenince kendiliğinden gelir.
 - Test: tests/eski-stok-giris.test.mjs; 238/238, build OK.
 - Deneme temizliği ADIM 1: supabase/operations/08_Deneme_Temizlik_Envanter.sql (sadece okur; yerel Postgres'te örnek şemayla denendi). Kullanıcı kararları: tüm deneme BigBag/sevkiyat/iade silinecek, CSR no CSR000001'den başlayacak.
+
+## Deneme verisi temizliği — SQL hazır, CANLIDA ÇALIŞTIRILMADI (17.12.2026)
+- Kullanıcı kararları: tüm işlem verileri silinsin (BigBag, sevkiyat, iade, üretim formları, iş emirleri, mal kabul, tedarikçiler, silo/ara ürün, QR çuvalların hepsi, bakım, İK, KYS, bildirimler); vardiya planı yalnız bu hafta (14.12) ve sonrası kalsın; siloda mal yok.
+- Korunan: csr_yetki (atamalar/roller), ayar tabloları, bolgeler (42), d_urun_kodlari, forkliftler, forklift şablonu, csr_push_cihazlar, bigbag_teslim_yetkileri, csr_test_arsivi.
+- supabase/operations/10_Deneme_Temizlik_Sil.sql: tek transaction; varlık kontrolü; csr_yedek_20261217 şemasına yedek; yalnız AÇIK trigger'ları geçici kapatıp aynı modla geri açar (canlıda bilerek kapalı csr_15e4_planli_operasyon_guard dokunulmaz, önce/sonra listesi aynı değilse geri alır); TRUNCATE (CASCADE yok) RESTART IDENTITY; sayaçlar kendi START değerine (CSR 1, QR 1, sipariş 1, iş emri 201 → L-201-YYYY); lock_timeout 10s; ikinci çalıştırmada durur.
+- Yerel test (V7 şema + migration'lar, örnek veri): ilk sürüm ayristirma_fm_personelleri FK'sına takıldı (eklendi) ve tüm trigger'ları açacaktı (düzeltildi). Son sürüm: silinenler 0, bolgeler korundu, plan 2026-12-14/21 kaldı, kapalı trigger listesi aynı (22), sayaçlar CSR=1 iş emri=201.
