@@ -4,6 +4,7 @@ import AraSiloDepo from '../../components/AraSiloDepo.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
 import ListeSecimi from './ListeSecimi.jsx'
 import DepoOzet from './DepoOzet.jsx'
+import { etiket60x40Yazdir } from './etiketBaski.js'
 import DepoHaritasi, { KonumSecici } from './DepoHaritasi.jsx'
 import { QRCodeSVG } from 'qrcode.react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -190,9 +191,12 @@ export default function DepoPage({ context, onStockRefresh }) {
   const teslimYetki=Boolean(depoB5Yetki?.aktif&&depoB5Yetki.teslim)
   const raporYetki=Boolean(depoB5Yetki?.aktif&&depoB5Yetki.rapor)
   useEffect(()=>{if(!depoB5Yetki)return;if((['silo','ara'].includes(sekme)&&!siloYetki)||(sekme==='teslim'&&!teslimYetki)||(sekme==='rapor'&&!raporYetki))setSekme(depoIzin.liste?'dashboard':depoIzin.ekle?'ekle':depoIzin.qr?'qr':'sevkiyat')},[depoB5Yetki,sekme,siloYetki,teslimYetki,raporYetki,depoIzin.liste,depoIzin.ekle,depoIzin.qr,setSekme])
+  function etiketBas(k){
+    etiket60x40Yazdir(document.getElementById('yazdirilacak-etiket'),{seri:k.seri_no,urun:rLdpeKodNormalizeEt(k.urun_kodu),kg:k.miktar})
+  }
   async function etiketiYazdir(){
     if(printLock.current||!seciliEtiket)return
-    if(!B5_AKTIF){if(depoIzin.yazdir)window.print();return}
+    if(!B5_AKTIF){if(depoIzin.yazdir){try{etiketBas(seciliEtiket)}catch(e){setPrintError(e.message)}}return}
     printLock.current=true;setPrintBusy(true);setPrintError('')
     try{
       const k=seciliEtiket
@@ -204,7 +208,7 @@ export default function DepoPage({ context, onStockRefresh }) {
         const result=await b5Rpc('csr_bigbag_qr_yazdir',{p_bigbag_id:k.id,p_surum:status.surum})
         if(result?.basarili!==true||!same(result))throw Error('QR bilgisi doğrulanamadı; etiketi yenileyin.')
       } else if(!depoIzin.yazdir)throw Error('Eski etiket yazdırma yetkiniz yok.')
-      window.print()
+      etiketBas(k)
       setLabelRefresh(v=>v+1)
       try{await onStockRefresh?.()}catch{}
     }catch(e){setPrintError(e.message)}finally{printLock.current=false;setPrintBusy(false)}

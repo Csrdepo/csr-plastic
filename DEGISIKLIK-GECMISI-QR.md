@@ -472,3 +472,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 
 ## Canlı yayın a3cb8c0 (17.12.2026 10:41 UTC)
 - Kullanıcı yerelde denedi, onayladı. main 71dfb20 → a3cb8c0 (fast-forward). İçerik: hazır BigBag (eski stok) modu + BigBag no elle, temizlik SQL dosyaları/notları. 239/239, build OK. Vercel iki proje success.
+
+## BigBag etiketi 60x40 mm termal baskı (17.12.2026) — dalda, canlı değil
+- Kullanıcı: termal etiket yazıcısı, 60x40 mm. Önceden @page yoktu; etiket ekran ölçüsüyle (320px, QR 160px) basılıyordu, 40 mm'yi aşıyordu.
+- src/modules/Depo/etiketBaski.js: yazdırırken ayrı baskı kopyası (QR SVG kopyalanır, CSR no / ürün / NET KG), @page 60mm 40mm margin 0, QR 30 mm; stil yalnız etiket basılırken eklenir (sevkiyat listesi/formu baskısı etkilenmez); afterprint+1.5 sn sonra temizlenir. Ekrandaki etiket aynı.
+- Test: Chromium PDF tek sayfa 169.9x113.0 pt (=60x40 mm), yazılar taşmıyor. tests/etiket-60x40.test.mjs; npm test/build OK.
