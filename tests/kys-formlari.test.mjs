@@ -86,3 +86,16 @@ test('KYS.FR.006: istemci denetimleri ve SQL 15 kuralları', async () => {
   assert.match(s, /substr\(d,5,2\)\|\|'\/'\|\|substr\(d,1,4\)\|\|'\/'\|\|n/)
   assert.doesNotMatch(s, /bigbag_kayitlari|csr_hammadde\./)
 })
+
+test('İK.FR.048 şikâyet: SQL 16 akışı ve gizlilik, İK kartında giriş', () => {
+  const s = readFileSync(new URL('../supabase/operations/16_IK_FR048_Sikayet_Kayit.sql', import.meta.url), 'utf8')
+  assert.match(s, /'sk_olustur', p_rol IS NOT NULL/)
+  assert.match(s, /'sk_amir',\s+p_rol IN \('vardiya_amiri','sistem_sahibi'\)/)
+  assert.match(s, /'sk_ik',\s+p_rol IN \('insan_kaynaklari','vardiya_izleme','sistem_sahibi'\)/)
+  assert.match(s, /'sk_tumu',\s+p_rol IN \('vardiya_amiri','insan_kaynaklari','vardiya_izleme','sistem_sahibi'\)/)
+  assert.match(s, /yeni := 'IK_ONAYI'/); assert.match(s, /yeni := 'ARSIV'/)
+  assert.match(s, /Kendi şikayetinizi onaylayamazsınız/)
+  assert.doesNotMatch(s, /bigbag_kayitlari|csr_hammadde\./)
+  const ik = readFileSync(new URL('../src/modules/IK/IkPage.jsx', import.meta.url), 'utf8')
+  assert.match(ik, /<KysFormPage form="İK.FR.048"/)
+})

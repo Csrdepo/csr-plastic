@@ -4,6 +4,7 @@
 export const FR014 = 'KYS.FR.014'
 export const FR036 = 'KYS.FR.036'
 export const FR006 = 'KYS.FR.006'
+export const FR048 = 'İK.FR.048'
 export const MALZEME_BOLUMLER = [['GIRIS_MUAYENE', 'Giriş Muayene'], ['AYRISTIRMA', 'Ayrıştırma'], ['URETIM', 'Üretim'], ['ARITMA', 'Arıtma'],
   ['KURUTMA', 'Kurutma'], ['KESME_SOGUTMA', 'Kesme Soğutma'], ['SON_KONTROL', 'Son Kontrol']]
 export const MALZEME_KARAR = { KABUL: 'Kabul — olduğu gibi kullan', RED: 'Red — zayi', SARTLI: 'Şartlı kabul' }
@@ -29,6 +30,7 @@ export const FOTO_EN_FAZLA_KARAKTER = 800000
 export const DURUM = {
   ONAY_BEKLIYOR: 'Kalite onayı bekliyor', ONAYLANDI: 'Kalite onayladı', DUZELTME: 'Düzeltme istendi',
   ACIK: 'Açık', TAMAMLANDI: 'Tamamlandı',
+  AMIR_ONAYI: 'Vardiya amiri onayı bekliyor', IK_ONAYI: 'İnsan Kaynakları onayı bekliyor', ARSIV: 'Onaylandı — arşivde',
 }
 
 export const KONULAR = [

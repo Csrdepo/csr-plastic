@@ -133,6 +133,9 @@ export const FORMLAR = [
     ['Personel', ['Ad Soyad', 'Sicil No', 'Birim/Departman', 'Görevi/Ünvanı', 'İşe Giriş Tarihi', 'Telefon/Dahili', 'E-posta', 'Çalışma Lokasyonu', 'Vekil (İzin Süresince)', 'Vekil İletişim', 'Talep Tarihi']],
     ['İzin Detayları', ['İzin Türü (Yıllık / Ücretsiz / Raporlu (Sağlık) / Mazeret / Doğum / Babalık / Evlilik / Ölüm / Diğer)', 'İzin Başlangıç Tarihi/Saati', 'İzin Bitiş Tarihi/Saati', 'Toplam Süre (gün / saat)', 'Çalışmaya Dönüş Tarihi', 'İzin Gerekçesi / Açıklama', 'İzin Süresince Ulaşılabilecek İletişim Bilgileri', 'Ek/Belge (Sağlık raporu / Resmi evrak / Diğer)']],
     ['Onay', ['1) Yönetici Onayı', '2) Mali ve İdari İşler', '3) Nihai Durum (Onaylandı / Reddedildi / Revize Edilecek)']]] },
+  { no: 'İK.FR.048', bolum: 'IK', ad: 'Şikâyet Kayıt Formu', alanlar: [
+    ['Şikâyet', ['Şikâyet No', 'Şikâyet Tarihi', 'Şikâyet Sahibi Adı / Soyadı', 'Şikâyetin Konusu', 'Olayın Yeri', 'Şikâyet Nedeni']],
+    ['Değerlendirme', ['Yapılacak İşlem (vardiya amiri)', 'Sonuç (İnsan Kaynakları)', 'Onay Tarihi', 'Etik Kurul Onayı']]] },
   { no: 'KYS.FR.006', bolum: 'KYS', ad: 'Uygun Olmayan Malzeme Kontrol Formu', alanlar: [
     ['Bildirim', ['Rapor No (ay/yıl/sıra)', 'Lot Numarası', 'Ürün Kodu', 'Uygunsuzluk Tarihi', 'Uygunsuzluğun Tanımı', 'Tespit Yapılan Bölüm (Giriş Muayene / Ayrıştırma / Üretim / Arıtma / Kurutma / Kesme Soğutma / Son Kontrol)', 'Önerilen Düzeltici Faaliyetler', 'DÖF No', 'Tespit Eden', 'Kalite Yönetim Temsilcisi', 'İlgili Bölüm Yöneticisi']],
     ['Değerlendirme', ['Kabul (olduğu gibi kullan) / Red (zayi) / Şartlı kabul (yeniden işlem / ürün kodu değişikliği)', 'Tarih']],

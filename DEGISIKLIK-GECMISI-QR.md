@@ -518,3 +518,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Rapor no AY/YIL/SIRA (12/2026/1, her ay 1'den). Bölümler işaretlenir, DÖF no elle. Kararı onaylayanlar (Ulaş, Yıldız, Seçil) basılı formda; Yıldız satırına sistem onayı yazılır.
 - Yerel test supabase/test-local/15_kys_fr006_test.sql 15/15. Katalog 39 form. npm test 252/252, build OK. Kalite kartında yeni kutu.
 - CANLI: SQL 15 kullanıcı çalıştırdı (CSR_15_OK). UI dalda, toplu deploy bekliyor.
+
+## 17.12.2026 — SQL 16: İK.FR.048 Şikâyet Kayıt Formu
+- Tüm personel doldurur (İK kartı → "📝 Şikâyet Kayıt Formu") → vardiya amiri "yapılacak işlem" yazıp onaylar (kendi şikâyetini değil) → Gülcan (İK) ya da Seçil (vardiya_izleme) "sonuç" yazıp onaylar → ARŞİV. Her aşamada düzeltme istenebilir.
+- Gizlilik: yalnız şikâyet sahibi, vardiya amirleri, İK, Seçil, sistem sahibi görür (Kalite görmez). No SK-YYYYMM-nnn. Etik kurul onayı basılı formda boş imza satırı.
+- Yerel test supabase/test-local/16_ik_fr048_test.sql 17/17. Katalog 40 form. npm test 253/253, build OK.
