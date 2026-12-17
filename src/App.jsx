@@ -57,7 +57,7 @@ import { formUstBilgi } from './formlar/formUstBilgi.js'
 
 
 // Ayrı görseli olmayan arşiv türleri (dosya yoksa kart görseli kırık görünüyordu).
-const ARSIV_GORSEL={ayristirma_makina:'ayristirma.webp',aritma_arsiv:'aritma_arsiv.svg',bigbag_dolum:'bigbag_dolum.svg',vardiya_belgeleri:'vardiya_belgeleri.svg'}
+const ARSIV_GORSEL={ayristirma_makina:'ayristirma.webp',aritma_arsiv:'aritma_arsiv.svg',bigbag_dolum:'bigbag_dolum.svg',vardiya_belgeleri:'vardiya_belgeleri.svg',mal_kabul:'mal_kabul.svg','KYS.FR.012':'kabul_etiketi.svg',uyg_arsiv:'uygunsuzluk.svg','KYS.FR.006':'uygun_olmayan_malzeme.svg','KYS.FR.014':'numune.svg','KYS.FR.020':'kontrol_onay.svg','KYS.FR.035':'satin_alma.svg','KYS.FR.036':'durum_bildirim.svg','İK.FR.048':'sikayet.svg','İSG.FR.005':'is_kazasi.svg','İSG.FR.007':'ramak_kala.svg',iade_arsiv:'iade.svg',izin_arsiv:'izin.svg',duyuru_arsiv:'duyuru.svg'}
 
 export default function App() {
   const [bigbagSaat, setBigbagSaat] = useState(() => Date.now())
