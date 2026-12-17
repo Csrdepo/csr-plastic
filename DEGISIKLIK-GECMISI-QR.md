@@ -547,3 +547,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - api/csr-push.js: 'duyuru' olayında başlık gösterilir. Zil: 📢 simgesi, "Duyuru · DY-…", bakım düğmesi yok.
 - Duyuru penceresinde cihazda telefon bildirimi kapalıysa "Telefon bildirimini aç" düğmesi (canlıda 28 kişiden 3'ü açık).
 - Yerel test supabase/test-local/20_duyuru_bildirim_test.sql OK. npm test 257/257, build OK. api değişikliği main deploy ile canlıya çıkar.
+- CANLI: SQL 20 kullanıcı çalıştırdı (CSR_20_OK, 28 alıcı, telefonu açık 3). api/csr-push.js + UI toplu deploy bekliyor.
