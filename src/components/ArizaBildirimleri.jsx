@@ -3,7 +3,7 @@ import TelefonBildirimleri from './TelefonBildirimleri.jsx'
 import { useState } from 'react'
 import { supabase } from '../supabaseClient'
 
-const olaylar={yeni:['!','orange'],mudahale:['⚙','orange'],kapandi:['✓','green'],yeniden:['↻','orange'],is_emri:['▤','green'],duyuru:['📢','green']}
+const olaylar={yeni:['!','orange'],mudahale:['⚙','orange'],kapandi:['✓','green'],yeniden:['↻','orange'],is_emri:['▤','green'],duyuru:['📢','green'],uygunsuzluk:['⚠','orange']}
 export function BildirimZili({say,onClick}){
   return <button type="button" className="csr-notify-bell" onClick={onClick} aria-label={`Bildirim Merkezi, ${say} okunmamış bildirim`}><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>{say>0&&<span className="csr-notify-count">{say>99?'99+':say}</span>}</button>
 }
@@ -37,7 +37,7 @@ export default function ArizaBildirimleri({uid,bildirimler,geri,bakimAc}){
       {(hata||mesaj)&&<p role="alert" className="csr-notify-error">{hata||mesaj}</p>}
       {yukleniyor&&<p role="status">Bildirimler yükleniyor…</p>}
       {!yukleniyor&&!gorunen.length&&!hata&&<div className="csr-notify-empty"><strong>✓</strong><p>{filtre==='new'?'Listede okunmamış bildirim yok.':'Henüz bildirim yok.'}</p></div>}
-      <div className="csr-notify-list">{gorunen.map(n=>{const read=!!n.okundu_at||okunan.includes(n.id);const [simge,renk]=olaylar[n.olay]||['🔔','green'];return <article key={n.id} className={'csr-notify-item '+(!read?'csr-notify-unread':'')}><span className={'csr-notify-type '+renk} aria-hidden="true">{simge}</span><div className="csr-notify-detail"><strong>{n.baslik}</strong><small>{n.olay==='is_emri'?'İş emri bildirimi':n.olay==='duyuru'?`Duyuru · ${n.ariza_id}`:`Arıza no: ${n.ariza_id}`} · {new Date(n.created_at).toLocaleString('tr-TR')}</small><div className="csr-notify-item-actions">{!read&&<button type="button" disabled={busy} onClick={()=>oku([n.id])}>Okundu işaretle</button>}{bakimAc&&n.olay!=='is_emri'&&n.olay!=='duyuru'&&<button type="button" onClick={bakimAc}>Bakım modülüne git ›</button>}</div></div>{!read&&<span className="csr-notify-dot" aria-label="Okunmamış"/>}</article>})}</div>
+      <div className="csr-notify-list">{gorunen.map(n=>{const read=!!n.okundu_at||okunan.includes(n.id);const [simge,renk]=olaylar[n.olay]||['🔔','green'];return <article key={n.id} className={'csr-notify-item '+(!read?'csr-notify-unread':'')}><span className={'csr-notify-type '+renk} aria-hidden="true">{simge}</span><div className="csr-notify-detail"><strong>{n.baslik}</strong><small>{n.olay==='is_emri'?'İş emri bildirimi':n.olay==='duyuru'?`Duyuru · ${n.ariza_id}`:n.olay==='uygunsuzluk'?`Uygunsuzluk · ${n.ariza_id} (Kalite kartı)`:`Arıza no: ${n.ariza_id}`} · {new Date(n.created_at).toLocaleString('tr-TR')}</small><div className="csr-notify-item-actions">{!read&&<button type="button" disabled={busy} onClick={()=>oku([n.id])}>Okundu işaretle</button>}{bakimAc&&n.olay!=='is_emri'&&n.olay!=='duyuru'&&n.olay!=='uygunsuzluk'&&<button type="button" onClick={bakimAc}>Bakım modülüne git ›</button>}</div></div>{!read&&<span className="csr-notify-dot" aria-label="Okunmamış"/>}</article>})}</div>
     </section><footer className="csr-home-footer">Csr Plastic · Bildirim Merkezi</footer>
   </main>
 }

@@ -16,7 +16,7 @@ export default function UygunsuzlukPage({ geri, baslangicSekme }) {
   const [sekme, setSekme] = useState(baslangicSekme || 'yeni'), [secili, setSecili] = useState(null), [duzeltilen, setDuzeltilen] = useState(null)
   const [liste, setListe] = useState(null), [bekSayi, setBekSayi] = useState(0), [mesaj, setMesaj] = useState('')
   const [bas, setBas] = useState(() => gunStr(new Date(Date.now() - 90 * 864e5))), [bit, setBit] = useState(() => gunStr(new Date()))
-  const onayci = Boolean(profil?.amir || profil?.kalite)
+  const onayci = Boolean(profil?.amir || profil?.kalite || profil?.sorumlu)
 
   useEffect(() => { rpc('csr_uyg_profilim').then(setProfil).catch(e => setHata(e.message === 'Yetkisiz işlem' ? 'Uygunsuzluk formu için sistemde tanımlı bir personel hesabı gerekir.' : e.message)) }, [])
   const yukle = useCallback(async () => {
@@ -31,7 +31,7 @@ export default function UygunsuzlukPage({ geri, baslangicSekme }) {
   useEffect(() => { if (onayci) rpc('csr_uyg_listesi', { p_mod: 'BEKLEYEN' }).then(l => setBekSayi(Array.isArray(l) ? l.length : 0)).catch(() => {}) }, [onayci])
 
   const sekmeSec = s => { setSekme(s); setSecili(null); setDuzeltilen(null); setMesaj(''); setHata('') }
-  const bekAd = profil?.kalite ? 'Değerlendirme bekleyenler' : 'Onay bekleyenler'
+  const bekAd = profil?.kalite ? 'Değerlendirme bekleyenler' : profil?.amir ? 'Onay bekleyenler / bana atananlar' : 'Bana atananlar'
   const sekmeler = [['yeni', 'Yeni uygunsuzluk'], ['benim', 'Formlarım'], ...(onayci ? [['bekleyen', `${bekAd}${bekSayi ? ` (${bekSayi})` : ''}`]] : []), ...(profil?.tumu ? [['tumu', 'Tüm formlar']] : [])]
 
   let icerik
@@ -41,7 +41,7 @@ export default function UygunsuzlukPage({ geri, baslangicSekme }) {
   else if (sekme === 'yeni') icerik = <UygunsuzlukFormu key={mesaj} profil={profil} bitti={u => { setMesaj(`Uygunsuzluk formunuz gönderildi (Rapor No ${u.rapor_no}). Durumunu "Formlarım"dan izleyebilirsiniz.`); setSekme('benim'); setSecili(u) }} />
   else if (secili) icerik = <>
     <div className="ik-arac no-print"><button type="button" onClick={() => { setSecili(null); yukle() }}>← Liste</button><button type="button" onClick={() => window.print()}>Yazdır</button></div>
-    <UygunsuzlukDetay u={secili} mod={sekme === 'bekleyen' ? (profil.kalite ? 'kalite' : 'amir') : null}
+    <UygunsuzlukDetay u={secili} profil={profil} mod={sekme === 'bekleyen' ? (profil.kalite ? 'kalite' : secili.durum === 'ATANDI' ? 'sorumlu' : 'amir') : null}
       onDegisti={u => { setSecili(u); setMesaj(`Kaydedildi: ${DURUM[u.durum] || u.durum}.`); if (sekme === 'bekleyen') setBekSayi(n => Math.max(0, n - 1)) }}
       duzelt={sekme === 'benim' ? () => setDuzeltilen(secili) : null} />
   </>
@@ -55,7 +55,7 @@ export default function UygunsuzlukPage({ geri, baslangicSekme }) {
     <div className="ik-liste">{(liste || []).map(u => <button type="button" key={u.id} className={'ik-kart uyg-' + u.durum} onClick={() => setSecili(u)}>
       <strong>{u.rapor_no} · {tarih(u.uygunsuzluk_tarihi)}{sekme !== 'benim' ? ` · ${u.tespit_eden}` : ''}</strong>
       <span>{surecAdlari(u.surecler)} — {u.tanim.length > 90 ? u.tanim.slice(0, 90) + '…' : u.tanim}</span>
-      <span className="ik-durum">{DURUM[u.durum] || u.durum}</span>
+      <span className="ik-durum">{DURUM[u.durum] || u.durum}{u.durum === 'ATANDI' ? ` · ${u.atanan} · termin ${tarih(u.termin)}${u.termin_doldu ? ' — SÜRE DOLDU' : ''}` : ''}</span>
     </button>)}</div>
   </>
 

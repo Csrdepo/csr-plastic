@@ -4,7 +4,8 @@ import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 import { SURECLER, SONUCLAR, DOFLAR, DURUM, ISLEM, tarih, zamanYaz, degerlendirmeHatalari } from './uygunsuzlukKurallari.js'
 
 // KYS.FR.010 dolu hali (2 sayfa, yazdırılabilir). mod: 'amir' → Onayla / Düzeltme iste; 'kalite' → değerlendirme.
-export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt }) {
+export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt, profil }) {
+  const [atama, setAtama] = useState({ uid: u.atanan_uid || '', termin: '', not: '' }), [cevap, setCevap] = useState('')
   const [gerekce, setGerekce] = useState(''), [d, setD] = useState({ degerlendirme: '', sonuc: '', dof: '', dof_no: '' })
   const [mesaj, setMesaj] = useState(''), [yaz, setYaz] = useState(false), kilit = useRef(false)
   async function cagir(ad, p, onayMetni) {
@@ -29,6 +30,17 @@ export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt }) {
     cagir('csr_uyg_degerlendir', { p_id: u.id, p_surum: u.surum, p_degerlendirme: d.degerlendirme.trim(), p_sonuc: d.sonuc, p_dof: d.dof, p_dof_no: d.dof === 'GEREKLI' ? d.dof_no.trim() : null },
       `${u.rapor_no} değerlendirmesi kaydedilip form kapatılsın mı?`)
   }
+  function ata() {
+    if (!atama.uid || !atama.termin) { setMesaj('Sorumluyu ve termin tarihini seçin.'); return }
+    const k = (profil?.atanacaklar || []).find(x => x.uid === atama.uid)
+    cagir('csr_uyg_ata', { p_id: u.id, p_surum: u.surum, p_atanan: atama.uid, p_termin: atama.termin, p_not: atama.not.trim() || null },
+      `${u.rapor_no} ${k?.ad || ''} kişisine ${tarih(atama.termin)} termin ile ${u.durum === 'ATANDI' ? 'ek termin verilerek ' : ''}atansın mı?`)
+  }
+  function tamamla() {
+    if (cevap.trim().length < 3) { setMesaj('Yapılan faaliyeti yazın.'); return }
+    cagir('csr_uyg_sorumlu_tamam', { p_id: u.id, p_surum: u.surum, p_cevap: cevap.trim() }, `${u.rapor_no} tamamlandı olarak Kaliteye gönderilsin mi?`)
+  }
+  const kaliteSirasi = u.durum === 'KALITE' || (u.durum === 'ATANDI' && u.termin_doldu)
   const isaret = (liste, secili) => liste.map(([k, ad]) => `${k === secili ? '☒' : '☐'} ${ad}`).join('   ')
   return <article className="ik-a4">
     <FormBaslik no="KYS.FR.010" />
@@ -49,7 +61,9 @@ export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt }) {
       <table className="ik-tablo"><tbody>
         <tr><th>Kalite Yönetim Sorumlusu</th><td>{u.degerlendiren ? `${u.degerlendiren} · ${zamanYaz(u.degerlendirme_zamani)}` : `Bekliyor: ${(u.kalite_adlari || []).join(' / ') || 'Kalite sorumlusu'}`}</td></tr>
         <tr><th>Bölüm Sorumlusu</th><td>{u.amir_onaylayan ? `${u.amir_onaylayan} (Vardiya amiri) · ${zamanYaz(u.amir_onay_zamani)}` : 'Vardiya amiri onayı bekliyor'}</td></tr>
-        <tr><th>İlgili Bölüm Yöneticisi</th><td className="uyg-bos"></td></tr>
+        <tr><th>İlgili Bölüm Yöneticisi</th><td className="uyg-bos">{u.atanan ? `${u.atanan} (sorumlu)` : ''}</td></tr>
+        {u.atanan && <tr><th>Atama / Termin</th><td>{u.atanan} · termin {tarih(u.termin)}{u.ek_termin_sayisi ? ` (${u.ek_termin_sayisi} ek termin)` : ''}{u.termin_doldu ? ' — SÜRE DOLDU' : ''}{u.atama_notu ? ` — ${u.atama_notu}` : ''}</td></tr>}
+        {u.sorumlu_cevap && <tr><th>Sorumlunun yaptığı faaliyet</th><td className="ik-cok">{u.sorumlu_cevap} · {zamanYaz(u.sorumlu_cevap_zamani)}</td></tr>}
       </tbody></table>
       <p className="ik-not"><b>Durum:</b> {DURUM[u.durum] || u.durum}{u.durum === 'DUZELTME' && u.duzeltme_gerekcesi ? ` — ${u.duzeltme_isteyen}: ${u.duzeltme_gerekcesi}` : ''}</p>
     </div>
@@ -63,7 +77,22 @@ export default function UygunsuzlukDetay({ u, mod, onDegisti, duzelt }) {
         <button type="button" disabled={yaz} onClick={() => amirKarar('DUZELTME')}>Düzeltme iste</button>
       </div>
     </div>}
-    {mod === 'kalite' && u.durum === 'KALITE' && <div className="ik-karar no-print">
+    {mod === 'sorumlu' && u.durum === 'ATANDI' && <div className="ik-karar no-print">
+      <p className="ik-not">Bu uygunsuzluk size atandı. Termin: <b>{tarih(u.termin)}</b>{u.atama_notu ? ` — ${u.atama_notu}` : ''}</p>
+      <label>Yapılan faaliyet<textarea rows={4} maxLength={4000} value={cevap} onChange={e => setCevap(e.target.value)} /></label>
+      <div className="ik-karar-butonlar"><button type="button" className="ik-ana-buton" disabled={yaz} onClick={tamamla}>Tamamlandı → Kaliteye gönder</button></div>
+    </div>}
+    {mod === 'kalite' && kaliteSirasi && <div className="ik-karar no-print">
+      {u.termin_doldu && <p className="ik-uyari">Termin doldu ({tarih(u.termin)}). Formu kapatın ya da ek termin verin.</p>}
+      <h3>{u.atanan ? 'Ek termin / yeniden ata' : 'Sorumluya ata (termin ile)'}</h3>
+      <div className="ik-izgara">
+        <label>Sorumlu<select value={atama.uid} onChange={e => setAtama(o => ({ ...o, uid: e.target.value }))}><option value="">Seçin</option>
+          {(profil?.atanacaklar || []).map(k => <option key={k.uid} value={k.uid}>{k.ad}</option>)}</select></label>
+        <label>Termin<input type="date" value={atama.termin} onChange={e => setAtama(o => ({ ...o, termin: e.target.value }))} /></label>
+        <label className="ik-genis">Not (isteğe bağlı)<input value={atama.not} maxLength={2000} onChange={e => setAtama(o => ({ ...o, not: e.target.value }))} /></label>
+      </div>
+      <div className="ik-karar-butonlar"><button type="button" disabled={yaz} onClick={ata}>{u.atanan ? 'Ek termin ver' : 'Ata'}</button></div>
+      <h3>Değerlendir ve kapat</h3>
       <label>Uygunsuzluğun değerlendirilmesi<textarea rows={5} maxLength={6000} value={d.degerlendirme} onChange={e => setD(o => ({ ...o, degerlendirme: e.target.value }))} /></label>
       <fieldset className="ik-secenek"><legend>Sonuç</legend>{SONUCLAR.map(([k, ad]) => <label key={k}><input type="radio" name="sonuc" checked={d.sonuc === k} onChange={() => setD(o => ({ ...o, sonuc: k }))} />{ad}</label>)}</fieldset>
       <fieldset className="ik-secenek"><legend>DÖF</legend>{DOFLAR.map(([k, ad]) => <label key={k}><input type="radio" name="dof" checked={d.dof === k} onChange={() => setD(o => ({ ...o, dof: k }))} />{ad}</label>)}</fieldset>

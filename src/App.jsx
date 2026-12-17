@@ -124,7 +124,7 @@ export default function App() {
     return () => { aktif = false }
   }, [izinOnaycisi, anaBolum, ikAcik])
   // Uygunsuzluk (KYS.FR.010): amire onay, kaliteye değerlendirme bekleyen sayısı (İstek kartında gösterilir).
-  const uygOnaycisi = Boolean(oturum?.user?.id && yetkilerHazir && ['vardiya_amiri','kalite'].includes(rol))
+  const uygOnaycisi = Boolean(oturum?.user?.id && yetkilerHazir && ['vardiya_amiri','kalite','vardiya_sevkiyat','vardiya_izleme','bakim_sefi','aritma_sefi'].includes(rol))
   useEffect(() => {
     let aktif = true
     if (uygOnaycisi && !anaBolum && !uygAcik && !kaliteAcik) supabase.rpc('csr_uyg_listesi', { p_mod: 'BEKLEYEN' }).then(({ data, error }) => { if (aktif) setUygSayi(!error && Array.isArray(data) ? data.length : 0) }).catch(() => {})

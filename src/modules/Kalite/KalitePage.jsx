@@ -40,7 +40,7 @@ export default function KalitePage({ geri, uygSayi = 0, iadeKarar = false, iadeS
       <div className="om-izgara">
         <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('uygunsuzluk'); window.scrollTo(0, 0) }}>
           <span className="om-ikon" aria-hidden="true">⚠️</span>
-          <span className="om-kutu-metin"><strong>Uygunsuzluk Formu</strong><small>KYS.FR.010 · Tespit ettiğiniz uygunsuzluğu bildirin. Vardiya amiri onaylar, Kalite değerlendirir.</small>{rozet(uygSayi)}</span>
+          <span className="om-kutu-metin"><strong>Uygunsuzluk Formu</strong><small>KYS.FR.010 · Tespit ettiğiniz uygunsuzluğu bildirin. Vardiya amiri onaylar, Kalite değerlendirir ya da termin ile sorumluya atar.</small>{rozet(uygSayi)}</span>
           <span className="om-ok" aria-hidden="true">›</span>
         </button>
         {kys && (kys.fr012_olustur || kys.fr012_onay || kys.tumu) && <button type="button" className="om-kutu om-ton-yesil" onClick={() => { setBolum('kabulEtiketi'); window.scrollTo(0, 0) }}>

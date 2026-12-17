@@ -563,3 +563,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 ## 17.12.2026 — TOPLU CANLI DEPLOY
 - Kullanıcı onayıyla dal main'e alındı: 4e0eda2..4d85ed3 (fast-forward, 20 commit). npm test 259/259, build OK. Vercel csr-plastic + csr-plastic-sgfx: success.
 - 17.12.2026: İSG kartına görsel (public/csr-menu/v2/isg.svg: baret + uyarı üçgeni + ilk yardım) ve turuncu kart rengi.
+
+## 17.12.2026 — KYS.FR.010 Uygunsuzluk: termin ile atama (SQL 23 + UI)
+- SQL 23: Kalite (Yıldız) formu Ulaş / Seçil / Furkan / Kubilay / vardiya amirlerinden birine termin + not ile atar (ATANDI). Atanan kişiye zil + telefon bildirimi (olay 'uygunsuzluk').
+- Atanan "yaptığı faaliyeti" yazıp tamamlar → Kaliteye döner (bildirim). Termin dolunca form kendiliğinden Kalite bekleyenlerine düşer ("SÜRE DOLDU"). Kalite kapatır ya da ek termin verir (kişi değiştirilebilir, ek termin sayısı tutulur). Termin dolmadan kapatma yok (sorumlu tamamlamadıysa).
+- Yerel test 23_uyg_atama_test.sql 15/15. UI: UygunsuzlukDetay (atama/ek termin/sorumlu paneli), liste durumunda sorumlu + termin, zil/push metni. npm test 259/259, build OK.
