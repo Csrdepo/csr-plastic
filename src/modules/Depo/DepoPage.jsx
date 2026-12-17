@@ -181,7 +181,7 @@ export default function DepoPage({ context, onStockRefresh }) {
     yeniKayitEkle
   } = context
   const tumKayitlar = context.kayitlar || genelFiltreliKayitlar
-  const { eskiStokModu, setEskiStokModu, eskiIsEmri, setEskiIsEmri, ESKI_STOK_KAYNAGI } = context
+  const { eskiStokModu, setEskiStokModu, eskiIsEmri, setEskiIsEmri, ESKI_STOK_KAYNAGI, bigbagNo, setBigbagNo } = context
 
   const [depoB5Yetki,setDepoB5Yetki]=useState(null)
   const [depoB5Hata,setDepoB5Hata]=useBildirimState('')
@@ -973,8 +973,10 @@ export default function DepoPage({ context, onStockRefresh }) {
                 </label>}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <label style={labelStil}>
-                    <AlanEtiketi ikon="🔢" baslik="GÜNLÜK BİGBAG NO *" />
-                    <input type="text" value="Otomatik" readOnly style={{...inputStil, background:"#f0fdf4"}} />
+                    <AlanEtiketi ikon="🔢" baslik={eskiStokModu ? "BİGBAG NO (ÇUVALDAKİ)" : "GÜNLÜK BİGBAG NO *"} />
+                    {eskiStokModu
+                      ? <input type="number" min="1" step="1" inputMode="numeric" value={bigbagNo || ''} onChange={e => setBigbagNo(e.target.value)} placeholder="Çuvaldaki no (boşsa otomatik)" style={inputStil} />
+                      : <input type="text" value="Otomatik" readOnly style={{...inputStil, background:"#f0fdf4"}} />}
                   </label>
 
                   <label style={labelStil}>

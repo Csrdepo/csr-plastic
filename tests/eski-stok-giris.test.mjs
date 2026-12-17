@@ -29,3 +29,15 @@ test('Yeni Giriş formu: mod seçimi, eski iş emri alanı, filtreler elle yazı
   assert.equal((p.match(/readOnly=\{!eskiStokModu&&\(kaynak==='HOMOJENİZASYON SİLOSU'/g) || []).length, 2)
   assert.match(p, /\{!eskiStokModu && depoIzin\.gunlukOku && <div/)
 })
+
+test('eski stokta BigBag no elle girilebilir, normal modda otomatik kalır', () => {
+  const app = oku('src/App.jsx')
+  const depo = oku('src/modules/Depo/DepoPage.jsx')
+  const sql = oku('supabase/operations/11_Eski_Stok_BigBag_No_Elle.sql')
+  assert.match(app, /bigbag_no: eskiBigbagNoMetin \? parseInt\(eskiBigbagNoMetin, 10\) : null,/)
+  assert.match(app, /const eskiBigbagNoMetin = eskiStokModu \?/)
+  assert.match(depo, /eskiStokModu\s*\? <input type="number"[^\n]*setBigbagNo/)
+  assert.match(depo, /: <input type="text" value="Otomatik" readOnly/)
+  assert.match(sql, /NEW\.kaynak = 'ESKİ STOK \(DEVİR\)' AND NEW\.bigbag_no IS NOT NULL/)
+  assert.match(sql, /md5\(prosrc\)/)
+})

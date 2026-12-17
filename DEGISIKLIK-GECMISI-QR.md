@@ -460,3 +460,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yerel test (V7 şema + migration'lar, örnek veri): ilk sürüm ayristirma_fm_personelleri FK'sına takıldı (eklendi) ve tüm trigger'ları açacaktı (düzeltildi). Son sürüm: silinenler 0, bolgeler korundu, plan 2026-12-14/21 kaldı, kapalı trigger listesi aynı (22), sayaçlar CSR=1 iş emri=201.
 - Canlı ilk deneme (17.12.2026): 23503 hatası — vardiya_plan_gecmisi.hafta → haftalik_vardiya_planlari.hafta FK; plan önce silinmeye çalışılıyordu. Transaction geri alındı (canlıda değişiklik yok). Düzeltme: kısmi silme sırası geçmiş → plan → personel. Yerelde eski haftaya bağlı geçmiş satırıyla tekrar test edildi: plan 2026-12-14/21, geçmiş 2026-12-14 kaldı, BigBag 0, kapalı trigger listesi aynı.
 - Canlı ikinci çalıştırma (17.12.2026): CSR_DENEME_TEMIZLIK_OK — bigbag/iş emri/mal kabul/silo giriş/QR 0; bolgeler 42, atamalar 28; vardiya planı 1, personel vardiya 2 kaldı; yedek tablo 88 (84 sil + 3 kısmi + sayaclar; önceki "89" beklentisi sayım hatasıydı); sayaçlar csr_seri_seq 1, d_qr_cuval_no_seq 1, is_emri_numara_seq 201, mal_kabul_siparis_seq 1. Storage dosyaları silinmedi.
+
+## Eski stokta BigBag no elle (17.12.2026) — UI dalda, SQL 11 kullanıcıda
+- İstek: hazır BigBag girişinde çuvaldaki BigBag numarası elle yazılabilsin.
+- Engel: DB trigger csr_00b_bigbag_otomatik_no (bigbag_otomatik_numara) her INSERT'te numarayı sayaçtan veriyordu.
+- supabase/operations/11_Eski_Stok_BigBag_No_Elle.sql: yalnız kaynak 'ESKİ STOK (DEVİR)' ve numara doluysa korunur; sayaç GREATEST ile en az o numaraya çekilir; diğer kaynaklar aynen otomatik. Canlı fonksiyon md5 V7 ile aynı değilse değişmez. ACL/SECURITY DEFINER korunur.
+- Yerel test: elle 5 → 5, boş → 6, elle 2 → 2, başka kaynakta 99 → 1 (yok sayıldı), aynı gün tekrar 5 → uq_bigbag_tarih_kaynak_no hatası (UI'da anlaşılır mesaj).
+- UI: hazır modda alan "BİGBAG NO (ÇUVALDAKİ)", boşsa otomatik. 239/239, build OK.

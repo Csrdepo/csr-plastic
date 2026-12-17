@@ -1212,6 +1212,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     if (!eskiStokModu && gunlukIsEmriYukleniyor) return csrBildirim('Günlük iş emri listesi henüz yükleniyor. Biraz bekleyip tekrar kaydedin.')
     if (!eskiStokModu && kaynak === 'HOMOJENİZASYON SİLOSU' && gunlukIsEmirleri.length === 0) return csrBildirim('Homojenizasyon silosu BigBag kaydı için önce günlük ortak iş emri listesini oluşturun.')
     if (durum === 'SATILDI' && !musteri) return csrBildirim('Satıldı durumunda Müşteri seçimi zorunludur!')
+    const eskiBigbagNoMetin = eskiStokModu ? String(bigbagNo ?? '').trim() : ''
+    if (eskiBigbagNoMetin && !/^[1-9][0-9]{0,6}$/.test(eskiBigbagNoMetin)) return csrBildirim('BigBag no 1 veya daha büyük tam sayı olmalı (boş bırakılırsa otomatik verilir).')
 
     const secilenUretimTarihi = uretimTarihi || bigbagUretimGunu
     const kaydedilecekUrunKodu = rLdpeKodNormalizeEt(urunKodu) || 'r-LDPE 1000'
@@ -1222,7 +1224,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       eskiStokModu ? 'Depodaki Hazır BigBag Girildi (Eski Stok)' : 'Yeni BigBag Kaydı Oluşturuldu',
       [
         `Ürün: ${kaydedilecekUrunKodu} • ${miktar} kg`,
-        ...(eskiStokModu ? [`Eski iş emri: ${eskiIsEmriTemiz || '-'}`] : []),
+        ...(eskiStokModu ? [`Eski iş emri: ${eskiIsEmriTemiz || '-'}`, `BigBag no: ${eskiBigbagNoMetin || 'otomatik'}`] : []),
         `Durum: ${durum} • Sayım: ${sayimDurumu}`,
         ...(labYetkisiVar && (meltFlowIndex.trim() || kulOrani.trim() || aciklama.trim())
           ? [`Lab: MFI=${meltFlowIndex.trim() || '-'}, Kül=${kulOrani.trim() || '-'}`]
@@ -1245,7 +1247,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     if(numuneUidRef.current!==gunlukIsEmriUid)return
     const yeniVeri = {
       seri_no: siradakiCsrKimlik,
-      bigbag_no: null,
+      bigbag_no: eskiBigbagNoMetin ? parseInt(eskiBigbagNoMetin, 10) : null,
       miktar: parseFloat(miktar),
       urun_kodu: kaydedilecekUrunKodu,
       uretim_tarihi: secilenUretimTarihi,
@@ -1275,7 +1277,9 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     const { data, error } = await bigbagKaydiEkle(yeniVeri)
 
     if (error) {
-      csrBildirim('Hata: ' + error.message)
+      csrBildirim(/uq_bigbag_tarih_kaynak_no/.test(error.message || '')
+        ? 'Bu üretim tarihinde bu BigBag no zaten kayıtlı. Numarayı veya üretim tarihini kontrol edin.'
+        : 'Hata: ' + error.message)
     } else {
       setBigbagNo('')
       setMiktar('')
