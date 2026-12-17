@@ -511,3 +511,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - FR.036: doldurur vardiya amirleri, bölüm şefleri, Yıldız, Seçil, Ulaş, Gülcan; değerlendirir kalite/İK (kendi bildirimini değil). FR.014 Yıldız da doldurur.
 - FR.012: Melik (depo_sefi) + vardiya amirleri "Kalite onayına gönder" (bölge düzenlenebilir); Yıldız onaylar/düzeltme ister; yazdırma yalnız onaydan sonra, etikette "Onaylayan" yazar. Mal kabul başına tek etiket (benzersiz indeks). Hammadde arşivindeki etiket yalnız önizleme.
 - Yerel test supabase/test-local/14_kys_yetkileri_test.sql 18/18. npm test 251/251, build OK.
+- CANLI: SQL 14 kullanıcı çalıştırdı (CSR_14_OK). UI main'e verilmedi; kullanıcı: "en son hepsini beraber alacağız".
