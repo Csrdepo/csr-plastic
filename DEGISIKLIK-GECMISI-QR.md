@@ -504,3 +504,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - FR.014: depo/sevkiyat/vardiya/kalite doldurur → Kalite onaylar ya da düzeltme ister (gerekçe zorunlu), sahibi düzeltip yeniden gönderir. 5 ürün satırı, BigBag no yazınca ürün/iş emri/üretim tarihi/kg otomatik. Fotoğraf: tarayıcıda küçültülmüş JPEG (≤5 adet), kayıtta saklanır, listede gelmez. Belge no NG-YYYYMM-nnn.
 - FR.036: vardiya/şefler/kalite/İK bildirir → Kalite/İK/sistem sahibi değerlendirir (sonuç, sorumlu, hedef tarih, Açık/Tamamlandı; kapanış tarihi otomatik). Belge no DB-YYYYMM-nnn.
 - UI: Kalite kartında iki yeni kutu (yetkiye göre görünür, bekleyen rozetli), src/modules/KysForm/*. Katalog 38 form. npm test 249/249, build OK.
+- CANLI: SQL 13 kullanıcı çalıştırdı (CSR_13_OK, 5 RPC, RLS açık). main 4e0eda2 push → Vercel iki proje success.
