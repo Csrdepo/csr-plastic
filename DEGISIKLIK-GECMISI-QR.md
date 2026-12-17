@@ -534,3 +534,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Doldurur: Furkan (bakım şefi), Kubilay (arıtma şefi), vardiya amirleri, Melik (depo şefi), Yakup (ayrıştırma şefi). Karar: Yıldız (kalite) Kabul / Şartlı kabul / Red ya da düzeltme. Sistem önerisi: zorunlu doküman eksik → şartlı, fiziksel uygunsuz → red.
 - Alanlar: tedarikçi, belge no, birim, malzeme, kategori, SKT, seri no, depolama; 4 doküman satırı (gerekli/var/no-tarih/uygunluk); 7 fiziksel kontrol satırı. No SA-YYYYMM-nnn.
 - Yerel test supabase/test-local/18_kys_fr035_test.sql 10/10. Katalog 42 form. npm test 255/255, build OK.
+- CANLI: SQL 18 kullanıcı çalıştırdı (CSR_18_OK). UI dalda, toplu deploy bekliyor.
