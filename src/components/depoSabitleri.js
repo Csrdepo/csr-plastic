@@ -14,6 +14,10 @@ const HAMMADDE_KAYNAKLARI = [
   'DOLUM İSTASYONU'
 ]
 
+// Depodaki hazir (sisteme once girilmemis) BigBag'lerin elle girisi. Bu kaynak adi silo stogundan
+// dusmez ve uretim baglantisi istemez (DB: bigbag_silo_kontrol / bigbag_uretim_kimlik_guard manuel yol).
+const ESKI_STOK_KAYNAGI = 'ESKİ STOK (DEVİR)'
+
 const MUSTERI_LISTESI = [
   'KOROPLAST',
   'KOROZO',
@@ -43,4 +47,4 @@ const DURUM_RENKLERI = {
   KARANTINA: '#7c3aed'
 }
 
-export { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, MUSTERI_LISTESI, DURUM_RENKLERI }
+export { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, ESKI_STOK_KAYNAGI, MUSTERI_LISTESI, DURUM_RENKLERI }

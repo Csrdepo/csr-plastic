@@ -1,5 +1,5 @@
 import { useBildirimState, csrBildirim } from './components/csrBildirim.js'
-import { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, MUSTERI_LISTESI, DURUM_RENKLERI } from './components/depoSabitleri.js'
+import { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, ESKI_STOK_KAYNAGI, MUSTERI_LISTESI, DURUM_RENKLERI } from './components/depoSabitleri.js'
 import { bakimEkipUyesi } from './modules/Bakim/bakimYetki.js'
 import './csr-responsive.css'
 import './csr-kartlar.css'
@@ -250,6 +250,9 @@ export default function App() {
   const [sayimDurumu, setSayimDurumu] = useState('Sayılmadı')
   const [bigbagBolgesi, setBigbagBolgesi] = useState('')
   const [isEmri, setIsEmri] = useState('')
+  // Depodaki hazir BigBag (eski stok) girisi: gunluk is emri listesi kullanilmaz, is emri elle yazilir.
+  const [eskiStokModu, setEskiStokModu] = useState(false)
+  const [eskiIsEmri, setEskiIsEmri] = useState('')
   const [manuelIsEmriMesaj, setManuelIsEmriMesaj] = useBildirimState('')
   const [gunlukIsEmirleri, setGunlukIsEmirleri] = useState([])
   const [gunlukIsEmriYukleniyor, setGunlukIsEmriYukleniyor] = useState(false)
@@ -1206,18 +1209,20 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       return csrBildirim('Kayıt eklemek için önce operatör girişi yapmalısınız!')
     }
     if (!miktar) return csrBildirim('Net Miktar zorunludur!')
-    if (gunlukIsEmriYukleniyor) return csrBildirim('Günlük iş emri listesi henüz yükleniyor. Biraz bekleyip tekrar kaydedin.')
-    if (kaynak === 'HOMOJENİZASYON SİLOSU' && gunlukIsEmirleri.length === 0) return csrBildirim('Homojenizasyon silosu BigBag kaydı için önce günlük ortak iş emri listesini oluşturun.')
+    if (!eskiStokModu && gunlukIsEmriYukleniyor) return csrBildirim('Günlük iş emri listesi henüz yükleniyor. Biraz bekleyip tekrar kaydedin.')
+    if (!eskiStokModu && kaynak === 'HOMOJENİZASYON SİLOSU' && gunlukIsEmirleri.length === 0) return csrBildirim('Homojenizasyon silosu BigBag kaydı için önce günlük ortak iş emri listesini oluşturun.')
     if (durum === 'SATILDI' && !musteri) return csrBildirim('Satıldı durumunda Müşteri seçimi zorunludur!')
 
     const secilenUretimTarihi = uretimTarihi || bigbagUretimGunu
     const kaydedilecekUrunKodu = rLdpeKodNormalizeEt(urunKodu) || 'r-LDPE 1000'
+    const eskiIsEmriTemiz = String(eskiIsEmri || '').trim().toUpperCase().replace(/[–—]/g, '-')
 
     const ilkGecmis = yeniGecmisKaydiOlustur(
       oturum,
-      'Yeni BigBag Kaydı Oluşturuldu',
+      eskiStokModu ? 'Depodaki Hazır BigBag Girildi (Eski Stok)' : 'Yeni BigBag Kaydı Oluşturuldu',
       [
         `Ürün: ${kaydedilecekUrunKodu} • ${miktar} kg`,
+        ...(eskiStokModu ? [`Eski iş emri: ${eskiIsEmriTemiz || '-'}`] : []),
         `Durum: ${durum} • Sayım: ${sayimDurumu}`,
         ...(labYetkisiVar && (meltFlowIndex.trim() || kulOrani.trim() || aciklama.trim())
           ? [`Lab: MFI=${meltFlowIndex.trim() || '-'}, Kül=${kulOrani.trim() || '-'}`]
@@ -1227,7 +1232,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
 
     let kaydedilecekMesh = backFlushFiltre
     let kaydedilecekLazer = lazerFiltre
-    if (gunlukIsEmirleri.length) {
+    if (!eskiStokModu && gunlukIsEmirleri.length) {
       try {
         const v = await filtreleriIsEmrindenAl(gunlukIsEmirleri)
         kaydedilecekMesh=v.mesh;kaydedilecekLazer=v.lazer
@@ -1244,7 +1249,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       miktar: parseFloat(miktar),
       urun_kodu: kaydedilecekUrunKodu,
       uretim_tarihi: secilenUretimTarihi,
-      back_flush_filtre: kaydedilecekMesh,
+      back_flush_filtre: eskiStokModu ? (String(kaydedilecekMesh || '').trim() || null) : kaydedilecekMesh,
       lazer_filtre_elek: kaydedilecekLazer || null,
       hat_secimi: hatSecimi,
       durum: durum,
@@ -1252,8 +1257,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       satis_tarihi: durum === 'SATILDI' ? satisTarihi : null,
       sayim_durumu: sayimDurumu,
       bigbag_bolgesi: bigbagBolgesi,
-      is_emri: (gunlukIsEmirleri.length ? gunlukIsEmirleri.map(x => x.is_emri_no).join('; ') : '').trim(),
-      kaynak: kaynak,
+      is_emri: eskiStokModu ? eskiIsEmriTemiz : (gunlukIsEmirleri.length ? gunlukIsEmirleri.map(x => x.is_emri_no).join('; ') : '').trim(),
+      kaynak: eskiStokModu ? ESKI_STOK_KAYNAGI : kaynak,
       numune_gorsel: numuneTokeni,
       son_islem_yapan: ilkGecmis.kullanici,
       son_islem_zamani: ilkGecmis.zaman,
@@ -2171,7 +2176,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     )
   }
 
-  const depoPageContext = { iadeDurum, arsiveGit, depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI,  URUN_KODLARI, aciklama, agromelStok, karantinaStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, lazerFiltre, setLazerFiltre, filtreMesaj, numuneTekrarYukle:()=>setNumuneTekrar(v=>v+1), analizTekrarYukle:()=>setAnalizTekrar(v=>v+1), detayAnalizGorseliSecildi, yeniBigBagKaydediliyor, detayBigBagKaydediliyor, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaji: manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel:numuneTemizle, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle, kayitlar }
+  const depoPageContext = { iadeDurum, arsiveGit, depoIzin, depoDurumIzni, depoGeriAlmaIzni, geriAlmaAc, geriAlmaKayit, setGeriAlmaKayit, geriAlmaGerekce, setGeriAlmaGerekce, geriAlmaBekliyor, geriAlmaKaydet, DURUM_RENKLERI, HAMMADDE_KAYNAKLARI, HAT_SECENEKLERI, MUSTERI_LISTESI,  URUN_KODLARI, aciklama, agromelStok, karantinaStok, aktifFiltreEtiketleri, aktifKullaniciAdi, aktifListeBasligi, arama, backFlushFiltre, lazerFiltre, setLazerFiltre, filtreMesaj, numuneTekrarYukle:()=>setNumuneTekrar(v=>v+1), analizTekrarYukle:()=>setAnalizTekrar(v=>v+1), detayAnalizGorseliSecildi, yeniBigBagKaydediliyor, detayBigBagKaydediliyor, bigbagBolgesi, bigbagNo, bosSevkiyatFormuOlustur, bugunTarih, buyukGorsel, depoStok, detayGecmisi, detayGorselSecildi, detayGuncelle, detayKayit, durum, durumButonStil, durumDegisikligiYonet, durumPastaVerisi, filtreSayim, filtrelenmisKayitlar, formTekliCsrEkle, genelFiltreliKayitlar, gorunenHepsiSecili, gorunenlerinTumunuSecVeyaKaldir, gunlukIsEmirleri, gunlukIsEmirleriniTemizle, gunlukIsEmriEkle, gunlukIsEmriSil, gunlukIsEmriYukleniyor, hatSecimi, hizliSayimDegistir, hizliSayimModu, inputStil, isEmri, kartGrubunaGit, kayitSil, kayitTarihiniAl, kayitliListedenSevkiyatFormunuDoldur, kayitliSevkiyatListeleri, kayitliSevkiyatListeleriniGetir, kaynak, kilitliInputStil, kopyalandiBilgi, kulOrani, labYetkisiVar, labelStil, listeKayitDurumu, manuelCsrArama, manuelCsrSorgula, manuelIsEmriMesaji: manuelIsEmriMesaj, meltFlowIndex, miktar, miniInputStil, modalMusteri, modalSatisTarihi, musteri, numuneGorsel, qrLinkiOlustur, qrSayimModu, rLdpeKodNormalizeEt, referansSeri, satilanStok, satisBilgisiKaydet, satisModaliKayit, satisTarihi, sayilmamisGrupKayitlari, sayilmamisToplamKg, sayilmisGrupKayitlari, sayilmisToplamKg, sayimDurumu, seciliEtiket, seciliHazirListeId, seciliListeFiltre, seciliSevkiyatIdler, seciliSevkiyatKayitlari, seciliSevkiyatToplamKg, sekme, setAciklama, setArama, setBackFlushFiltre, setBigbagBolgesi, setBigbagNo, setBuyukGorsel, setDetayKayit, setDurum, setFiltreSayim, setFormTekliCsrEkle, setHatSecimi, setHizliSayimModu, setIsEmri, setKaynak, setKulOrani, setManuelCsrArama, setManuelIsEmriMesaj, setMeltFlowIndex, setMiktar, setModalMusteri, setModalSatisTarihi, setMusteri, setNumuneGorsel:numuneTemizle, setQrSayimModu, setReferansSeri, setSatisModaliKayit, setSatisTarihi, setSayimDurumu, setSeciliEtiket, setSeciliHazirListeId, setSeciliListeFiltre, setSeciliSevkiyatIdler, setSekme, setSevkiyatAracPlaka, setSevkiyatFormu, setSevkiyatMesaji, setSevkiyatModalAcik, setSevkiyatMusteriNotu, setSevkiyatNot, setSonSayimBildirimi, setUretimTarihi, setUrunKodu, sevkiyatAracPlaka, sevkiyatFormu, sevkiyatFormunuKaydet, sevkiyatKaydediliyor, sevkiyatKontrolGuncelle, sevkiyatListesiniKaydet, sevkiyatMesaji, sevkiyatMetniKopyala, sevkiyatModalAcik, sevkiyatMusteriNotu, sevkiyatNot, sevkiyatSatirGuncelle, sevkiyatSecimDegistir, sevkiyatYetkisiVar, siradakiCsrKimlik, sonSayimBildirimi, tekliCsrIleFormaSatirEkle, toplamAgromelKg, toplamDepoKg, toplamSatilanKg, toplamTumKg, tumFiltreleriSifirla, tumUrunGruplari, uretimTarihi, urunGrafikVerisi, urunKodu, urunRengiGetir, yeniGorselSecildi, yeniKayitEkle, kayitlar, eskiStokModu, setEskiStokModu, eskiIsEmri, setEskiIsEmri, ESKI_STOK_KAYNAGI }
 
   return (
     <div

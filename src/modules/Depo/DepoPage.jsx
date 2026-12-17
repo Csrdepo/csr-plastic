@@ -181,6 +181,7 @@ export default function DepoPage({ context, onStockRefresh }) {
     yeniKayitEkle
   } = context
   const tumKayitlar = context.kayitlar || genelFiltreliKayitlar
+  const { eskiStokModu, setEskiStokModu, eskiIsEmri, setEskiIsEmri, ESKI_STOK_KAYNAGI } = context
 
   const [depoB5Yetki,setDepoB5Yetki]=useState(null)
   const [depoB5Hata,setDepoB5Hata]=useBildirimState('')
@@ -955,7 +956,21 @@ export default function DepoPage({ context, onStockRefresh }) {
                 </div>
               )}
 
+              <div className="eski-stok-mod" role="group" aria-label="Giriş türü">
+                <button type="button" aria-pressed={!eskiStokModu} onClick={() => setEskiStokModu(false)}>🏭 Üretimden yeni BigBag<small>Günlük iş emri listesiyle</small></button>
+                <button type="button" aria-pressed={eskiStokModu} onClick={() => setEskiStokModu(true)}>📦 Depodaki hazır BigBag<small>Eski stok · bilgiler elle</small></button>
+              </div>
+              {eskiStokModu && <div className="eski-stok-not">
+                Depoda zaten duran BigBag'i giriyorsunuz. Kaynak <b>{ESKI_STOK_KAYNAGI}</b> olarak kaydedilir; silo stoğundan düşmez, günlük iş emri listesi kullanılmaz.
+                Bilmediğiniz alanları boş bırakabilirsiniz (üretim tarihi boşsa bugünün tarihi yazılır). Zorunlu: net kg ve ürün kodu.
+              </div>}
+
               <div style={{ padding: '14px', borderRadius: '14px', backgroundColor: '#ffffff', border: '1px solid #bbf7d0', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {eskiStokModu && <label style={labelStil}>
+                  <AlanEtiketi ikon="📄" baslik="ESKİ İŞ EMRİ NO (BİLİNİYORSA)" />
+                  <input type="text" value={eskiIsEmri} onChange={e => setEskiIsEmri(e.target.value)} placeholder="Örn: L-120-2026 (birden fazlaysa ; ile ayırın)" maxLength={120} style={inputStil} />
+                  <small style={{ color: '#64748b', fontWeight: 500 }}>Sistemde olmasa da kaydedilir. İş emri formu sonradan sisteme eklenince lot no sevkiyat formuna kendiliğinden gelir.</small>
+                </label>}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <label style={labelStil}>
                     <AlanEtiketi ikon="🔢" baslik="GÜNLÜK BİGBAG NO *" />
@@ -990,11 +1005,11 @@ export default function DepoPage({ context, onStockRefresh }) {
                 </div>
 
                 <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-                  <label style={labelStil}>LAZER FİLTRE ELEK (µ)<input value={lazerFiltre} readOnly={kaynak==='HOMOJENİZASYON SİLOSU'||gunlukIsEmirleri.length>0||gunlukIsEmriYukleniyor} onChange={e=>setLazerFiltre(e.target.value)} placeholder="İş emrinden otomatik" style={inputStil}/></label>
-                  <label style={labelStil}>MESH FİLTRE ELEK TİP<input value={backFlushFiltre} readOnly={kaynak==='HOMOJENİZASYON SİLOSU'||gunlukIsEmirleri.length>0||gunlukIsEmriYukleniyor} onChange={e=>setBackFlushFiltre(e.target.value)} placeholder="İş emrinden otomatik" style={inputStil}/></label>
+                  <label style={labelStil}>LAZER FİLTRE ELEK (µ)<input value={lazerFiltre} readOnly={!eskiStokModu&&(kaynak==='HOMOJENİZASYON SİLOSU'||gunlukIsEmirleri.length>0||gunlukIsEmriYukleniyor)} onChange={e=>setLazerFiltre(e.target.value)} placeholder="İş emrinden otomatik" style={inputStil}/></label>
+                  <label style={labelStil}>MESH FİLTRE ELEK TİP<input value={backFlushFiltre} readOnly={!eskiStokModu&&(kaynak==='HOMOJENİZASYON SİLOSU'||gunlukIsEmirleri.length>0||gunlukIsEmriYukleniyor)} onChange={e=>setBackFlushFiltre(e.target.value)} placeholder="İş emrinden otomatik" style={inputStil}/></label>
                 </div>
                 {filtreMesaj && <small role="alert" style={{color:'#991b1b'}}>{filtreMesaj}</small>}
-                {!gunlukIsEmirleri.length && kaynak==='DOLUM İSTASYONU' && <small>İş emri olmayan eski stok girişi: varsa kayıtlı filtreleri manuel girin.</small>}
+                {!eskiStokModu && !gunlukIsEmirleri.length && kaynak==='DOLUM İSTASYONU' && <small>İş emri olmayan eski stok girişi: varsa kayıtlı filtreleri manuel girin.</small>}
 
                 <label style={labelStil}>
                   <AlanEtiketi ikon="⚙️" baslik="HAT SEÇİMİ" />
@@ -1132,7 +1147,7 @@ export default function DepoPage({ context, onStockRefresh }) {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  {depoIzin.gunlukOku && <div style={{ ...labelStil, border: '1px solid #86efac', borderRadius: '10px', padding: '9px', background: '#f0fdf4' }}>
+                  {!eskiStokModu && depoIzin.gunlukOku && <div style={{ ...labelStil, border: '1px solid #86efac', borderRadius: '10px', padding: '9px', background: '#f0fdf4' }}>
                     <AlanEtiketi ikon="📄" baslik="GÜNLÜK ORTAK İŞ EMİRLERİ" />
                     <div style={{ fontSize: '11px', color: '#166534', margin: '4px 0 7px' }}>Depocu gün başında iş emirlerini bir kez ekler. Bu BigBag kaydedilirken günlük listedeki iş emirlerinin tamamı kayda bağlanır. Liste gün temizlenene kadar ortak kullanılır.</div>
                     <div style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid #bbf7d0', borderRadius: '8px', background: 'white', padding: '7px' }}>
@@ -1150,11 +1165,13 @@ export default function DepoPage({ context, onStockRefresh }) {
                   </div>}
                   <label style={labelStil}>
                     <AlanEtiketi ikon="🏭" baslik="HAMMADDE KAYNAĞI" />
-                    <select value={kaynak} onChange={e => setKaynak(e.target.value)} style={inputStil}>
+                    {eskiStokModu
+                      ? <input type="text" value={ESKI_STOK_KAYNAGI} readOnly style={{ ...inputStil, background: '#f0fdf4' }} />
+                      : <select value={kaynak} onChange={e => setKaynak(e.target.value)} style={inputStil}>
                       {HAMMADDE_KAYNAKLARI.map(k => (
                         <option key={k} value={k}>{k}</option>
                       ))}
-                    </select>
+                    </select>}
                   </label>
                 </div>
               </div>

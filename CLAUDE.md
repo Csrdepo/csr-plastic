@@ -19,6 +19,7 @@
 - Canlı SQL: V8N vardiya belgeleri, V8O canlı akış uygulandı. V8P (supabase/migrations/20261217140000_csr_v8p_gunluk_belgeler.sql) TASLAK: test/rollback/UI yok, canlıya verilmedi.
 - Canlı UI: main 71dfb20 (17.12.2026 10:06 UTC, Vercel success, iki proje). Toplu deploy yapıldı: kart tasarımı v2, Kalite kartı, iade Depo sekmesi, Onay Bekleyenler, ortak sekme menüsü, arşiv görselleri, dolum formu Çuval No, Depo Haritası (ürün rengi, konum D1-B1-13-C, SQL yok).
 - Not: dala her push iki Vercel önizlemesi açar (günlük limit); gereksiz push yapma.
+- Devam eden (17.12): deneme verisi temizliği — kullanıcı: tüm deneme BigBag/sevkiyat/iade silinsin, CSR no CSR000001'den. ADIM 1 envanter SQL (supabase/operations/08_...) kullanıcıda; çıktıya göre silme SQL'i (yedek + yerel test) yazılacak. Dalda (canlı değil): Yeni Giriş 'Depodaki hazır BigBag' modu (kaynak ESKİ STOK (DEVİR)).
 - Sıradaki: 1) V8P tamamla  2) eski serbest yazımlı BigBag bölgelerini haritaya taşımak (kullanıcıyla)  3) görünüm iyileştirmeleri (modül başlık şeridi, formlar, Bakım/Arıtma/Vardiya).
 - Ayrıntılı geçmiş: DEGISIKLIK-GECMISI-QR.md (gerekirse yalnız ilgili bölümü oku, tamamını değil).
 - Yerel test: `npm test`, `npm run build`; DB testleri supabase/test-local (calistir.sh).

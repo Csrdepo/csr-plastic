@@ -63,7 +63,7 @@ test('Depo sayfası: Depo Haritası sekmesi ve iki bölge alanında haritadan se
   assert.match(p, /harita: depoIzin\.liste/)
   assert.equal((p.match(/<KonumSecici /g) || []).length, 2)
   assert.doesNotMatch(p, /placeholder="Örn: A-1"/)
-  assert.match(oku('src/App.jsx'), /const depoPageContext = \{ iadeDurum,[^\n]*yeniKayitEkle, kayitlar \}/)
+  assert.match(oku('src/App.jsx'), /const depoPageContext = \{ iadeDurum,[^\n]*yeniKayitEkle, kayitlar[,} ]/)
 })
 
 test('Harita: dolu kare ürün rengiyle, sıralar harfle', () => {

@@ -444,3 +444,11 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - main a733446 → 71dfb20 (14 commit, fast-forward). Önceki rate limit kalkmıştı (dal önizlemeleri success). npm test 235/235.
 - Giden: kart tasarımı v2 + görseller, Kalite kartı, BigBag iadeleri Depo sekmesi, Onay Bekleyenler, ortak sekme menüsü, arşiv görselleri, dolum formu Çuval No, Depo Haritası + sekme düzeltmesi.
 - V8P SQL dosyası main'de ama canlı veritabanına UYGULANMADI (taslak; Vercel SQL çalıştırmaz).
+
+## Depodaki hazır BigBag (eski stok) girişi (17.12.2026) — UI dalda, SQL yok
+- İstek: depodaki gerçek BigBag'ler elle girilecek; bazılarında bilgi eksik, eski iş emri sistemde yok.
+- Yeni Giriş'te iki mod: "Üretimden yeni BigBag" (eskisi gibi) / "Depodaki hazır BigBag". Hazır modda kaynak `ESKİ STOK (DEVİR)`, günlük iş emri listesi kullanılmaz, iş emri elle (doğrulanmaz), filtreler elle, üretim tarihi boşsa bugün.
+- Neden yeni kaynak adı: DB `bigbag_silo_kontrol` HOMOJENİZASYON SİLOSU'nda silodan düşer ve DOLUM İSTASYONU + iş emrinde is_emirleri doğrulaması ister; `bigbag_uretim_kimlik_guard` DOLUM İSTASYONU'nda üretim bağlantısı ister. Diğer kaynak adları "manuel depo kaydı" yolundan geçer. Sevkiyat: üretim teslimi olmayan kayıt `ESKI_SISTEM` → sevkiyata hazır.
+- Lot no sevkiyat formunda is_emirleri'nden dinamik okunur: eski iş emirleri sonradan sisteme eklenince kendiliğinden gelir.
+- Test: tests/eski-stok-giris.test.mjs; 238/238, build OK.
+- Deneme temizliği ADIM 1: supabase/operations/08_Deneme_Temizlik_Envanter.sql (sadece okur; yerel Postgres'te örnek şemayla denendi). Kullanıcı kararları: tüm deneme BigBag/sevkiyat/iade silinecek, CSR no CSR000001'den başlayacak.

@@ -11,3 +11,9 @@
 .csr-durum-notu{margin:0;font-size:12px;color:#3f6b52;background:#eaf7ef;border:1px dashed #b7dcc4;border-radius:10px;padding:6px 10px}
 @media (max-width:540px){.csr-sekme-bar.csr-sekme-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}.csr-sekme-bar.csr-sekme-bar>button{min-height:46px}.csr-sekme-bar.csr-sekme-bar>button:has(>.csr-sekme-ikon){display:grid;grid-template-columns:28px 1fr;justify-items:start;align-items:center;column-gap:7px;row-gap:0;text-align:left;font-size:12.5px;min-height:46px;padding:6px 8px}.csr-sekme-bar.csr-sekme-bar>button>.csr-sekme-ikon{grid-row:span 2;width:28px;height:28px;font-size:15px}.csr-sekme-bar.csr-sekme-bar>button small{grid-column:2;font-size:10px}}
 @media print{.csr-sekme-bar{display:none!important}}
+/* Yeni Giris: uretimden yeni / depodaki hazir (eski stok) BigBag secimi */
+.eski-stok-mod{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.eski-stok-mod>button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 8px;border-radius:12px;border:1.5px solid #bbf7d0;background:#fff;color:#14532d;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.eski-stok-mod>button small{font-size:11px;font-weight:600;opacity:.8}
+.eski-stok-mod>button[aria-pressed=true]{background:linear-gradient(135deg,#34a853,#17703a);color:#fff;border-color:#13602f}
+.eski-stok-not{padding:10px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;font-size:13px;line-height:1.45}
