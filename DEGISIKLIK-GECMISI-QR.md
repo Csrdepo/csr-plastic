@@ -583,3 +583,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL 25: csr_kys_form_iptal (dolduran geri çeker / o aşamadaki onaylayan reddeder; DUZELTME'deki form da reddedilebilir) → IPTAL; csr_uyg_iptal → IPTAL; csr_izin_geri_cek → REDDEDILDI ("Talep sahibi geri çekti"). Gerekçe zorunlu. Arşiv sorgusu IPTAL'i içerir. Yerel test 25_iptal_test.sql 14/14.
 - UI: form detayında "Geri çek / Reddet" kutusu, iptal bilgisi yazdırılan formda görünür; arşivde iptaller de listelenir. Yazdır düğmesi eklendi: iade arşivi, mal kabul detayı. npm test 259/259, build OK.
 - SQL 24 CANLIDA (CSR_24_OK, 0/0).
+- SQL 25 CANLIDA (CSR_25_OK, açık kys 0 / uygunsuzluk 0 / izin 0).
