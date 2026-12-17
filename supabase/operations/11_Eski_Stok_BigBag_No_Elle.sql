@@ -7,7 +7,8 @@ BEGIN;
 
 DO $kontrol$
 BEGIN
-  IF (SELECT md5(prosrc) FROM pg_proc WHERE oid = 'csr_hammadde.bigbag_otomatik_numara'::regproc)
+  -- Canlıda satır sonları Windows (CRLF); karşılaştırma \r atılarak yapılır.
+  IF (SELECT md5(replace(prosrc, E'\r', '')) FROM pg_proc WHERE oid = 'csr_hammadde.bigbag_otomatik_numara'::regproc)
      IS DISTINCT FROM 'c9913e5544d5c1165a4683a6db126dac' THEN
     RAISE EXCEPTION 'bigbag_otomatik_numara beklenen sürüm değil; hiçbir şey değişmedi.';
   END IF;

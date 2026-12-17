@@ -467,3 +467,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - supabase/operations/11_Eski_Stok_BigBag_No_Elle.sql: yalnız kaynak 'ESKİ STOK (DEVİR)' ve numara doluysa korunur; sayaç GREATEST ile en az o numaraya çekilir; diğer kaynaklar aynen otomatik. Canlı fonksiyon md5 V7 ile aynı değilse değişmez. ACL/SECURITY DEFINER korunur.
 - Yerel test: elle 5 → 5, boş → 6, elle 2 → 2, başka kaynakta 99 → 1 (yok sayıldı), aynı gün tekrar 5 → uq_bigbag_tarih_kaynak_no hatası (UI'da anlaşılır mesaj).
 - UI: hazır modda alan "BİGBAG NO (ÇUVALDAKİ)", boşsa otomatik. 239/239, build OK.
+- Canlı 1. deneme: sürüm kontrolü durdurdu (değişiklik yok). Sebep: canlı fonksiyon V7 ile aynı, yalnız satır sonları CRLF (md5 f582a80c…, 767 karakter). Kontrol \r atılarak karşılaştıracak şekilde düzeltildi; yerelde CRLF sürümle denendi: OK, ikinci çalıştırmada durur.
