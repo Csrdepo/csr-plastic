@@ -584,3 +584,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - UI: form detayında "Geri çek / Reddet" kutusu, iptal bilgisi yazdırılan formda görünür; arşivde iptaller de listelenir. Yazdır düğmesi eklendi: iade arşivi, mal kabul detayı. npm test 259/259, build OK.
 - SQL 24 CANLIDA (CSR_24_OK, 0/0).
 - SQL 25 CANLIDA (CSR_25_OK, açık kys 0 / uygunsuzluk 0 / izin 0).
+- 17.12.2026: main 4d85ed3..c613cd5 push edildi; Vercel iki projede 'Deployment rate limited — retry in 24 hours'. Canlı site eski sürümde; 24 saat sonra yeniden deploy gerekli.
