@@ -48,10 +48,11 @@ DECLARE
     'public.sevkiyat_listeleri', 'public.uretim_hatti_kontrol_formlari', 'public.uretim_kayit_formlari'
   ];
   -- Bu haftadan önceki satırları silinecek tablolar (tablo, tarih kolonu)
+  -- Sıra önemli: vardiya_plan_gecmisi.hafta -> haftalik_vardiya_planlari.hafta (FK); önce geçmiş silinir.
   kismi text[][] := ARRAY[
+    ['csr_hammadde.vardiya_plan_gecmisi', 'hafta'],
     ['csr_hammadde.haftalik_vardiya_planlari', 'hafta'],
-    ['csr_hammadde.personel_vardiyalari', 'uretim_gunu'],
-    ['csr_hammadde.vardiya_plan_gecmisi', 'hafta']
+    ['csr_hammadde.personel_vardiyalari', 'uretim_gunu']
   ];
   sayaclar text[] := ARRAY['public.csr_seri_seq', 'csr_hammadde.d_qr_cuval_no_seq',
                            'csr_hammadde.is_emri_numara_seq', 'csr_hammadde.mal_kabul_siparis_seq'];
