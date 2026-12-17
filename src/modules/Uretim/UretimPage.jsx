@@ -28,7 +28,7 @@ import { rLdpeKodNormalizeEt } from '../Depo/depoUtils.js'
 import { formUstBilgi } from '../../formlar/formUstBilgi.js'
 import { FormBaslik } from '../../formlar/FormBaslik.jsx'
 
-export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bugunTarih, onDepoVerileriYenile, yetkiOzeti, arsivHedef, arsiveGit, sadeceAyristirma = false, ortakGunluk = null }) {
+export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bugunTarih, onDepoVerileriYenile, yetkiOzeti, arsivHedef, arsiveGit, arsivTumu = false, sadeceAyristirma = false, ortakGunluk = null }) {
   const bugun = bugunTarih || tarihOtele('', 0)
   const [formScope] = useState(vardiyaAnahtari)
   const [aktifForm, setAktifFormRaw] = useState(arsivHedef || (sadeceAyristirma ? 'ayristirma' : 'uretim_kayit'))
@@ -86,7 +86,7 @@ export default function UretimPage({ uid, aktifKullaniciAdi, aktifEmail = '', bu
   const bigbagGor = !!(BIGBAG_LIVE && formGor && bigbagYetki?.aktif && (bigbagYetki.amir || bigbagYetki.rapor))
   const qrGor = QR_CUVAL_AKTIF && formGor && !arsivModu
   const sekmeler = sadeceAyristirma ? [['ayristirma', ayrGor]] : [['uretim_kayit',formGor],['makina_kullanim',formGor],['hat_kontrol',formGor],['is_emri',emirGor],['onay',pilotEnabled],['qr_cuval',qrGor],['bigbag',bigbagGor],['rapor',raporGor]]
-  const arsivIzni = ['uretim_kayit','makina_kullanim','hat_kontrol'].includes(aktifForm) ? formGor && gecmisGor : aktifForm === 'ayristirma' ? ayrGor : aktifForm === 'is_emri' ? emirGor : false
+  const arsivIzni = (arsivModu && arsivTumu) || ['uretim_kayit','makina_kullanim','hat_kontrol'].includes(aktifForm) ? formGor && gecmisGor : aktifForm === 'ayristirma' ? ayrGor : aktifForm === 'is_emri' ? emirGor : false
   useEffect(() => {
     if (!arsivModu && !sekmeler.some(([ad, izin]) => ad === aktifForm && izin)) setAktifForm(sekmeler.find(([, izin]) => izin)?.[0] || '')
   }, [aktifForm, formGor, ayrGor, raporGor, emirGor, arsivModu, sadeceAyristirma, pilotEnabled, bigbagGor, qrGor])

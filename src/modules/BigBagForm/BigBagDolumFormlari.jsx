@@ -21,7 +21,7 @@ export default function BigBagDolumFormlari({ mod = 'onay', onSayi }) {
   }, [bas, bit, onSayi])
   useEffect(() => { yukle() }, [yukle])
 
-  if (secili) return <FormDetay form={secili} geri={() => { setSecili(null); yukle() }} />
+  if (secili) return <FormDetay form={secili} salt={mod === 'arsiv'} geri={() => { setSecili(null); yukle() }} />
   const gorunen = (liste || []).filter(f => !sadeceBekleyen || bekliyorMu(f))
   return <section className="bbf-sayfa">
     <div className="bbf-panel no-print">
@@ -44,7 +44,7 @@ export default function BigBagDolumFormlari({ mod = 'onay', onSayi }) {
   </section>
 }
 
-function FormDetay({ form, geri }) {
+function FormDetay({ form, geri, salt = false }) {
   const [d, setD] = useState(null), [hata, setHata] = useState(''), [mesaj, setMesaj] = useState(''), [yaz, setYaz] = useState(false)
   const kilit = useRef(false)
   const yukle = useCallback(async () => {
@@ -94,7 +94,7 @@ function FormDetay({ form, geri }) {
       {d.durum === 'DEGISTI' && <div className="bbf-uyari" role="alert">
         <b>Bu form onaylandıktan sonra değişti</b> ({d.onaylayan}, {new Date(d.onay_zamani).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}). Onaylanan halinde {d.onayli_satirlar?.length || 0} BigBag vardı. Güncel satırları kontrol edip yeniden onaylayın.
       </div>}
-      {d.durum !== 'ONAYLANDI' && d.satir_sayisi > 0 && <div className="no-print bbf-onay">
+      {!salt && d.durum !== 'ONAYLANDI' && d.satir_sayisi > 0 && <div className="no-print bbf-onay">
         <button type="button" className="bbf-onayla" disabled={yaz} onClick={onayla}>{yaz ? 'Onaylanıyor…' : d.durum === 'DEGISTI' ? 'Yeniden onayla' : 'Formu onayla'}</button>
       </div>}
       {mesaj && <p role="status" className="bbf-mesaj">{mesaj}</p>}

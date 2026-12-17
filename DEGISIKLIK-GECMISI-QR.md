@@ -585,3 +585,8 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL 24 CANLIDA (CSR_24_OK, 0/0).
 - SQL 25 CANLIDA (CSR_25_OK, açık kys 0 / uygunsuzluk 0 / izin 0).
 - 17.12.2026: main 4d85ed3..c613cd5 push edildi; Vercel iki projede 'Deployment rate limited — retry in 24 hours'. Canlı site eski sürümde; 24 saat sonra yeniden deploy gerekli.
+
+## 17.12.2026 — Dijital Arşiv görünümü + arşiv tam görme (SQL 26)
+- Dijital Arşiv kartları yatay renkli kart + 29 kare SVG ikon (public/csr-archive/ikon).
+- SQL 26 (26_Arsiv_Tum_Gorme.sql): public.csr_arsiv_tumu() (roller: vardiya_amiri, kalite, vardiya_izleme, vardiya_sevkiyat, bakim_sefi, aritma_sefi, depo_lojistik, sistem_sahibi). Canlı fonksiyon metinleri yerinde yamalanır (18 fonksiyon; her yama tam 1 eşleşme, canlıda salt okuma sorgusuyla doğrulandı). 8 kısıtlayıcı SELECT politikasına OR csr_arsiv_tumu(); ayristirma_makina_kullanim, bakim_ariza_kayitlari, bakim_gunluk_isler ve bakim-ariza-gorselleri için yeni okuma politikası. Onay/yazma yetkileri değişmez.
+- UI: ARSIV_TUMU_ROLLER → tüm arşiv kartları; Üretim/Arıtma arşiv içi yetki atlanır; BigBag dolum arşivinde onay düğmesi gizli.
