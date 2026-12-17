@@ -541,3 +541,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Yayındaki okunmamış duyuru uygulamaya giren herkesin önüne pencere olarak çıkar (main.jsx DuyuruPenceresi, 5 dk'da bir ve sekmeye dönünce yeniler); "Okudum" → bir daha çıkmaz. Yayın bitiş tarihi geçince çıkmaz.
 - Tablolar csr_kys.duyurular / duyuru_okuma (RLS açık, yalnız RPC). Yerel test supabase/test-local/19_duyuru_test.sql 13/13. Katalog 43 form. npm test 256/256, build OK.
 - CANLI: SQL 19 kullanıcı çalıştırdı (CSR_19_OK). UI dalda, toplu deploy bekliyor.
+
+## 17.12.2026 — SQL 20: Duyuru telefon bildirimi
+- csr_duyuru_yayinla: yayınlanınca (yapan hariç) tüm personele public.csr_bildirimler satırı (olay 'duyuru', başlık "📢 Duyuru: …") → mevcut CSR_Telefon_Bildirim trigger'ı → /api/csr-push telefon bildirimi + zil. Hata duyuruyu engellemez.
+- api/csr-push.js: 'duyuru' olayında başlık gösterilir. Zil: 📢 simgesi, "Duyuru · DY-…", bakım düğmesi yok.
+- Duyuru penceresinde cihazda telefon bildirimi kapalıysa "Telefon bildirimini aç" düğmesi (canlıda 28 kişiden 3'ü açık).
+- Yerel test supabase/test-local/20_duyuru_bildirim_test.sql OK. npm test 257/257, build OK. api değişikliği main deploy ile canlıya çıkar.

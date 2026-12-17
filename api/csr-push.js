@@ -19,8 +19,8 @@ export default async function handler(req,res) {
     if(Date.now()-Date.parse(n.created_at)>600000) return res.status(200).json({skipped:'old'})
     const result=await db.from('csr_push_cihazlar').select('endpoint,p256dh,auth_key').eq('alici',n.alici)
     if(result.error) throw result.error
-    // V8K: is emri bildiriminde basligi goster; ariza bildirimleri eski metinle devam eder.
-    const metin=n.olay==='is_emri'&&n.baslik?String(n.baslik).slice(0,200):'Yeni arıza bildiriminiz var. Ayrıntılar için uygulamayı açın.'
+    // V8K: is emri / duyuru bildiriminde basligi goster; ariza bildirimleri eski metinle devam eder.
+    const metin=(n.olay==='is_emri'||n.olay==='duyuru')&&n.baslik?String(n.baslik).slice(0,200):'Yeni arıza bildiriminiz var. Ayrıntılar için uygulamayı açın.'
     webpush.setVapidDetails(process.env.VAPID_SUBJECT,process.env.VITE_VAPID_PUBLIC_KEY,process.env.VAPID_PRIVATE_KEY)
     let sent=0,failed=0,expired=0
     await Promise.all((result.data||[]).map(async s=>{

@@ -135,3 +135,15 @@ test('İDA.FR.001 duyuru: SQL 19 yetkileri, giriş penceresi her ekranda', async
   const m = readFileSync(new URL('../src/main.jsx', import.meta.url), 'utf8')
   assert.match(m, /<DuyuruPenceresi \/>/)
 })
+
+test('SQL 20: duyuru yayınlanınca zil + telefon bildirimi (yapan hariç), hata duyuruyu engellemez', () => {
+  const s = readFileSync(new URL('../supabase/operations/20_Duyuru_Telefon_Bildirimi.sql', import.meta.url), 'utf8')
+  assert.match(s, /INSERT INTO public\.csr_bildirimler\(alici, ariza_id, olay, baslik\)/)
+  assert.match(s, /'duyuru', left\('📢 Duyuru: '\|\|d\.baslik, 300\)/)
+  assert.match(s, /WHERE a\.kullanici_uid IS DISTINCT FROM b\.uid/)
+  assert.match(s, /EXCEPTION WHEN OTHERS THEN RAISE WARNING 'CSR duyuru bildirimi yazılamadı/)
+  const p = readFileSync(new URL('../api/csr-push.js', import.meta.url), 'utf8')
+  assert.match(p, /n\.olay==='is_emri'\|\|n\.olay==='duyuru'/)
+  const z = readFileSync(new URL('../src/components/ArizaBildirimleri.jsx', import.meta.url), 'utf8')
+  assert.match(z, /duyuru:\['📢','green'\]/)
+})

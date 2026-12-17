@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 import { duyuruTarih } from './duyuruKurallari.js'
+import TelefonBildirimleri from '../../components/TelefonBildirimleri.jsx'
 
 // Uygulamaya giren her personelin önüne yayındaki okunmamış duyuruları sırayla getirir (İDA.FR.001).
 // "Okudum" deyince sunucuya işlenir ve bir daha çıkmaz. Sunucu kurulmamışsa ya da oturum yoksa sessizce hiçbir şey göstermez.
 export default function DuyuruPenceresi() {
-  const [liste, setListe] = useState([]), [oturumVar, setOturumVar] = useState(false), [yaz, setYaz] = useState(false), kilit = useRef(false)
+  const [liste, setListe] = useState([]), [uid, setUid] = useState(null), [yaz, setYaz] = useState(false), [pushVar, setPushVar] = useState(true), kilit = useRef(false)
+  const oturumVar = Boolean(uid)
   const yukle = useCallback(() => {
     supabase.rpc('csr_duyuru_okunmamis').then(({ data, error }) => { if (!error && Array.isArray(data)) setListe(data) }, () => {})
   }, [])
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setOturumVar(Boolean(data?.session)), () => {})
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_o, s) => setOturumVar(Boolean(s)))
+    supabase.auth.getSession().then(({ data }) => setUid(data?.session?.user?.id || null), () => {})
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_o, s) => setUid(s?.user?.id || null))
     return () => subscription.unsubscribe()
   }, [])
   useEffect(() => {
@@ -23,6 +25,11 @@ export default function DuyuruPenceresi() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', odak) }
   }, [oturumVar, yukle])
 
+  // Bu cihazda telefon bildirimi kapalıysa pencerede "aç" düğmesi gösterilir.
+  useEffect(() => {
+    if (!liste.length || !('serviceWorker' in navigator) || !('PushManager' in window)) return
+    navigator.serviceWorker.getRegistration('/').then(r => r?.pushManager?.getSubscription()).then(s => setPushVar(Boolean(s)), () => {})
+  }, [liste.length])
   const d = liste[0]
   if (!d) return null
   async function okudum() {
@@ -46,6 +53,8 @@ export default function DuyuruPenceresi() {
         {v.toplanti_saati && <div><b>Saat:</b> {v.toplanti_saati}</div>}
         {v.toplanti_yeri && <div><b>Yer:</b> {v.toplanti_yeri}</div>}
       </div>}
+      {!pushVar && uid && <div style={{ margin: '8px 18px 0', padding: 10, background: '#fefce8', borderRadius: 10, fontSize: 14 }}>
+        🔔 Duyuruları ve iş emirlerini telefonunuza bildirim olarak almak için:<TelefonBildirimleri uid={uid} /></div>}
       <div style={{ padding: '12px 18px 18px', display: 'flex', justifyContent: 'flex-end' }}>
         <button type="button" disabled={yaz} onClick={okudum} autoFocus
           style={{ background: '#16a34a', color: '#fff', border: 0, borderRadius: 10, padding: '10px 22px', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>
