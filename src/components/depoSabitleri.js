@@ -17,6 +17,8 @@ const HAMMADDE_KAYNAKLARI = [
 // Depodaki hazir (sisteme once girilmemis) BigBag'lerin elle girisi. Bu kaynak adi silo stogundan
 // dusmez ve uretim baglantisi istemez (DB: bigbag_silo_kontrol / bigbag_uretim_kimlik_guard manuel yol).
 const ESKI_STOK_KAYNAGI = 'ESKİ STOK (DEVİR)'
+// BigBag etiket QR'ı her zaman canlı adresi gösterir (yerelden/önizlemeden basılan etiket de telefonda açılsın).
+const QR_ADRES = String(import.meta.env?.VITE_QR_ADRES || 'https://csr-plastic-nine.vercel.app').replace(/\/+$/, '')
 
 const MUSTERI_LISTESI = [
   'KOROPLAST',
@@ -47,4 +49,4 @@ const DURUM_RENKLERI = {
   KARANTINA: '#7c3aed'
 }
 
-export { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, ESKI_STOK_KAYNAGI, MUSTERI_LISTESI, DURUM_RENKLERI }
+export { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, ESKI_STOK_KAYNAGI, QR_ADRES, MUSTERI_LISTESI, DURUM_RENKLERI }

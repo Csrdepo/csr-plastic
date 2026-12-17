@@ -1,5 +1,5 @@
 import { useBildirimState, csrBildirim } from './components/csrBildirim.js'
-import { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, ESKI_STOK_KAYNAGI, MUSTERI_LISTESI, DURUM_RENKLERI } from './components/depoSabitleri.js'
+import { URUN_KODLARI, HAT_SECENEKLERI, HAMMADDE_KAYNAKLARI, ESKI_STOK_KAYNAGI, QR_ADRES, MUSTERI_LISTESI, DURUM_RENKLERI } from './components/depoSabitleri.js'
 import { bakimEkipUyesi } from './modules/Bakim/bakimYetki.js'
 import './csr-responsive.css'
 import './csr-kartlar.css'
@@ -759,7 +759,13 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     const okunanSeri = params.get('seri')
     if (okunanSeri && bolumAcik('depo') && sadeceRLdpeKayitlar.length > 0) {
       setAnaBolum('depo')
-      formuOtomatikDoldur(okunanSeri)
+      // Telefon kamerasıyla okutulan etiket: BigBag bilgi kartı açılır (yeni giriş formu değil).
+      if (depoIzin.qr) {
+        const arananKod = csrKoduNormalizeEt(okunanSeri)
+        const bulunan = sadeceRLdpeKayitlar.find(k => k.seri_no?.toUpperCase() === arananKod)
+        if (bulunan) setDetayKayit({ ...bulunan, urun_kodu: rLdpeKodNormalizeEt(bulunan.urun_kodu) })
+        else csrBildirim(`${arananKod} sistemde bulunamadı.`)
+      }
       window.history.replaceState({}, '', window.location.pathname)
     }
   }, [kayitlar, operasyonAcik])
@@ -1106,7 +1112,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
   }
 
   function qrLinkiOlustur(seriNo) {
-    return `${window.location.origin}/?seri=${encodeURIComponent(seriNo)}`
+    return `${QR_ADRES}/?seri=${encodeURIComponent(seriNo)}`
   }
 
   async function yeniGorselSecildi(dosya) {
