@@ -1,7 +1,7 @@
 -- CSR 14: KYS form yetkileri kullanıcının istediği gibi + KYS.FR.012 etiket onayı.
---   FR.014 Numune  : doldurur depo (operatör/şef/lojistik) + vardiya amirleri; onaylar Yıldız (kalite), Ulaş (vardiya_sevkiyat),
+--   FR.014 Numune  : doldurur depo (operatör/şef/lojistik) + vardiya amirleri + Yıldız (kalite); onaylar Yıldız (kalite), Ulaş (vardiya_sevkiyat),
 --                    Seçil (vardiya_izleme), Cem (depo_lojistik). Kimse kendi formunu onaylayamaz (sistem sahibi hariç).
---   FR.036 Bildirim: doldurur vardiya amirleri + bölüm şefleri; değerlendirir kalite / İK.
+--   FR.036 Bildirim: doldurur vardiya amirleri, bölüm şefleri, Yıldız, Seçil, Ulaş, Gülcan; değerlendirir kalite / İK (kendi bildirimini değil).
 --   FR.012 Etiket  : Melik (depo_sefi) + vardiya amirleri onaya gönderir; Yıldız (kalite) onaylar; yazdırma onaydan sonra.
 -- Yalnız csr_kys nesneleri değişir (SQL 13 üzerine). Tekrar çalıştırılabilir.
 BEGIN;
@@ -18,9 +18,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS kys_formlar_fr012_mal_kabul ON csr_kys.kys_for
 CREATE OR REPLACE FUNCTION csr_kys.kf_yetki(p_rol text) RETURNS jsonb
   LANGUAGE sql IMMUTABLE SET search_path TO '' AS $$
   SELECT jsonb_build_object(
-    'fr014_olustur', p_rol IN ('depo_operatoru','depo_sefi','depo_lojistik','vardiya_amiri','sistem_sahibi'),
+    'fr014_olustur', p_rol IN ('depo_operatoru','depo_sefi','depo_lojistik','vardiya_amiri','kalite','sistem_sahibi'),
     'fr014_onay',    p_rol IN ('kalite','vardiya_sevkiyat','vardiya_izleme','depo_lojistik','sistem_sahibi'),
-    'fr036_olustur', p_rol IN ('vardiya_amiri','depo_sefi','ayristirma_sefi','aritma_sefi','bakim_sefi','sistem_sahibi'),
+    'fr036_olustur', p_rol IN ('vardiya_amiri','depo_sefi','ayristirma_sefi','aritma_sefi','bakim_sefi','kalite','vardiya_izleme','vardiya_sevkiyat','insan_kaynaklari','sistem_sahibi'),
     'fr036_degerlendir', p_rol IN ('kalite','insan_kaynaklari','sistem_sahibi'),
     'fr012_olustur', p_rol IN ('depo_sefi','vardiya_amiri','sistem_sahibi'),
     'fr012_onay',    p_rol IN ('kalite','sistem_sahibi'),
@@ -46,8 +46,8 @@ BEGIN
   RETURN jsonb_build_object('ad',b.ad,'rol',b.rol,'uid',b.uid) || y
     || jsonb_build_object(
       'fr014_bekleyen', CASE WHEN (y->>'fr014_onay')::boolean THEN (SELECT count(*) FROM csr_kys.kys_formlar WHERE form_no='KYS.FR.014' AND durum='ONAY_BEKLIYOR' AND olusturan_uid<>b.uid) ELSE 0 END,
-      'fr036_acik',     CASE WHEN (y->>'fr036_degerlendir')::boolean THEN (SELECT count(*) FROM csr_kys.kys_formlar WHERE form_no='KYS.FR.036' AND durum='ACIK') ELSE 0 END,
-      'fr012_bekleyen', CASE WHEN (y->>'fr012_onay')::boolean THEN (SELECT count(*) FROM csr_kys.kys_formlar WHERE form_no='KYS.FR.012' AND durum='ONAY_BEKLIYOR') ELSE 0 END);
+      'fr036_acik',     CASE WHEN (y->>'fr036_degerlendir')::boolean THEN (SELECT count(*) FROM csr_kys.kys_formlar WHERE form_no='KYS.FR.036' AND durum='ACIK' AND olusturan_uid<>b.uid) ELSE 0 END,
+      'fr012_bekleyen', CASE WHEN (y->>'fr012_onay')::boolean THEN (SELECT count(*) FROM csr_kys.kys_formlar WHERE form_no='KYS.FR.012' AND durum='ONAY_BEKLIYOR' AND olusturan_uid<>b.uid) ELSE 0 END);
 END $$;
 
 CREATE OR REPLACE FUNCTION csr_kys.kf_veri_dogrula(p_form text, v jsonb) RETURNS jsonb
@@ -168,7 +168,7 @@ BEGIN
   SELECT coalesce(jsonb_agg(csr_kys.kf_json(f,false) ORDER BY f.id DESC),'[]') INTO r FROM (
     SELECT * FROM csr_kys.kys_formlar f WHERE f.form_no=p_form
       AND (p_mod<>'BENIM' OR f.olusturan_uid=b.uid)
-      AND (p_mod<>'BEKLEYEN' OR (f.durum=a.bekleyen AND (p_form='KYS.FR.036' OR f.olusturan_uid<>b.uid)))
+      AND (p_mod<>'BEKLEYEN' OR (f.durum=a.bekleyen AND (f.olusturan_uid<>b.uid OR b.rol='sistem_sahibi')))
     ORDER BY f.id DESC LIMIT CASE WHEN p_form='KYS.FR.012' THEN 1000 ELSE 200 END) f;
   RETURN r;
 END $$;

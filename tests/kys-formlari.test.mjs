@@ -56,9 +56,9 @@ test('Kalite kartı FR.014 / FR.036 kutuları ve App bağlantısı', () => {
 
 test('SQL 14: kullanıcının istediği yetkiler, kendi formunu onaylama yasağı, FR.012 onayı', () => {
   const s = readFileSync(new URL('../supabase/operations/14_KYS_Form_Yetkileri_FR012_Onay.sql', import.meta.url), 'utf8')
-  assert.match(s, /'fr014_olustur', p_rol IN \('depo_operatoru','depo_sefi','depo_lojistik','vardiya_amiri','sistem_sahibi'\)/)
+  assert.match(s, /'fr014_olustur', p_rol IN \('depo_operatoru','depo_sefi','depo_lojistik','vardiya_amiri','kalite','sistem_sahibi'\)/)
   assert.match(s, /'fr014_onay',\s+p_rol IN \('kalite','vardiya_sevkiyat','vardiya_izleme','depo_lojistik','sistem_sahibi'\)/)
-  assert.match(s, /'fr036_olustur', p_rol IN \('vardiya_amiri','depo_sefi','ayristirma_sefi','aritma_sefi','bakim_sefi','sistem_sahibi'\)/)
+  assert.match(s, /'fr036_olustur', p_rol IN \('vardiya_amiri','depo_sefi','ayristirma_sefi','aritma_sefi','bakim_sefi','kalite','vardiya_izleme','vardiya_sevkiyat','insan_kaynaklari','sistem_sahibi'\)/)
   assert.match(s, /'fr012_olustur', p_rol IN \('depo_sefi','vardiya_amiri','sistem_sahibi'\)/)
   assert.match(s, /'fr012_onay',\s+p_rol IN \('kalite','sistem_sahibi'\)/)
   assert.match(s, /Kendi doldurduğunuz formu onaylayamazsınız/)

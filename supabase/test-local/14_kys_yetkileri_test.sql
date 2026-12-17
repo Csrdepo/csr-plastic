@@ -29,7 +29,7 @@ SELECT '3 Ulas bekleyen sayisi>=1', pg_temp.dene(:ula,$q$select to_jsonb(jsonb_a
 SELECT '4 Ulas onay', pg_temp.dene(:ula,$q$select public.csr_kys_form_karar((select max(id) from csr_kys.kys_formlar),1,'ONAYLA')->'durum'$q$);
 SELECT '5 Ulas FR014 doldur (red)', pg_temp.dene(:ula,$q$select public.csr_kys_form_kaydet('KYS.FR.014','{"firma":"ABC","kalemler":[{"urun":"x"}]}')$q$);
 SELECT '6 Amir FR014', pg_temp.dene(:ami,$q$select public.csr_kys_form_kaydet('KYS.FR.014','{"firma":"ABC","kalemler":[{"urun":"x"}]}')->'durum'$q$);
-SELECT '7 Yildiz FR036 (red)', pg_temp.dene(:yil,$q$select public.csr_kys_form_kaydet('KYS.FR.036','{"ilgili_personel":"Ali","konular":["KKD"],"birimler":["ISG"],"oncelik":"ACIL","gozlem":"xxx"}')$q$);
+SELECT '7 Yildiz FR036', pg_temp.dene(:yil,$q$select public.csr_kys_form_kaydet('KYS.FR.036','{"ilgili_personel":"Ali","konular":["KKD"],"birimler":["ISG"],"oncelik":"ACIL","gozlem":"xxx"}')$q$);
 SELECT '8 Melik FR036', pg_temp.dene(:mel,$q$select public.csr_kys_form_kaydet('KYS.FR.036','{"ilgili_personel":"Ali","konular":["KKD"],"birimler":["ISG"],"oncelik":"ACIL","gozlem":"xxx"}')->'durum'$q$);
 SELECT '9 Melik FR012', pg_temp.dene(:mel,$q$select public.csr_kys_form_kaydet('KYS.FR.012','{"mal_kabul_id":"77","lot":"L1","bolge":"2/A"}')->'belge_no'$q$);
 SELECT '10 Amir ayni mal kabul (red)', pg_temp.dene(:ami,$q$select public.csr_kys_form_kaydet('KYS.FR.012','{"mal_kabul_id":"77","lot":"L1"}')$q$);
