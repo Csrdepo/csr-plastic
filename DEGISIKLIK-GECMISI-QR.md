@@ -517,3 +517,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Doldurur: vardiya amirleri, Melik (depo_sefi), Yakup (ayristirma_sefi), Yıldız (kalite), Ulaş (vardiya_sevkiyat). Karar: Yıldız (kendi formu dahil) → Kabul (olduğu gibi kullan) / Red (zayi) / Şartlı kabul (yeniden işlem ya da ürün kodu değişikliği + yeni kod) ya da düzeltme ister.
 - Rapor no AY/YIL/SIRA (12/2026/1, her ay 1'den). Bölümler işaretlenir, DÖF no elle. Kararı onaylayanlar (Ulaş, Yıldız, Seçil) basılı formda; Yıldız satırına sistem onayı yazılır.
 - Yerel test supabase/test-local/15_kys_fr006_test.sql 15/15. Katalog 39 form. npm test 252/252, build OK. Kalite kartında yeni kutu.
+- CANLI: SQL 15 kullanıcı çalıştırdı (CSR_15_OK). UI dalda, toplu deploy bekliyor.
