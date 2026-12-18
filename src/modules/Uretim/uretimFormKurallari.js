@@ -10,6 +10,7 @@ const HAT_KOMBINSYONLARI = [
 const URETIM_URUN_KODLARI = [
   'r-LDPE 1000',
   'r-LDPE 2000',
+  'r-LDPE 2001',
   'r-LDPE 3000',
   'r-LDPE 4000',
   'r-LDPE 5000',

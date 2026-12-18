@@ -592,3 +592,11 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - UI: ARSIV_TUMU_ROLLER → tüm arşiv kartları; Üretim/Arıtma arşiv içi yetki atlanır; BigBag dolum arşivinde onay düğmesi gizli.
 - SQL 26 CANLIDA (17.12.2026): CSR_26_OK, yamalı fonksiyon 18, politika 12, arşivi görecek kişi 10.
 - SQL 27 (27_Canli_Akis_Duruslar.sql): Canlı Akış'a hat duruşları (ÜRT.FR.004 yıkama/extruder satırları, ÜRT.FR.007 ayrıştırma satırları; taslak + onay + kayıt, tekilleştirilmiş). csr_hammadde.v8o_duruslar + csr_canli_akis yaması. Yeni kategori DURUS (⛔ Hat duruşu). Yerel test: 3 duruş doğru, taslak/kayıt tekrarı tek, gece 07:30 ertesi gün. CANLIDA (CSR_27_OK, true, 0).
+
+## Ürün kodu r-LDPE 2001 (18.12.2026)
+- İstek: depoda stok girerken r-LDPE 2001 yok; son ürün olarak (2000 gibi) her yere eklensin.
+- Kodun geçtiği yerler: src/components/urunKodlari.js (depo + ara ürün listesi), src/modules/Uretim/uretimFormKurallari.js (üretim formu), src/modules/Depo/depoUtils.js (harita rengi #b91c1c); veritabanı: csr_hammadde.d_urun_kodlari (silo/D defteri, FK'ler), public.csr_bigbag_uretim_kaydet ve csr_hammadde.form_uretim_aktar_test (sabit liste: "Gecersiz urun kodu").
+- SQL 28 (supabase/operations/28_Urun_Kodu_2001.sql): katalog satırı (ara=false) + iki fonksiyonda "'r-LDPE 2000'," → "'r-LDPE 2000', 'r-LDPE 2001'," metin yaması (tam 1 eşleşme; CRLF/LF fark etmez). Token CSR_28_OK. Geri alma: supabase/rollback/28_Urun_Kodu_2001_geri_al.sql (2001 ile kayıt varsa durur; token CSR_28_GERI_ALINDI).
+- Yerel test (Postgres 16, canlı liste metninin LF ve CRLF kopyaları): önce 2001 reddediliyor; SQL 28 iki kez çalıştı (CSR_28_OK, katalog 11); sonra 2001 ve 2000 kabul, 9999 red; SECURITY DEFINER ve EXECUTE yetkisi korunuyor; geri alma çalıştı ve kayıt varken durdu.
+- Not: r-LDPE 6004 depo listesinde var, üretim listesinde ve iki fonksiyonda yok (önceden beri; dokunulmadı).
+- npm test 262/262, build OK. Durum: SQL 28 canlıya verilmedi, UI dalda.

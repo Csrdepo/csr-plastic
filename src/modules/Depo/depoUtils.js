@@ -67,6 +67,7 @@ export function yerelTarihStr(tarihDegeri) {
 const URUN_RENKLERI = {
   'r-LDPE 1000': '#16a34a',
   'r-LDPE 2000': '#0284c7',
+  'r-LDPE 2001': '#b91c1c',
   'r-LDPE 3000': '#d97706',
   'r-LDPE 4000': '#7c3aed',
   'r-LDPE 5000': '#0d9488',
