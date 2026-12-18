@@ -82,3 +82,13 @@ test('App sekme koruması Depo Haritası ve BigBag İadeleri sekmelerini Ana Say
   const izinli = a.match(/const izinli = \{([^}]*)\}/)[1]
   for (const id of ids) assert.match(izinli, new RegExp('\\b' + id + ':'), id + ' izin listesinde yok')
 })
+
+test('Depo haritası son seçilen depoyu hatırlar (Depo 2 girişinde Depo 1\'e dönmez)', async () => {
+  const { sonDepoOku, sonDepoYaz } = await import('../src/modules/Depo/depoHaritasi.js')
+  const m = new Map(); const d = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }
+  assert.equal(sonDepoOku(d), 1)
+  sonDepoYaz(2, d); assert.equal(sonDepoOku(d), 2)
+  sonDepoYaz(9, d); assert.equal(sonDepoOku(d), 2)
+  assert.equal(sonDepoOku({ getItem: () => { throw Error('kapali') } }), 1)
+  assert.equal(sonDepoOku(undefined), 1)
+})

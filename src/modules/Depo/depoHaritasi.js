@@ -53,6 +53,15 @@ export function konumCoz(metin) {
 
 export const depodaMi = k => DEPODAKI_DURUMLAR.has(k?.durum)
 
+// Son bakilan depo (cihazda hatirlanir): Depo 2'ye giris yapan, her yeni kayitta Depo 1'e donmez.
+const SON_DEPO_ANAHTAR = 'csr_depo_harita_son_depo'
+export function sonDepoOku(depolama = globalThis.localStorage) {
+  try { const n = Number(depolama?.getItem(SON_DEPO_ANAHTAR)); return DEPOLAR.some(d => d.no === n) ? n : 1 } catch { return 1 }
+}
+export function sonDepoYaz(no, depolama = globalThis.localStorage) {
+  try { if (DEPOLAR.some(d => d.no === no)) depolama?.setItem(SON_DEPO_ANAHTAR, String(no)) } catch { /* depolama kapali: yalniz hatirlanmaz */ }
+}
+
 /**
  * Kayitlari karelere dagitir.
  * Donus: { hucreler: Map<kod, {bigbagler, durum}>, haritaDisi: [kayit] }

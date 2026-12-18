@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { DEPOLAR, KONUM_ISARETLERI, bolgeKonumSayisi, depoKonumSayisi, haritaHesapla, kareEtiketi, konumCoz, konumKodu, sevkSerileri, siraHarfi } from './depoHaritasi.js'
+import { DEPOLAR, KONUM_ISARETLERI, bolgeKonumSayisi, depoKonumSayisi, haritaHesapla, kareEtiketi, konumCoz, konumKodu, sevkSerileri, siraHarfi, sonDepoOku, sonDepoYaz } from './depoHaritasi.js'
 import { rLdpeKodNormalizeEt, urunRengiGetir } from './depoUtils.js'
 import './depoHaritasi.css'
 
@@ -13,7 +13,7 @@ const kg = v => (v == null || v === '' ? '—' : Number(v).toLocaleString('tr-TR
 export default function DepoHaritasi({ kayitlar, sevkiyatListeleri, onBigBag, onSec, seciliKod, haricId }) {
   const secimModu = typeof onSec === 'function'
   const baslangic = konumCoz(seciliKod)
-  const [depoNo, setDepoNo] = useState(baslangic?.depo || 1)
+  const [depoNo, setDepoNo] = useState(() => baslangic?.depo || sonDepoOku())
   const [secili, setSecili] = useState(baslangic?.kod || null)
   const sevkSeriler = useMemo(() => sevkSerileri(sevkiyatListeleri), [sevkiyatListeleri])
   const { hucreler, haritaDisi } = useMemo(() => haritaHesapla(
@@ -24,14 +24,14 @@ export default function DepoHaritasi({ kayitlar, sevkiyatListeleri, onBigBag, on
   const seciliHucre = secili ? hucreler.get(secili) : null
 
   function tikla(kod, durum) {
-    if (secimModu) { if (durum === 'BOS') onSec(kod); return }
+    if (secimModu) { if (durum === 'BOS') { sonDepoYaz(depoNo); onSec(kod) } return }
     setSecili(kod)
   }
 
   return <div className="dh-wrap">
     <div className="dh-ust">
       <div className="dh-depolar" role="group" aria-label="Depo seçimi">
-        {DEPOLAR.map(d => <button key={d.no} type="button" aria-pressed={d.no === depoNo} onClick={() => { setDepoNo(d.no); if (!secimModu) setSecili(null) }}>
+        {DEPOLAR.map(d => <button key={d.no} type="button" aria-pressed={d.no === depoNo} onClick={() => { setDepoNo(d.no); sonDepoYaz(d.no); if (!secimModu) setSecili(null) }}>
           {d.ad}<small>{depoKonumSayisi(d)} konum</small></button>)}
       </div>
       <div className="dh-legend" aria-label="Ürün renkleri ve işaretler">

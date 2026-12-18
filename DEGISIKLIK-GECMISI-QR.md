@@ -601,3 +601,9 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Not: r-LDPE 6004 depo listesinde var, üretim listesinde ve iki fonksiyonda yok (önceden beri; dokunulmadı).
 - npm test 262/262, build OK.
 - CANLI: SQL 28 kullanıcı çalıştırdı (CSR_28_OK); Claude doğruladı (katalog 11, iki fonksiyonda 2001). Kullanıcı onayıyla dal main'e alındı (d2026b0 → fast-forward, dünkü bekleyenler dahil).
+
+## Depo haritası son depoyu hatırlar (18.12.2026)
+- Sorun (kullanıcı): Depo 2'ye BigBag girip etiket alınca harita her seferinde DEPO 1'de açılıyor; iş yavaşlıyor.
+- Kök neden: DepoHaritasi depoNo başlangıcı `baslangic?.depo || 1` — yeni kayıtta konum boş olduğu için hep Depo 1.
+- Çözüm: depoHaritasi.js sonDepoOku/sonDepoYaz (localStorage 'csr_depo_harita_son_depo', yalnız geçerli depo no). Depo düğmesine basınca ve boş kare seçilince yazılır; harita (görünüm ve "Haritadan seç") konum yoksa son depoyla açılır. Depolama kapalıysa eski davranış (Depo 1). SQL yok.
+- Test: tests/depo-haritasi.test.mjs (+1). npm test 263/263, build OK.
