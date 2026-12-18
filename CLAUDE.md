@@ -22,7 +22,7 @@
 - 17.12.2026: main c613cd5'e alındı (İSG görseli, FR.010 atama-termin, Dijital Arşiv klasörleri, iptal/red, yazdır) AMA Vercel 'Deployment rate limited — retry in 24 hours' (günlük limit doldu) → canlı site hâlâ 4d85ed3. 18.12'de Vercel'de main'i Redeploy et (ya da main'e boş commit). Canlıya gönderim TOPLU yapılır, kullanıcı söyleyince.
 - Not: dala her push iki Vercel önizlemesi açar (günlük limit); gereksiz push yapma.
 - Deneme verisi temizliği CANLIDA YAPILDI (17.12.2026, 10_Deneme_Temizlik_Sil.sql): tüm işlem verileri 0, bolgeler 42 / kullanıcı 28 korundu, vardiya bu hafta kaldı, yedek şema csr_yedek_20261217 (88 tablo), CSR no 1'den, iş emri L-201'den. Kalan: Storage'daki deneme fotoğrafları (SQL silmez), cihazlarda eski yerel taslaklar. CANLIDA: Yeni Giriş 'Depodaki hazır BigBag' modu (kaynak ESKİ STOK (DEVİR), BigBag no elle; SQL 11). Kullanıcı gerçek BigBag girişine başladı.
-- 18.12.2026: r-LDPE 2001 (son ürün) eklendi: UI dalda; SQL 28 (28_Urun_Kodu_2001.sql) HAZIR, canlıya verilmedi (önce SQL, sonra UI).
+- 18.12.2026: r-LDPE 2001 (son ürün): SQL 28 CANLIDA (CSR_28_OK, katalog 11). UI + dünkü d2026b0 kullanıcı onayıyla main'e alındı (toplu deploy).
 - Sıradaki: 0) DÖF formu (kullanıcı fotoğrafını atacak): FR.010 "DÖF Gerekli" seçilince otomatik DÖF kaydı + sorumlu/termin. 1) V8P tamamla  2) eski serbest yazımlı BigBag bölgelerini haritaya taşımak (kullanıcıyla)  3) görünüm iyileştirmeleri (modül başlık şeridi, formlar, Bakım/Arıtma/Vardiya).
 - Ayrıntılı geçmiş: DEGISIKLIK-GECMISI-QR.md (gerekirse yalnız ilgili bölümü oku, tamamını değil).
 - Yerel test: `npm test`, `npm run build`; DB testleri supabase/test-local (calistir.sh).

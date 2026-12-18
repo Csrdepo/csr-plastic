@@ -599,4 +599,5 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL 28 (supabase/operations/28_Urun_Kodu_2001.sql): katalog satırı (ara=false) + iki fonksiyonda "'r-LDPE 2000'," → "'r-LDPE 2000', 'r-LDPE 2001'," metin yaması (tam 1 eşleşme; CRLF/LF fark etmez). Token CSR_28_OK. Geri alma: supabase/rollback/28_Urun_Kodu_2001_geri_al.sql (2001 ile kayıt varsa durur; token CSR_28_GERI_ALINDI).
 - Yerel test (Postgres 16, canlı liste metninin LF ve CRLF kopyaları): önce 2001 reddediliyor; SQL 28 iki kez çalıştı (CSR_28_OK, katalog 11); sonra 2001 ve 2000 kabul, 9999 red; SECURITY DEFINER ve EXECUTE yetkisi korunuyor; geri alma çalıştı ve kayıt varken durdu.
 - Not: r-LDPE 6004 depo listesinde var, üretim listesinde ve iki fonksiyonda yok (önceden beri; dokunulmadı).
-- npm test 262/262, build OK. Durum: SQL 28 canlıya verilmedi, UI dalda.
+- npm test 262/262, build OK.
+- CANLI: SQL 28 kullanıcı çalıştırdı (CSR_28_OK); Claude doğruladı (katalog 11, iki fonksiyonda 2001). Kullanıcı onayıyla dal main'e alındı (d2026b0 → fast-forward, dünkü bekleyenler dahil).
