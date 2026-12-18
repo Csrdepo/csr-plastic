@@ -607,3 +607,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Kök neden: DepoHaritasi depoNo başlangıcı `baslangic?.depo || 1` — yeni kayıtta konum boş olduğu için hep Depo 1.
 - Çözüm: depoHaritasi.js sonDepoOku/sonDepoYaz (localStorage 'csr_depo_harita_son_depo', yalnız geçerli depo no). Depo düğmesine basınca ve boş kare seçilince yazılır; harita (görünüm ve "Haritadan seç") konum yoksa son depoyla açılır. Depolama kapalıysa eski davranış (Depo 1). SQL yok.
 - Test: tests/depo-haritasi.test.mjs (+1). npm test 263/263, build OK.
+- CANLI: kullanıcı onayıyla main'e alındı (18.12.2026).
