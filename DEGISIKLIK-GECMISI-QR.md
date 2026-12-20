@@ -617,4 +617,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL: supabase/operations/29_Excel_Lab_Aktarim.sql. Tek işlem; 195 satırı id+seri+no+tarih+kg+ürün ile yeniden doğrular, lab alanı boş değilse hiçbir şey yazmaz. islem_gecmisi'ne 'csr29-<id>' kimlikli "Excel'den toplu lab girişi" satırı (en fazla 30 satır). Lab koruması (csr_03c_lab_guard) SQL Editor'de (postgres, oturum yok) izin verir.
 - Geri alma: supabase/rollback/29_Excel_Lab_Aktarim_geri_al.sql (yalnız ilk geçmiş satırı hâlâ csr29 olanları temizler).
 - Test (yerel PG16): postgres dışı rol → lab koruması reddetti; postgres → CSR_29_OK 195/195; ikinci çalıştırma reddedildi; geri alma temiz; tekrar uygulama OK. Canlı ön kontrol (salt okuma): 195 kayıt parmak izi birebir, lab dolu 0.
-- Durum: HAZIR — kullanıcı canlıda çalıştıracak.
+- CANLI (20.12.2026): kullanıcı çalıştırdı → CSR_29_OK, 195, 195. Doğrulama: 195 kayıtta csr29 geçmiş satırı, örnek CSR000001 = 0.87 / 0.49.
