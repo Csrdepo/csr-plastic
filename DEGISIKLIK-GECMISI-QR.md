@@ -608,3 +608,13 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Çözüm: depoHaritasi.js sonDepoOku/sonDepoYaz (localStorage 'csr_depo_harita_son_depo', yalnız geçerli depo no). Depo düğmesine basınca ve boş kare seçilince yazılır; harita (görünüm ve "Haritadan seç") konum yoksa son depoyla açılır. Depolama kapalıysa eski davranış (Depo 1). SQL yok.
 - Test: tests/depo-haritasi.test.mjs (+1). npm test 263/263, build OK.
 - CANLI: kullanıcı onayıyla main'e alındı (18.12.2026).
+
+## Excel'den toplu lab girişi — SQL 29 (20.12.2026)
+- İstek: depoya girilen eski stok BigBag'lerin MFI ve kül oranı kullanıcının Excel'inden (Kitap1.xlsx) aktarılsın.
+- Eşleşme: ürün kodu + üretim tarihi + BigBag no + kg (±0,5). 234 BigBag'ten 195'i TAM eşleşti; kullanıcı kararıyla YALNIZ bu 195 yazılır.
+- Dokunulmayanlar: yazım hatalı 5 (CSR 110/190/192 no+100, CSR 122 yıl 0025, CSR 58 ay hatası), kg'si farklı 18, bulunamayan 16 (CSR 41 tarih 18.12; CSR 85/104 olası çift kayıt).
+- Format: MFI 2 basamak ("0.87"); kül Excel'de 0.00% → yüzde olarak "0.49".
+- SQL: supabase/operations/29_Excel_Lab_Aktarim.sql. Tek işlem; 195 satırı id+seri+no+tarih+kg+ürün ile yeniden doğrular, lab alanı boş değilse hiçbir şey yazmaz. islem_gecmisi'ne 'csr29-<id>' kimlikli "Excel'den toplu lab girişi" satırı (en fazla 30 satır). Lab koruması (csr_03c_lab_guard) SQL Editor'de (postgres, oturum yok) izin verir.
+- Geri alma: supabase/rollback/29_Excel_Lab_Aktarim_geri_al.sql (yalnız ilk geçmiş satırı hâlâ csr29 olanları temizler).
+- Test (yerel PG16): postgres dışı rol → lab koruması reddetti; postgres → CSR_29_OK 195/195; ikinci çalıştırma reddedildi; geri alma temiz; tekrar uygulama OK. Canlı ön kontrol (salt okuma): 195 kayıt parmak izi birebir, lab dolu 0.
+- Durum: HAZIR — kullanıcı canlıda çalıştıracak.
