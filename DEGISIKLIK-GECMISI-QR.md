@@ -626,4 +626,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Test: tests/etiket-60x40.test.mjs (+1). npm test 264/264, build OK. 60x40 baskı önizlemesi kontrol edildi (4 satır sığıyor).
 - Ek (aynı gün, kullanıcı isteği): BigBag no ve üretim tarihi de eklendi. Ekran: "BigBag No: 16 · 05.11.2026". Baskı: ürünün altında "NO: 16" / "05.11.2026" (etiketTarihi: YYYY-MM-DD → GG.AA.YYYY). Boş olan basılmaz. Not: B5 BigBag Yönetim listesi (csr_b5_bigbag_liste) bigbag_no döndürmüyor; o yoldan açılan etikette yalnız tarih çıkar.
 - Test: npm test 264/264, build OK; baskı önizlemesi 6 satırla 60x40'a sığıyor.
-- Durum: dalda; canlıya kullanıcı onayıyla.
+- CANLI (21.12.2026): kullanıcı onayıyla main ea77cf8; Vercel iki proje success.
