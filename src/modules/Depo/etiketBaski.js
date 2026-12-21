@@ -19,6 +19,7 @@ export const ETIKET_60X40_CSS = `
   .${KOK_SINIFI} .e-yazi{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.2mm;overflow:hidden}
   .${KOK_SINIFI} .e-seri{font-size:11pt;font-weight:700;line-height:1.05;overflow-wrap:anywhere}
   .${KOK_SINIFI} .e-urun{font-size:8.5pt;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+  .${KOK_SINIFI} .e-bolge{font-size:8.5pt;font-weight:700;line-height:1.1;white-space:pre-line;overflow-wrap:anywhere}
   .${KOK_SINIFI} .e-net{font-size:10pt;font-weight:700;line-height:1.1;border-top:.3mm solid #000;padding-top:1mm;overflow-wrap:anywhere}
 }`
 
@@ -28,8 +29,17 @@ function temizle() {
   document.querySelectorAll('.' + KOK_SINIFI + ',#' + STIL_ID).forEach(el => el.remove())
 }
 
+// Etiketteki yazı satırları. Bölge boşsa satır basılmaz.
+export function etiketSatirlari({ seri, urun, kg, bolge }) {
+  const satirlar = [['e-seri', seri], ['e-urun', urun]]
+  const b = String(bolge ?? '').trim()
+  if (b) satirlar.push(['e-bolge', `BÖLGE:\n${b}`])
+  satirlar.push(['e-net', `NET: ${kg} KG`])
+  return satirlar
+}
+
 // kaynak: ekrandaki etiket kutusu (#yazdirilacak-etiket); QR SVG'si buradan kopyalanır.
-export function etiket60x40Yazdir(kaynak, { seri, urun, kg }) {
+export function etiket60x40Yazdir(kaynak, { seri, urun, kg, bolge }) {
   temizle()
   const qr = kaynak?.querySelector('svg')
   if (!qr) throw Error('Etiket QR kodu bulunamadı.')
@@ -42,7 +52,7 @@ export function etiket60x40Yazdir(kaynak, { seri, urun, kg }) {
   const svg = qr.cloneNode(true)
   svg.removeAttribute('width'); svg.removeAttribute('height')
   const yazi = document.createElement('div'); yazi.className = 'e-yazi'
-  for (const [sinif, metin] of [['e-seri', seri], ['e-urun', urun], ['e-net', `NET: ${kg} KG`]]) {
+  for (const [sinif, metin] of etiketSatirlari({ seri, urun, kg, bolge })) {
     const d = document.createElement('div'); d.className = sinif; d.textContent = String(metin ?? '')
     yazi.append(d)
   }

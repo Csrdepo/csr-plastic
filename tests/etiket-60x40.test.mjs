@@ -15,3 +15,16 @@ test('BigBag etiketi 60x40 mm termal baskı', () => {
   const fn = depo.slice(depo.indexOf('async function etiketiYazdir'), depo.indexOf('async function etiketiYazdir') + 1500)
   assert.doesNotMatch(fn, /window\.print\(\)/)
 })
+
+test('BigBag etiketinde bölge satırı', async () => {
+  const { etiketSatirlari, ETIKET_60X40_CSS } = await import('../src/modules/Depo/etiketBaski.js')
+  assert.deepEqual(etiketSatirlari({ seri: 'CSR000276', urun: 'r-LDPE 2000', kg: 984, bolge: ' D2-B1-13-C ' }), [
+    ['e-seri', 'CSR000276'], ['e-urun', 'r-LDPE 2000'], ['e-bolge', 'BÖLGE:\nD2-B1-13-C'], ['e-net', 'NET: 984 KG']
+  ])
+  // Bölge boşsa satır yok (eski etiket düzeni).
+  assert.deepEqual(etiketSatirlari({ seri: 'A', urun: 'B', kg: 1, bolge: '' }).map(x => x[0]), ['e-seri', 'e-urun', 'e-net'])
+  assert.match(ETIKET_60X40_CSS, /\.e-bolge\{/)
+  const depo = readFileSync(new URL('../src/modules/Depo/DepoPage.jsx', import.meta.url), 'utf8')
+  assert.match(depo, /bolge:k\.bigbag_bolgesi/)
+  assert.match(depo, /BÖLGE: \{String\(seciliEtiket\.bigbag_bolgesi\)\.trim\(\)\}/)
+})

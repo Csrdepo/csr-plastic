@@ -618,3 +618,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Geri alma: supabase/rollback/29_Excel_Lab_Aktarim_geri_al.sql (yalnız ilk geçmiş satırı hâlâ csr29 olanları temizler).
 - Test (yerel PG16): postgres dışı rol → lab koruması reddetti; postgres → CSR_29_OK 195/195; ikinci çalıştırma reddedildi; geri alma temiz; tekrar uygulama OK. Canlı ön kontrol (salt okuma): 195 kayıt parmak izi birebir, lab dolu 0.
 - CANLI (20.12.2026): kullanıcı çalıştırdı → CSR_29_OK, 195, 195. Doğrulama: 195 kayıtta csr29 geçmiş satırı, örnek CSR000001 = 0.87 / 0.49.
+
+## BigBag etiketinde bölge (21.12.2026)
+- İstek: etikete bölge bilgisi eklensin.
+- Ekrandaki etiket penceresi: ürün kodunun altında "BÖLGE: D2-B1-13-C" (bölge boşsa satır yok).
+- 60x40 termal baskı: etiketBaski.js etiketSatirlari(); ürünün altında "BÖLGE:" + alt satırda kod (pre-line, taşmaz). Bölge boşsa eski düzen. SQL yok; tüm açılış yolları (Yeni Giriş, detay, liste, BigBag Yönetim) bigbag_bolgesi taşıyor.
+- Test: tests/etiket-60x40.test.mjs (+1). npm test 264/264, build OK. 60x40 baskı önizlemesi kontrol edildi (4 satır sığıyor).
+- Durum: dalda; canlıya kullanıcı onayıyla.

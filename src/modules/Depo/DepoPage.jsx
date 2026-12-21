@@ -192,7 +192,7 @@ export default function DepoPage({ context, onStockRefresh }) {
   const raporYetki=Boolean(depoB5Yetki?.aktif&&depoB5Yetki.rapor)
   useEffect(()=>{if(!depoB5Yetki)return;if((['silo','ara'].includes(sekme)&&!siloYetki)||(sekme==='teslim'&&!teslimYetki)||(sekme==='rapor'&&!raporYetki))setSekme(depoIzin.liste?'dashboard':depoIzin.ekle?'ekle':depoIzin.qr?'qr':'sevkiyat')},[depoB5Yetki,sekme,siloYetki,teslimYetki,raporYetki,depoIzin.liste,depoIzin.ekle,depoIzin.qr,setSekme])
   function etiketBas(k){
-    etiket60x40Yazdir(document.getElementById('yazdirilacak-etiket'),{seri:k.seri_no,urun:rLdpeKodNormalizeEt(k.urun_kodu),kg:k.miktar})
+    etiket60x40Yazdir(document.getElementById('yazdirilacak-etiket'),{seri:k.seri_no,urun:rLdpeKodNormalizeEt(k.urun_kodu),kg:k.miktar,bolge:k.bigbag_bolgesi})
   }
   async function etiketiYazdir(){
     if(printLock.current||!seciliEtiket)return
@@ -880,6 +880,12 @@ export default function DepoPage({ context, onStockRefresh }) {
                 <div style={{ fontSize: '20px', fontWeight: 'bold', marginTop: '8px', color: urunRengiGetir(seciliEtiket.urun_kodu) }}>
                   {rLdpeKodNormalizeEt(seciliEtiket.urun_kodu)}
                 </div>
+
+                {String(seciliEtiket.bigbag_bolgesi ?? '').trim() && (
+                  <div style={{ fontSize: '17px', fontWeight: 'bold', marginTop: '8px', color: '#334155' }}>
+                    BÖLGE: {String(seciliEtiket.bigbag_bolgesi).trim()}
+                  </div>
+                )}
 
                 <div style={{ fontSize: '22px', fontWeight: 'bold', marginTop: '10px', padding: '8px', backgroundColor: '#f0fdf4', borderRadius: '8px', color: '#14532d' }}>
                   NET: {seciliEtiket.miktar} KG
