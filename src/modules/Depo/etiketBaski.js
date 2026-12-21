@@ -19,6 +19,7 @@ export const ETIKET_60X40_CSS = `
   .${KOK_SINIFI} .e-yazi{flex:1;min-width:0;display:flex;flex-direction:column;gap:1.2mm;overflow:hidden}
   .${KOK_SINIFI} .e-seri{font-size:11pt;font-weight:700;line-height:1.05;overflow-wrap:anywhere}
   .${KOK_SINIFI} .e-urun{font-size:8.5pt;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+  .${KOK_SINIFI} .e-kimlik{font-size:8.5pt;font-weight:700;line-height:1.1;white-space:pre-line;overflow-wrap:anywhere}
   .${KOK_SINIFI} .e-bolge{font-size:8.5pt;font-weight:700;line-height:1.1;white-space:pre-line;overflow-wrap:anywhere}
   .${KOK_SINIFI} .e-net{font-size:10pt;font-weight:700;line-height:1.1;border-top:.3mm solid #000;padding-top:1mm;overflow-wrap:anywhere}
 }`
@@ -29,9 +30,17 @@ function temizle() {
   document.querySelectorAll('.' + KOK_SINIFI + ',#' + STIL_ID).forEach(el => el.remove())
 }
 
-// Etiketteki yazı satırları. Bölge boşsa satır basılmaz.
-export function etiketSatirlari({ seri, urun, kg, bolge }) {
+// '2026-11-05' -> '05.11.2026'; tanınmayan değer boş döner.
+export function etiketTarihi(t) {
+  const m = String(t ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/)
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : ''
+}
+
+// Etiketteki yazı satırları. Boş bilgi (bölge, no, tarih) basılmaz.
+export function etiketSatirlari({ seri, urun, kg, bolge, no, tarih }) {
   const satirlar = [['e-seri', seri], ['e-urun', urun]]
+  const kimlik = [String(no ?? '').trim() && `NO: ${String(no).trim()}`, etiketTarihi(tarih)].filter(Boolean)
+  if (kimlik.length) satirlar.push(['e-kimlik', kimlik.join('\n')])
   const b = String(bolge ?? '').trim()
   if (b) satirlar.push(['e-bolge', `BÖLGE:\n${b}`])
   satirlar.push(['e-net', `NET: ${kg} KG`])
@@ -39,7 +48,7 @@ export function etiketSatirlari({ seri, urun, kg, bolge }) {
 }
 
 // kaynak: ekrandaki etiket kutusu (#yazdirilacak-etiket); QR SVG'si buradan kopyalanır.
-export function etiket60x40Yazdir(kaynak, { seri, urun, kg, bolge }) {
+export function etiket60x40Yazdir(kaynak, { seri, urun, kg, bolge, no, tarih }) {
   temizle()
   const qr = kaynak?.querySelector('svg')
   if (!qr) throw Error('Etiket QR kodu bulunamadı.')
@@ -52,7 +61,7 @@ export function etiket60x40Yazdir(kaynak, { seri, urun, kg, bolge }) {
   const svg = qr.cloneNode(true)
   svg.removeAttribute('width'); svg.removeAttribute('height')
   const yazi = document.createElement('div'); yazi.className = 'e-yazi'
-  for (const [sinif, metin] of etiketSatirlari({ seri, urun, kg, bolge })) {
+  for (const [sinif, metin] of etiketSatirlari({ seri, urun, kg, bolge, no, tarih })) {
     const d = document.createElement('div'); d.className = sinif; d.textContent = String(metin ?? '')
     yazi.append(d)
   }

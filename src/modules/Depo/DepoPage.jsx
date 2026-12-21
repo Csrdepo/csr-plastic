@@ -4,7 +4,7 @@ import AraSiloDepo from '../../components/AraSiloDepo.jsx'
 import AlanEtiketi from '../../components/AlanEtiketi.jsx'
 import ListeSecimi from './ListeSecimi.jsx'
 import DepoOzet from './DepoOzet.jsx'
-import { etiket60x40Yazdir } from './etiketBaski.js'
+import { etiket60x40Yazdir, etiketTarihi } from './etiketBaski.js'
 import DepoHaritasi, { KonumSecici } from './DepoHaritasi.jsx'
 import { QRCodeSVG } from 'qrcode.react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -192,7 +192,7 @@ export default function DepoPage({ context, onStockRefresh }) {
   const raporYetki=Boolean(depoB5Yetki?.aktif&&depoB5Yetki.rapor)
   useEffect(()=>{if(!depoB5Yetki)return;if((['silo','ara'].includes(sekme)&&!siloYetki)||(sekme==='teslim'&&!teslimYetki)||(sekme==='rapor'&&!raporYetki))setSekme(depoIzin.liste?'dashboard':depoIzin.ekle?'ekle':depoIzin.qr?'qr':'sevkiyat')},[depoB5Yetki,sekme,siloYetki,teslimYetki,raporYetki,depoIzin.liste,depoIzin.ekle,depoIzin.qr,setSekme])
   function etiketBas(k){
-    etiket60x40Yazdir(document.getElementById('yazdirilacak-etiket'),{seri:k.seri_no,urun:rLdpeKodNormalizeEt(k.urun_kodu),kg:k.miktar,bolge:k.bigbag_bolgesi})
+    etiket60x40Yazdir(document.getElementById('yazdirilacak-etiket'),{seri:k.seri_no,urun:rLdpeKodNormalizeEt(k.urun_kodu),kg:k.miktar,bolge:k.bigbag_bolgesi,no:k.bigbag_no,tarih:k.uretim_tarihi})
   }
   async function etiketiYazdir(){
     if(printLock.current||!seciliEtiket)return
@@ -880,6 +880,12 @@ export default function DepoPage({ context, onStockRefresh }) {
                 <div style={{ fontSize: '20px', fontWeight: 'bold', marginTop: '8px', color: urunRengiGetir(seciliEtiket.urun_kodu) }}>
                   {rLdpeKodNormalizeEt(seciliEtiket.urun_kodu)}
                 </div>
+
+                {(String(seciliEtiket.bigbag_no ?? '').trim() || etiketTarihi(seciliEtiket.uretim_tarihi)) && (
+                  <div style={{ fontSize: '16px', fontWeight: 'bold', marginTop: '8px', color: '#334155' }}>
+                    {[String(seciliEtiket.bigbag_no ?? '').trim() && `BigBag No: ${String(seciliEtiket.bigbag_no).trim()}`, etiketTarihi(seciliEtiket.uretim_tarihi)].filter(Boolean).join(' · ')}
+                  </div>
+                )}
 
                 {String(seciliEtiket.bigbag_bolgesi ?? '').trim() && (
                   <div style={{ fontSize: '17px', fontWeight: 'bold', marginTop: '8px', color: '#334155' }}>
