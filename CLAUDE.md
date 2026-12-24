@@ -26,6 +26,7 @@
 - 20.12.2026: SQL 29 (Excel'den toplu lab girişi, yalnız tam eşleşen 195 BigBag) CANLIDA (CSR_29_OK, 195, 195). Dokunulmayan 39 BigBag (yazım hatalı 5, kg farklı 18, bulunamayan 16) elle girilecek.
 - 21.12.2026: BigBag etiketi (ekran + 60x40 baskı): BigBag no, üretim tarihi, bölge eklendi. main ea77cf8 CANLI (Vercel iki proje success). SQL yok.
 - 24.12.2026: Depo Haritası'na ÜRETİM BİNASI (UB-n, sabit ızgara yok, kareler BigBag geldikçe oluşur). main 9f7585f CANLI (Vercel iki proje success). SQL yok.
+- 24.12.2026: Üretim binası UB-n otomatik artar (her BigBag ayrı kare). main 3ff8ea1 CANLI. SQL 30 (CSR000299→UB-2, 300→UB-3) HAZIR, kullanıcı çalıştıracak.
 - Sıradaki: 0) DÖF formu (kullanıcı fotoğrafını atacak): FR.010 "DÖF Gerekli" seçilince otomatik DÖF kaydı + sorumlu/termin. 1) V8P tamamla  2) eski serbest yazımlı BigBag bölgelerini haritaya taşımak (kullanıcıyla)  3) görünüm iyileştirmeleri (modül başlık şeridi, formlar, Bakım/Arıtma/Vardiya).
 - Ayrıntılı geçmiş: DEGISIKLIK-GECMISI-QR.md (gerekirse yalnız ilgili bölümü oku, tamamını değil).
 - Yerel test: `npm test`, `npm run build`; DB testleri supabase/test-local (calistir.sh).

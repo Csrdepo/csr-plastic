@@ -641,4 +641,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Çözüm (kod): depoHaritasi.js uretimKoduAyarla() — kaydederken UB kodu doluysa sıradaki boş numara; sonrakiBolge() — kayıttan sonra formdaki bölge UB-(n+1) olur. Depo 1/2 kareleri ve boş bölge değişmez. App.jsx yeniKayitEkle bunları kullanır.
 - Test: tests/depo-haritasi.test.mjs (+1; 298/299/300 → UB-1/UB-2/UB-3). npm test 266/266, build OK.
 - Veri: supabase/operations/30_Uretim_Binasi_Bolge_Duzelt.sql (299 → UB-2, 300 → UB-3, geçmiş satırı csr30-<id>); geri alma supabase/rollback/30_..._geri_al.sql. Yerel PG16: uygulama OK, ikinci çalıştırma reddedildi, geri alma OK. Kayıtlar teslim bağlantısız (ESKİ STOK), bölge koruması engellemez.
-- Durum: kod dalda; SQL 30 kullanıcı çalıştıracak; canlıya onayla.
+- Kod CANLI (24.12.2026): main 3ff8ea1, Vercel iki proje success. SQL 30 kullanıcı çalıştıracak.
