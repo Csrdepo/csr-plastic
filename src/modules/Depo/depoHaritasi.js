@@ -69,6 +69,23 @@ export function uretimBinasiKareleri(hucreler) {
   return { nolar, siradaki }
 }
 
+/**
+ * Yeni kayit icin uretim binasi kodu: secilen UB kodu depoda baska BigBag'de ise siradaki bos numara verilir.
+ * UB disindaki bolgeler aynen doner.
+ */
+export function uretimKoduAyarla(bolge, kayitlar) {
+  const k = konumCoz(bolge)
+  if (k?.depo !== URETIM_BINASI_NO) return bolge
+  const { hucreler } = haritaHesapla(kayitlar)
+  return hucreler.has(k.kod) ? uretimKodu(uretimBinasiKareleri(hucreler).siradaki) : k.kod
+}
+
+/** Kayittan sonra formda kalacak bolge: UB ise siradaki bos numara (her BigBag'e ayri kare), degilse aynen. */
+export function sonrakiBolge(bolge, kayitlar, yeniKayit) {
+  if (konumCoz(bolge)?.depo !== URETIM_BINASI_NO) return bolge
+  return uretimKodu(uretimBinasiKareleri(haritaHesapla([...(kayitlar || []), yeniKayit]).hucreler).siradaki)
+}
+
 export const depodaMi = k => DEPODAKI_DURUMLAR.has(k?.durum)
 
 // Son bakilan depo (cihazda hatirlanir): Depo 2'ye giris yapan, her yeni kayitta Depo 1'e donmez.

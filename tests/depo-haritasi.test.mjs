@@ -111,3 +111,25 @@ test('Üretim binası: UB-n konumu, kareler BigBag geldikçe oluşur', async () 
     m.sonDepoYaz(3, d); assert.equal(m.sonDepoOku(d), 3)
   }
 })
+
+test('Üretim binası: her yeni BigBag ayrı kare alır (UB-1, UB-2, UB-3)', async () => {
+  const m = await import('../src/modules/Depo/depoHaritasi.js')
+  const k = (id, b) => ({ id, seri_no: 'CSR' + id, urun_kodu: 'r-LDPE 6003', durum: 'DEPO SEVK', bigbag_bolgesi: b })
+  const kayitlar = []
+  let bolge = 'UB-1'
+  for (const id of [298, 299, 300]) {
+    const kaydedilen = m.uretimKoduAyarla(bolge, kayitlar)
+    const yeni = k(id, kaydedilen); kayitlar.push(yeni)
+    bolge = m.sonrakiBolge(kaydedilen, kayitlar.slice(0, -1), yeni)
+  }
+  assert.deepEqual(kayitlar.map(x => x.bigbag_bolgesi), ['UB-1', 'UB-2', 'UB-3'])
+  assert.equal(bolge, 'UB-4')
+  // Dolu numara elle yazılsa da çakışmaz; depo kareleri ve boş bölge aynen kalır.
+  assert.equal(m.uretimKoduAyarla('ub-2', kayitlar), 'UB-4')
+  assert.equal(m.uretimKoduAyarla('D1-B1-1-A', kayitlar), 'D1-B1-1-A')
+  assert.equal(m.sonrakiBolge('D1-B1-1-A', kayitlar, k(1, 'D1-B1-1-A')), 'D1-B1-1-A')
+  assert.equal(m.uretimKoduAyarla('', kayitlar), '')
+  const app = oku('src/App.jsx')
+  assert.match(app, /bigbag_bolgesi: kaydedilecekBolge,/)
+  assert.match(app, /setBigbagBolgesi\(sonrakiBolge\(kaydedilecekBolge, kayitlar/)
+})

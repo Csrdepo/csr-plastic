@@ -635,3 +635,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - SQL yok (bigbag_bolgesi serbest metin; DB'de biçim kısıtı yok — kontrol edildi). Etikette "BÖLGE: UB-5" basılır.
 - Test: tests/depo-haritasi.test.mjs (+1). npm test 265/265, build OK, tarayıcıda görünüm ve seçim (UB-3) kontrol edildi.
 - CANLI (24.12.2026): kullanıcı onayıyla main 9f7585f; Vercel iki proje success.
+
+## Üretim Binası: her BigBag ayrı kare (24.12.2026)
+- Sorun (kullanıcı): CSR000298/299/300 üçü de UB-1'e yazıldı; Yeni Giriş'te bölge kaydedildikten sonra formda kalıyordu.
+- Çözüm (kod): depoHaritasi.js uretimKoduAyarla() — kaydederken UB kodu doluysa sıradaki boş numara; sonrakiBolge() — kayıttan sonra formdaki bölge UB-(n+1) olur. Depo 1/2 kareleri ve boş bölge değişmez. App.jsx yeniKayitEkle bunları kullanır.
+- Test: tests/depo-haritasi.test.mjs (+1; 298/299/300 → UB-1/UB-2/UB-3). npm test 266/266, build OK.
+- Veri: supabase/operations/30_Uretim_Binasi_Bolge_Duzelt.sql (299 → UB-2, 300 → UB-3, geçmiş satırı csr30-<id>); geri alma supabase/rollback/30_..._geri_al.sql. Yerel PG16: uygulama OK, ikinci çalıştırma reddedildi, geri alma OK. Kayıtlar teslim bağlantısız (ESKİ STOK), bölge koruması engellemez.
+- Durum: kod dalda; SQL 30 kullanıcı çalıştıracak; canlıya onayla.

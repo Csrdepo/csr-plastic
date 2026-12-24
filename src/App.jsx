@@ -49,6 +49,7 @@ const VardiyaPage = lazy(() => import('./modules/Vardiya/VardiyaPage.jsx'))
 const YetkiPage = lazy(() => import('./modules/Yetki/YetkiPage.jsx'))
 import { bigbagKaydiEkle, bigbagKaydiGuncelle, bigbagKaydiSil, bigbagKayitlariniGetir, bigbagNumunesiniGetir, bigbagAnalizGorseliniGetir, bigbagDetayiniGuncelle, sevkiyatListeleriniGetir as sevkiyatListeleriniGetirServis, sevkiyatListesiEkle as sevkiyatListesiEkleServis, sevkiyatFormuKaydet as sevkiyatFormuKaydetServis, gunlukIsEmirleriniGetir as gunlukIsEmirleriniGetirServis, gunlukIsEmriEkle as gunlukIsEmriEkleServis, gunlukIsEmriSil as gunlukIsEmriSilServis, gunlukIsEmirleriniTemizle as gunlukIsEmirleriniTemizleServis } from './modules/Depo/depoService.js'
 import { gorselDataUrl } from './modules/Depo/gorselUtils.js'
+import { uretimKoduAyarla, sonrakiBolge } from './modules/Depo/depoHaritasi.js'
 import { emirFiltreleri } from './components/filtreKurallari.js'
 import { numuneYukle, numuneGoster } from './components/numuneStorage.js'
 import { rLdpeKodNormalizeEt, rLdpeKayitMi, sayisalDegerCikar, gecmisDizisiAl, yeniGecmisKaydiOlustur, yerelTarihStr, urunRengiGetir } from './modules/Depo/depoUtils.js'
@@ -1282,6 +1283,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
     let numuneTokeni=null
     try {if(numuneDosya)numuneTokeni=await numuneYukle(numuneDosya,gunlukIsEmriUid)} catch(error){return csrBildirim(error.message)}
     if(numuneUidRef.current!==gunlukIsEmriUid)return
+    const kaydedilecekBolge = uretimKoduAyarla(bigbagBolgesi, kayitlar)
     const yeniVeri = {
       seri_no: siradakiCsrKimlik,
       bigbag_no: eskiBigbagNoMetin ? parseInt(eskiBigbagNoMetin, 10) : null,
@@ -1295,7 +1297,7 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       musteri: musteri,
       satis_tarihi: durum === 'SATILDI' ? satisTarihi : null,
       sayim_durumu: sayimDurumu,
-      bigbag_bolgesi: bigbagBolgesi,
+      bigbag_bolgesi: kaydedilecekBolge,
       is_emri: eskiStokModu ? eskiIsEmriTemiz : (gunlukIsEmirleri.length ? gunlukIsEmirleri.map(x => x.is_emri_no).join('; ') : '').trim(),
       kaynak: eskiStokModu ? ESKI_STOK_KAYNAGI : kaynak,
       numune_gorsel: numuneTokeni,
@@ -1321,6 +1323,8 @@ const [uretimIsEmirleri, setUretimIsEmirleri] = useState([])
       setBigbagNo('')
       setMiktar('')
       setIsEmri('')
+      // Uretim binasi: bir sonraki BigBag kendiliginden yeni kareye (UB-1, UB-2, ...) gider.
+      setBigbagBolgesi(sonrakiBolge(kaydedilecekBolge, kayitlar, data?.[0] || yeniVeri))
 
       numuneTemizle()
       setReferansSeri('')
