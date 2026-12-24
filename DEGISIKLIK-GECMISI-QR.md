@@ -634,4 +634,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - DepoHaritasi.jsx: ÜRETİM BİNASI düğmesi ("N BigBag"); sabit ızgara yok, dolu kareler numara sırasıyla ürün rengiyle dizilir. "Haritadan seç" modunda sonda "+ YENİ / UB-k" kare. Boş sayısı bu bölümde gösterilmez. Son seçilen depo (3 dahil) hatırlanır.
 - SQL yok (bigbag_bolgesi serbest metin; DB'de biçim kısıtı yok — kontrol edildi). Etikette "BÖLGE: UB-5" basılır.
 - Test: tests/depo-haritasi.test.mjs (+1). npm test 265/265, build OK, tarayıcıda görünüm ve seçim (UB-3) kontrol edildi.
-- Durum: dalda; canlıya kullanıcı onayıyla.
+- CANLI (24.12.2026): kullanıcı onayıyla main 9f7585f; Vercel iki proje success.
