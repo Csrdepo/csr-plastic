@@ -627,3 +627,11 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Ek (aynı gün, kullanıcı isteği): BigBag no ve üretim tarihi de eklendi. Ekran: "BigBag No: 16 · 05.11.2026". Baskı: ürünün altında "NO: 16" / "05.11.2026" (etiketTarihi: YYYY-MM-DD → GG.AA.YYYY). Boş olan basılmaz. Not: B5 BigBag Yönetim listesi (csr_b5_bigbag_liste) bigbag_no döndürmüyor; o yoldan açılan etikette yalnız tarih çıkar.
 - Test: npm test 264/264, build OK; baskı önizlemesi 6 satırla 60x40'a sığıyor.
 - CANLI (21.12.2026): kullanıcı onayıyla main ea77cf8; Vercel iki proje success.
+
+## Depo Haritası: Üretim Binası (24.12.2026)
+- İstek: Depo 1/2'ye ek olarak üretim binasında da stok var; bölge seçerken "Üretim Binası" seçilsin, BigBag eklendikçe küçük karelerden bir sayfa oluşsun.
+- depoHaritasi.js: DEPOLAR'a { no: 3, ad: 'ÜRETİM BİNASI', serbest: true }. Konum kodu "UB-n" (konumCoz "ub-7", "ÜB 3" de okur; UB-0 geçersiz). uretimBinasiKareleri(): dolu numaralar + sıradaki boş numara (boşalan numara önce doldurulur).
+- DepoHaritasi.jsx: ÜRETİM BİNASI düğmesi ("N BigBag"); sabit ızgara yok, dolu kareler numara sırasıyla ürün rengiyle dizilir. "Haritadan seç" modunda sonda "+ YENİ / UB-k" kare. Boş sayısı bu bölümde gösterilmez. Son seçilen depo (3 dahil) hatırlanır.
+- SQL yok (bigbag_bolgesi serbest metin; DB'de biçim kısıtı yok — kontrol edildi). Etikette "BÖLGE: UB-5" basılır.
+- Test: tests/depo-haritasi.test.mjs (+1). npm test 265/265, build OK, tarayıcıda görünüm ve seçim (UB-3) kontrol edildi.
+- Durum: dalda; canlıya kullanıcı onayıyla.

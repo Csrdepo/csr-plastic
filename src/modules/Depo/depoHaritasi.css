@@ -29,6 +29,9 @@
 .dh-isaret-ornek{display:inline-flex;align-items:center;justify-content:center;width:20px;height:16px;font-style:normal;font-size:11px;border-radius:3px;background:#fff}
 .dh-isaret-ornek.dh-SEVK{border:2px dashed #f59e0b}
 .dh-isaret-ornek.dh-KONTROL{border:2px solid #dc2626}
+.dh-ub{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:4px;padding:8px}
+.dh-ub .dh-not{grid-column:1/-1}
+.dh-hucre.dh-yeni{border:2px dashed #16a34a;background:#f0fdf4;color:#15803d}
 .dh-forklift{padding:6px 12px;background:#5f7179;color:#fff;font-size:12px;font-weight:700;letter-spacing:.4px}
 .dh-detay,.dh-disi{background:#fff;border:1px solid #d6e7dc;border-radius:14px;padding:12px}
 .dh-detay-ust{display:flex;justify-content:space-between;align-items:center;gap:10px}

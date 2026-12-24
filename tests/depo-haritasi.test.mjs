@@ -70,7 +70,7 @@ test('Harita: dolu kare ürün rengiyle, sıralar harfle', () => {
   const h = oku('src/modules/Depo/DepoHaritasi.jsx')
   assert.match(h, /urunRengiGetir\(urun\)/)
   assert.match(h, /siraHarfi\(r \+ 1\)/)
-  assert.match(h, /placeholder="Örn: D1-B1-13-C"/)
+  assert.match(h, /placeholder="Örn: D1-B1-13-C \/ UB-5"/)
 })
 
 test('App sekme koruması Depo Haritası ve BigBag İadeleri sekmelerini Ana Sayfa\'ya atmaz', () => {
@@ -91,4 +91,23 @@ test('Depo haritası son seçilen depoyu hatırlar (Depo 2 girişinde Depo 1\'e 
   sonDepoYaz(9, d); assert.equal(sonDepoOku(d), 2)
   assert.equal(sonDepoOku({ getItem: () => { throw Error('kapali') } }), 1)
   assert.equal(sonDepoOku(undefined), 1)
+})
+
+test('Üretim binası: UB-n konumu, kareler BigBag geldikçe oluşur', async () => {
+  const m = await import('../src/modules/Depo/depoHaritasi.js')
+  assert.equal(m.DEPOLAR.find(d => d.no === m.URETIM_BINASI_NO)?.ad, 'ÜRETİM BİNASI')
+  assert.equal(m.konumCoz(' ub-7 ')?.kod, 'UB-7')
+  assert.equal(m.konumCoz('ÜB 3')?.kod, 'UB-3')
+  assert.equal(m.konumCoz('UB-0'), null)
+  assert.equal(m.konumCoz('D1-B1-13-C')?.kod, 'D1-B1-13-C')
+  const k = (id, b, durum = 'DEPO SEVK') => ({ id, seri_no: 'CSR' + id, urun_kodu: 'r-LDPE 2000', durum, bigbag_bolgesi: b })
+  const { hucreler, haritaDisi } = m.haritaHesapla([k(1, 'UB-1'), k(2, 'UB-2'), k(3, 'UB-4'), k(4, 'UB-3', 'SATILDI'), k(5, 'D1-B1-1-A')])
+  assert.equal(haritaDisi.length, 0)
+  // Satılan BigBag yerini boşaltır; yeni kayıt ilk boş numarayı alır.
+  assert.deepEqual(m.uretimBinasiKareleri(hucreler), { nolar: [1, 2, 4], siradaki: 3 })
+  assert.deepEqual(m.uretimBinasiKareleri(new Map()), { nolar: [], siradaki: 1 })
+  sonDepo: {
+    const st = new Map(); const d = { getItem: x => st.get(x) ?? null, setItem: (x, v) => st.set(x, v) }
+    m.sonDepoYaz(3, d); assert.equal(m.sonDepoOku(d), 3)
+  }
 })

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { DEPOLAR, KONUM_ISARETLERI, bolgeKonumSayisi, depoKonumSayisi, haritaHesapla, kareEtiketi, konumCoz, konumKodu, sevkSerileri, siraHarfi, sonDepoOku, sonDepoYaz } from './depoHaritasi.js'
+import { DEPOLAR, KONUM_ISARETLERI, bolgeKonumSayisi, depoKonumSayisi, haritaHesapla, kareEtiketi, konumCoz, konumKodu, sevkSerileri, siraHarfi, sonDepoOku, sonDepoYaz, uretimBinasiKareleri, uretimKodu } from './depoHaritasi.js'
 import { rLdpeKodNormalizeEt, urunRengiGetir } from './depoUtils.js'
 import './depoHaritasi.css'
 
@@ -20,7 +20,8 @@ export default function DepoHaritasi({ kayitlar, sevkiyatListeleri, onBigBag, on
     (kayitlar || []).filter(k => k.id !== haricId), sevkSeriler), [kayitlar, sevkSeriler, haricId])
   const depo = DEPOLAR.find(d => d.no === depoNo) || DEPOLAR[0]
 
-  const sayac = durumSay(depo, hucreler)
+  const ub = useMemo(() => uretimBinasiKareleri(hucreler), [hucreler])
+  const sayac = durumSay(depo, hucreler, ub)
   const seciliHucre = secili ? hucreler.get(secili) : null
 
   function tikla(kod, durum) {
@@ -32,16 +33,41 @@ export default function DepoHaritasi({ kayitlar, sevkiyatListeleri, onBigBag, on
     <div className="dh-ust">
       <div className="dh-depolar" role="group" aria-label="Depo seçimi">
         {DEPOLAR.map(d => <button key={d.no} type="button" aria-pressed={d.no === depoNo} onClick={() => { setDepoNo(d.no); sonDepoYaz(d.no); if (!secimModu) setSecili(null) }}>
-          {d.ad}<small>{depoKonumSayisi(d)} konum</small></button>)}
+          {d.ad}<small>{d.serbest ? `${ub.nolar.length} BigBag` : `${depoKonumSayisi(d)} konum`}</small></button>)}
       </div>
       <div className="dh-legend" aria-label="Ürün renkleri ve işaretler">
-        <span><i className="dh-renk dh-BOS" />Boş <b>{sayac.BOS}</b></span>
+        {!depo.serbest && <span><i className="dh-renk dh-BOS" />Boş <b>{sayac.BOS}</b></span>}
         {[...sayac.urunler].sort((a, b) => a[0].localeCompare(b[0], 'tr-TR', { numeric: true })).map(([u, n]) =>
           <span key={u}><i className="dh-renk" style={{ background: urunRengiGetir(u) }} />{u} <b>{n}</b></span>)}
         {KONUM_ISARETLERI.map(([k, isaret, ad]) => <span key={k}><i className={'dh-isaret-ornek dh-' + k}>{isaret}</i>{ad} <b>{sayac[k]}</b></span>)}
       </div>
     </div>
-    {secimModu && <p className="dh-not">Boş (yeşil) bir kareye dokunun. Bir kareye tek BigBag konur.</p>}
+    {secimModu && <p className="dh-not">{depo.serbest ? 'Üretim binasında sabit kare yok: "+ YENİ" kareye dokunun, sıradaki numara verilir.' : 'Boş (yeşil) bir kareye dokunun. Bir kareye tek BigBag konur.'}</p>}
+
+    {depo.serbest && <section className="dh-bolge">
+      <h3>{depo.ad} <span>| {ub.nolar.length} BİGBAG</span></h3>
+      <div className="dh-ub">
+        {ub.nolar.map(n => {
+          const kod = uretimKodu(n)
+          const h = hucreler.get(kod)
+          const ilk = h.bigbagler[0]
+          const urun = rLdpeKodNormalizeEt(ilk.urun_kodu) || 'Ürün yok'
+          const isaret = KONUM_ISARETLERI.find(([k]) => k === h.durum)
+          const pasif = secimModu && kod !== seciliKod
+          return <button key={kod} type="button" disabled={pasif} aria-pressed={secili === kod || seciliKod === kod}
+            className={'dh-hucre dh-dolu' + (isaret ? ' dh-' + h.durum : '')} style={{ background: urunRengiGetir(urun) }}
+            title={kod + ' · ' + ilk.seri_no + ' · ' + urun + (isaret ? ' · ' + isaret[2] : '')} onClick={() => tikla(kod, kod === seciliKod ? 'BOS' : h.durum)}>
+            {isaret && <i className="dh-isaret" aria-hidden="true">{isaret[1]}</i>}
+            <b>{n}</b>
+            <strong>{ilk.seri_no}</strong>
+            <span>{urun.replace(/^r-LDPE /, '')}</span>
+          </button>
+        })}
+        {secimModu && !(konumCoz(seciliKod)?.depo === depo.no) && <button type="button" className="dh-hucre dh-BOS dh-yeni" title={uretimKodu(ub.siradaki) + ' · yeni'}
+          onClick={() => tikla(uretimKodu(ub.siradaki), 'BOS')}><b>+ YENİ</b><strong>{uretimKodu(ub.siradaki)}</strong></button>}
+        {!secimModu && !ub.nolar.length && <p className="dh-not">Üretim binasında BigBag yok. Kayıtta bölge olarak "Haritadan seç → ÜRETİM BİNASI" seçilince kareler burada oluşur.</p>}
+      </div>
+    </section>}
 
     {depo.bolgeler.map((b, i) => <section key={b.no} className="dh-bolge">
       <h3>BÖLGE {b.no} <span>| {bolgeKonumSayisi(b)} KONUM</span></h3>
@@ -98,8 +124,13 @@ export default function DepoHaritasi({ kayitlar, sevkiyatListeleri, onBigBag, on
   </div>
 }
 
-function durumSay(depo, hucreler) {
+function durumSay(depo, hucreler, ub) {
   const s = { BOS: 0, DOLU: 0, SEVK: 0, KONTROL: 0, urunler: new Map() }
+  if (depo.serbest) for (const n of ub.nolar) {
+    const h = hucreler.get(uretimKodu(n))
+    s[h.durum]++
+    const u = rLdpeKodNormalizeEt(h.bigbagler[0].urun_kodu) || 'Ürün yok'; s.urunler.set(u, (s.urunler.get(u) || 0) + 1)
+  }
   for (const b of depo.bolgeler) b.siralar.forEach((adet, r) => {
     for (let c = 1; c <= adet; c++) {
       const h = hucreler.get(konumKodu(depo.no, b.no, c, r + 1))
@@ -116,7 +147,7 @@ export function KonumSecici({ deger, degistir, kayitlar, sevkiyatListeleri, hari
   const gecersiz = deger && !konumCoz(deger)
   return <>
     <div className="dh-secici">
-      <input type="text" disabled={disabled} value={deger || ''} onChange={e => degistir(e.target.value)} placeholder="Örn: D1-B1-13-C" style={inputStil} />
+      <input type="text" disabled={disabled} value={deger || ''} onChange={e => degistir(e.target.value)} placeholder="Örn: D1-B1-13-C / UB-5" style={inputStil} />
       <button type="button" disabled={disabled} onClick={() => setAcik(true)}>🗺 Haritadan seç</button>
     </div>
     {gecersiz && <small className="dh-gecersiz">Bu bölge haritada yok; haritada görünmesi için kare seçin.</small>}

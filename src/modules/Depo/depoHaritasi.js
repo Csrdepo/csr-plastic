@@ -13,8 +13,13 @@ export const DEPOLAR = [
   { no: 2, ad: 'DEPO 2', bolgeler: [
     { no: 1, siralar: [20, 20, 20, 20, 20, 20, 16, 16] }, // 152 konum
     { no: 2, siralar: [15, 15, 15, 15, 14] } //              74 konum
-  ] }
+  ] },
+  // Uretim binasi: sabit cizim yok. Her BigBag'e sirayla "UB-1", "UB-2"... verilir;
+  // kareler BigBag geldikce olusur (bos sira numarasi once doldurulur).
+  { no: 3, ad: 'ÜRETİM BİNASI', serbest: true, bolgeler: [] }
 ]
+export const URETIM_BINASI_NO = 3
+export const uretimKodu = n => `UB-${n}`
 
 // Kare dolgusu urun grubunun rengidir; bu durumlar karede isaretle gosterilir.
 export const KONUM_ISARETLERI = [
@@ -41,6 +46,11 @@ export function konumKodu(depo, bolge, kolon, sira) {
 /** Metni konuma cevirir; gecersiz ya da cizimde olmayan konumda null doner. */
 export function konumCoz(metin) {
   const t = String(metin ?? '').trim().toUpperCase()
+  const ub = t.match(/^[UÜ]B\s*-?\s*(\d{1,4})$/)
+  if (ub) {
+    const n = Number(ub[1])
+    return n >= 1 ? { depo: URETIM_BINASI_NO, bolge: null, kolon: n, sira: null, kod: uretimKodu(n) } : null
+  }
   const m = t.match(/^D\s*(\d+)\s*[-\s]\s*B\s*(\d+)\s*[-\s]\s*(\d{1,2})\s*-?\s*([A-Z])$/) ||
     t.match(/^D\s*(\d+)\s*[-\s]\s*B\s*(\d+)\s*[-\s]\s*(\d{1,2})\s*\/\s*(\d{1,2})$/)
   if (!m) return null
@@ -49,6 +59,14 @@ export function konumCoz(metin) {
   const b = DEPOLAR.find(d => d.no === depo)?.bolgeler.find(x => x.no === bolge)
   if (!b || sira < 1 || sira > b.siralar.length || kolon < 1 || kolon > b.siralar[sira - 1]) return null
   return { depo, bolge, kolon, sira, kod: konumKodu(depo, bolge, kolon, sira) }
+}
+
+/** Uretim binasindaki dolu kareler (numara sirali) ve yeni BigBag icin siradaki bos numara. */
+export function uretimBinasiKareleri(hucreler) {
+  const nolar = [...hucreler.keys()].map(k => konumCoz(k)).filter(k => k?.depo === URETIM_BINASI_NO).map(k => k.kolon).sort((a, b) => a - b)
+  let siradaki = 1
+  for (const n of nolar) { if (n === siradaki) siradaki++; else if (n > siradaki) break }
+  return { nolar, siradaki }
 }
 
 export const depodaMi = k => DEPODAKI_DURUMLAR.has(k?.durum)
