@@ -648,4 +648,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Kapsam: yalnız depo (Yeni Giriş + detay ürün seçimi). urunKodlari.js EK_DEPO_URUN_KODLARI; depoSabitleri URUN_KODLARI = D kataloğu + ZAYİ, İADE. D kataloğu (silo/ara), üretim formu ve DB üretim fonksiyonları DEĞİŞMEDİ → SQL yok (depo elle girişinde DB ürün kodu kontrolü yok; kontrol edildi).
 - depoUtils: rLdpeKodNormalizeEt "zayi/Zayı/ZAYI" → ZAYİ, "iade/IADE" → İADE; rLdpeKayitMi bu kodları da kabul eder (yoksa depo listesinden kaybolur ve sıradaki CSR no çakışabilirdi). Renk: ZAYİ #44403c, İADE #c026d3.
 - Test: tests/urun-kodu-2001.test.mjs (+1). npm test 267/267, build OK.
-- Durum: dalda; canlıya kullanıcı onayıyla.
+- CANLI (25.12.2026): kullanıcı onayıyla main 7aae938; Vercel iki proje success.
