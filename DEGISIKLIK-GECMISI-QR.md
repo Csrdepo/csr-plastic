@@ -649,3 +649,4 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - depoUtils: rLdpeKodNormalizeEt "zayi/Zayı/ZAYI" → ZAYİ, "iade/IADE" → İADE; rLdpeKayitMi bu kodları da kabul eder (yoksa depo listesinden kaybolur ve sıradaki CSR no çakışabilirdi). Renk: ZAYİ #44403c, İADE #c026d3.
 - Test: tests/urun-kodu-2001.test.mjs (+1). npm test 267/267, build OK.
 - CANLI (25.12.2026): kullanıcı onayıyla main 7aae938; Vercel iki proje success.
+- Ek (25.12.2026): DÖKÜNTÜ de eklendi (aynı kapsam, yalnız depo, SQL yok). "dokuntu/Döküntü/DOKUNTU" → DÖKÜNTÜ; renk #92400e. npm test 267/267, build OK.

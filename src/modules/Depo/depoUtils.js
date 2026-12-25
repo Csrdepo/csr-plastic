@@ -1,6 +1,6 @@
-// ZAYİ / İADE: r-LDPE disi depo kodlari; farkli yazimlar tek bicime cevrilir.
-const EK_KODLAR = { ZAYI: 'ZAYİ', IADE: 'İADE' }
-const ekKod = t => EK_KODLAR[String(t).trim().toLocaleUpperCase('tr-TR').replace(/İ/g, 'I')] || null
+// ZAYİ / İADE / DÖKÜNTÜ: r-LDPE disi depo kodlari; farkli yazimlar (dokuntu, Zayı, iade) tek bicime cevrilir.
+const EK_KODLAR = { ZAYI: 'ZAYİ', IADE: 'İADE', DOKUNTU: 'DÖKÜNTÜ' }
+const ekKod = t => EK_KODLAR[String(t).trim().toLocaleUpperCase('tr-TR').replace(/İ/g, 'I').replace(/Ö/g, 'O').replace(/Ü/g, 'U')] || null
 
 export function rLdpeKodNormalizeEt(kod) {
   if (!kod) return ''
@@ -82,7 +82,8 @@ const URUN_RENKLERI = {
   'r-LDPE 6003': '#ca8a04',
   'r-LDPE 6005': '#ea580c',
   'ZAYİ': '#44403c',
-  'İADE': '#c026d3'
+  'İADE': '#c026d3',
+  'DÖKÜNTÜ': '#92400e'
 }
 
 export function urunRengiGetir(kod) {
