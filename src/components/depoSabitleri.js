@@ -1,6 +1,6 @@
-import { DEPO_URUN_KODLARI } from './urunKodlari.js'
+import { DEPO_URUN_KODLARI, EK_DEPO_URUN_KODLARI } from './urunKodlari.js'
 
-const URUN_KODLARI = DEPO_URUN_KODLARI
+const URUN_KODLARI = Object.freeze([...DEPO_URUN_KODLARI, ...EK_DEPO_URUN_KODLARI])
 
 const HAT_SECENEKLERI = [
   '1.YIKAMA 1.EXTRUDER',

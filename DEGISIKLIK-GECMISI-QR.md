@@ -642,3 +642,10 @@ Mevcut fonksiyonlara yalnız işaretli parçalar eklendi (`/*V8E1*/`, `/*V8E3*/`
 - Test: tests/depo-haritasi.test.mjs (+1; 298/299/300 → UB-1/UB-2/UB-3). npm test 266/266, build OK.
 - Veri: supabase/operations/30_Uretim_Binasi_Bolge_Duzelt.sql (299 → UB-2, 300 → UB-3, geçmiş satırı csr30-<id>); geri alma supabase/rollback/30_..._geri_al.sql. Yerel PG16: uygulama OK, ikinci çalıştırma reddedildi, geri alma OK. Kayıtlar teslim bağlantısız (ESKİ STOK), bölge koruması engellemez.
 - Kod CANLI (24.12.2026): main 3ff8ea1, Vercel iki proje success. SQL 30 kullanıcı çalıştıracak.
+
+## Ürün kodu ZAYİ ve İADE (25.12.2026)
+- İstek: ürün koduna ZAYİ ve İADE eklensin.
+- Kapsam: yalnız depo (Yeni Giriş + detay ürün seçimi). urunKodlari.js EK_DEPO_URUN_KODLARI; depoSabitleri URUN_KODLARI = D kataloğu + ZAYİ, İADE. D kataloğu (silo/ara), üretim formu ve DB üretim fonksiyonları DEĞİŞMEDİ → SQL yok (depo elle girişinde DB ürün kodu kontrolü yok; kontrol edildi).
+- depoUtils: rLdpeKodNormalizeEt "zayi/Zayı/ZAYI" → ZAYİ, "iade/IADE" → İADE; rLdpeKayitMi bu kodları da kabul eder (yoksa depo listesinden kaybolur ve sıradaki CSR no çakışabilirdi). Renk: ZAYİ #44403c, İADE #c026d3.
+- Test: tests/urun-kodu-2001.test.mjs (+1). npm test 267/267, build OK.
+- Durum: dalda; canlıya kullanıcı onayıyla.

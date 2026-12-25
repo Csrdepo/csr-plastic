@@ -1,7 +1,13 @@
+// ZAYİ / İADE: r-LDPE disi depo kodlari; farkli yazimlar tek bicime cevrilir.
+const EK_KODLAR = { ZAYI: 'ZAYİ', IADE: 'İADE' }
+const ekKod = t => EK_KODLAR[String(t).trim().toLocaleUpperCase('tr-TR').replace(/İ/g, 'I')] || null
+
 export function rLdpeKodNormalizeEt(kod) {
   if (!kod) return ''
   const temiz = String(kod).trim()
   if (!temiz) return ''
+  const ek = ekKod(temiz)
+  if (ek) return ek
   if (/^r-LDPE/i.test(temiz)) return temiz.replace(/^r-ldpe/i, 'r-LDPE')
   if (/^LDPE/i.test(temiz)) return `r-${temiz.replace(/^ldpe/i, 'LDPE')}`
   return temiz
@@ -9,7 +15,7 @@ export function rLdpeKodNormalizeEt(kod) {
 
 export function rLdpeKayitMi(kayit) {
   const kod = (kayit?.urun_kodu || '').trim()
-  return /^r-LDPE/i.test(kod)
+  return /^r-LDPE/i.test(kod) || Boolean(kod && ekKod(kod))
 }
 
 export function sayisalDegerCikar(deger) {
@@ -74,7 +80,9 @@ const URUN_RENKLERI = {
   'r-LDPE 6000': '#db2777',
   'r-LDPE 6001': '#4f46e5',
   'r-LDPE 6003': '#ca8a04',
-  'r-LDPE 6005': '#ea580c'
+  'r-LDPE 6005': '#ea580c',
+  'ZAYİ': '#44403c',
+  'İADE': '#c026d3'
 }
 
 export function urunRengiGetir(kod) {
